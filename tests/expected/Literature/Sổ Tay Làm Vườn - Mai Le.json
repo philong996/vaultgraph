@@ -1,0 +1,120 @@
+{
+  "path": "Literature/Sổ Tay Làm Vườn - Mai Le.md",
+  "title": "Sổ Tay Làm Vườn - Mai Le",
+  "title_key": "sổ tay làm vườn - mai le",
+  "aliases": [
+    "Gardening handbook"
+  ],
+  "type": "Literature",
+  "subtype": "book",
+  "subtype_path": "book",
+  "tags": [
+    "literature/book"
+  ],
+  "frontmatter": {
+    "title": "Sổ Tay Làm Vườn",
+    "source": null,
+    "author": [
+      "[[Mai Le]]"
+    ],
+    "tags": [
+      "literature/book"
+    ],
+    "published_year": 2019,
+    "aliases": [
+      "Gardening handbook"
+    ],
+    "status": "skimmed"
+  },
+  "sections": [
+    {
+      "section": "Summary",
+      "heading_path": "Summary > Overview",
+      "level": 2,
+      "order": 0,
+      "text": "Cuốn sách tiếp nối [[Vườn Nhỏ Trên Ban Công - Mai Le|Vườn Nhỏ Trên Ban Công]], hướng dẫn cách áp dụng [[Crop rotation|luân canh]] cho vườn nhà.\n- Mục đích: giúp người mới trồng rau sạch tại nhà."
+    },
+    {
+      "section": "Summary",
+      "heading_path": "Summary > Analytics and Evaluation",
+      "level": 2,
+      "order": 1,
+      "text": "- **Purpose**\n\t- [[#^pur-1]]: Trồng rau sạch tại nhà\n- **Concepts**\n\t- [[#^cpt-1]]: Đất tốt là nền tảng của vườn\n\t- [[#^cpt-2| phân hữu cơ]] giúp cải tạo đất"
+    },
+    {
+      "section": "Content",
+      "heading_path": "Content",
+      "level": 1,
+      "order": 2,
+      "text": "- Đất tốt cần có phân hữu cơ\n- Phân hữu cơ làm từ rác nhà bếp"
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Vườn Nhỏ Trên Ban Công - Mai Le",
+      "subpath": null,
+      "display": "Vườn Nhỏ Trên Ban Công",
+      "is_embed": false,
+      "section": "Summary > Overview"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Crop rotation.md",
+      "target": "Crop rotation",
+      "subpath": null,
+      "display": "luân canh",
+      "is_embed": false,
+      "section": "Summary > Overview"
+    },
+    {
+      "resolution": "self",
+      "resolved_path": "Literature/Sổ Tay Làm Vườn - Mai Le.md",
+      "target": "",
+      "subpath": "^pur-1",
+      "display": null,
+      "is_embed": false,
+      "section": "Summary > Analytics and Evaluation"
+    },
+    {
+      "resolution": "self",
+      "resolved_path": "Literature/Sổ Tay Làm Vườn - Mai Le.md",
+      "target": "",
+      "subpath": "^cpt-1",
+      "display": null,
+      "is_embed": false,
+      "section": "Summary > Analytics and Evaluation"
+    },
+    {
+      "resolution": "self",
+      "resolved_path": "Literature/Sổ Tay Làm Vườn - Mai Le.md",
+      "target": "",
+      "subpath": "^cpt-2",
+      "display": "phân hữu cơ",
+      "is_embed": false,
+      "section": "Summary > Analytics and Evaluation"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "field": "author",
+      "target": "Mai Le",
+      "display": null
+    }
+  ],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 84,
+  "body_hash": "f51faa0474be21a042563396ace1d5f2b62597a5cac12cdefcbef104b8687fef",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "mai le",
+    "vườn nhỏ trên ban công - mai le"
+  ]
+}

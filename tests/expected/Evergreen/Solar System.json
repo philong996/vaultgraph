@@ -1,0 +1,38 @@
+{
+  "path": "Evergreen/Solar System.md",
+  "title": "Solar System",
+  "title_key": "solar system",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "model",
+  "subtype_path": "model",
+  "tags": [
+    "evergreen/model"
+  ],
+  "frontmatter": {
+    "tags": [
+      "evergreen/model"
+    ],
+    "aliases": null
+  },
+  "sections": [
+    {
+      "section": "Note",
+      "heading_path": "Note",
+      "level": 1,
+      "order": 0,
+      "text": "- The solar system is the Sun and the bodies that orbit it\n\t- eight planets\n\t- dwarf planets, moons, asteroids, and comets\n\n- Gravity from the Sun keeps the planets on nearly circular paths."
+    }
+  ],
+  "links": [],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 35,
+  "body_hash": "dd5a1a6e03d8afe771266f5b5be3f3d1bd5104b03f1cf3ebf1db446713ec3758",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

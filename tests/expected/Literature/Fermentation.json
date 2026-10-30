@@ -1,0 +1,42 @@
+{
+  "path": "Literature/Fermentation.md",
+  "title": "Fermentation",
+  "title_key": "fermentation",
+  "aliases": [],
+  "type": "Literature",
+  "subtype": "article",
+  "subtype_path": "article",
+  "tags": [
+    "literature/article"
+  ],
+  "frontmatter": {
+    "author": null,
+    "published_year": null,
+    "source": "https://example.com/fermentation-basics",
+    "tags": [
+      "literature/article"
+    ],
+    "title": "Fermentation basics",
+    "status": "captured"
+  },
+  "sections": [
+    {
+      "section": "Summary",
+      "heading_path": "Summary > Overview",
+      "level": 2,
+      "order": 0,
+      "text": "- A short article on home fermentation and why it is safe."
+    }
+  ],
+  "links": [],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 12,
+  "body_hash": "a6aaae3e0cc490f4cb45c340c574a4d92c12a79d3d16eb27ed7619fd870efeae",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

@@ -1,0 +1,57 @@
+{
+  "path": "Evergreen/Cây tre - bending without breaking.md",
+  "title": "Cây tre - bending without breaking",
+  "title_key": "cây tre - bending without breaking",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "concept",
+  "subtype_path": "concept/analogy",
+  "tags": [
+    "evergreen/concept/analogy"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "evergreen/concept/analogy"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- [[Ca dao collection]], câu số 12 nói về cây tre trước gió bão.\n\t- Cây tre cong mình theo gió nhưng không gãy. Đây là hình ảnh của sự mềm dẻo khi gặp khó khăn.\n- Câu ca dao ![[Ca dao collection#^12]]\n\t- Mềm dẻo không phải là yếu đuối, mà là biết thích nghi để tồn tại."
+    }
+  ],
+  "links": [
+    {
+      "resolution": "note",
+      "resolved_path": "Reference/Ca dao collection.md",
+      "target": "Ca dao collection",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Reference/Ca dao collection.md",
+      "target": "Ca dao collection",
+      "subpath": "^12",
+      "display": null,
+      "is_embed": true,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 59,
+  "body_hash": "2876d54f7ed11d3acde7939b18b1a665963a27af731272f0e538a6e2b20a1555",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

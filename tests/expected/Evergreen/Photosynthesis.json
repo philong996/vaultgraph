@@ -1,0 +1,101 @@
+{
+  "path": "Evergreen/Photosynthesis.md",
+  "title": "Photosynthesis",
+  "title_key": "photosynthesis",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "concept",
+  "subtype_path": "concept",
+  "tags": [
+    "evergreen/concept"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "evergreen/concept"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- It is a process of (belong-to::[[Plant Biology]]) that turns light into chemical energy. Plants need [[Light]] and water, and release oxygen.\n- Inputs and outputs\n\t- [[Chlorophyll]]\n\t- [[Carbon Dioxide]]\n\t- [[Glucose]]"
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Plant Biology",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Light",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Chlorophyll",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Carbon Dioxide",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Glucose",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "key": "belong-to",
+      "type": "BELONG_TO",
+      "target": "Plant Biology",
+      "display": null,
+      "evidence": "It is a process of (belong-to::[[Plant Biology]]) that turns light into chemical energy. Plants need [[Light]] and water, and release oxygen.",
+      "section": "Notes"
+    }
+  ],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 33,
+  "body_hash": "50f38e399f222741b2f267d0dca923c0585dc6c3474729f987eca3cb0d0f3056",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "carbon dioxide",
+    "chlorophyll",
+    "glucose",
+    "light",
+    "plant biology"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "path": "Artifact/git aliases.md",
+  "title": "git aliases",
+  "title_key": "git aliases",
+  "aliases": [],
+  "type": "Artifact",
+  "subtype": "code-snippet",
+  "subtype_path": "code-snippet",
+  "tags": [
+    "artifact/code-snippet"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "artifact/code-snippet"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- Add short aliases to the global git config\n\t```bash\n\tgit config --global alias.st status\n\n\tgit config --global alias.co checkout\n\t```"
+    }
+  ],
+  "links": [],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 21,
+  "body_hash": "f57f88d899e4ab1994d2188f48bbcf8982490798d81a702421ad9932f58a0ca3",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

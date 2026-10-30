@@ -1,0 +1,43 @@
+{
+  "path": "Artifact/Vim motions.md",
+  "title": "Vim motions",
+  "title_key": "vim motions",
+  "aliases": [],
+  "type": "Artifact",
+  "subtype": null,
+  "subtype_path": null,
+  "tags": [],
+  "frontmatter": {},
+  "sections": [
+    {
+      "section": "",
+      "heading_path": "",
+      "level": 0,
+      "order": 0,
+      "text": "Basic motions\n```bash\nw   # next word\nb   # previous word\ngg  # top of file\n```\n- Use [[Text Objects]] to change whole words."
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Text Objects",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": ""
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 25,
+  "body_hash": "3caeef23715e42896983ec0e38ae1d0d6d1445b461dc642f1b2a77b4d6d5a9d8",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "text objects"
+  ]
+}

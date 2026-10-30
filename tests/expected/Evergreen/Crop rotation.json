@@ -1,0 +1,101 @@
+{
+  "path": "Evergreen/Crop rotation.md",
+  "title": "Crop rotation",
+  "title_key": "crop rotation",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "method",
+  "subtype_path": "method",
+  "tags": [
+    "evergreen/method"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "evergreen/method"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- It is a method of growing different crops on the same land in planned seasons instead of one crop every year.\n\n- This leads to (lead-to:: [[Soil Fertility]]) and (lead-to:: [[Pest Control]]) because each crop takes and returns different nutrients.\n\n- This supports (supports:: [[Sustainable Farming|sustainable farming practice]])"
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Soil Fertility",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Pest Control",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Sustainable Farming",
+      "subpath": null,
+      "display": "sustainable farming practice",
+      "is_embed": false,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "key": "lead-to",
+      "type": "LEAD_TO",
+      "target": "Soil Fertility",
+      "display": null,
+      "evidence": "This leads to (lead-to:: [[Soil Fertility]]) and (lead-to:: [[Pest Control]]) because each crop takes and returns different nutrients.",
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "key": "lead-to",
+      "type": "LEAD_TO",
+      "target": "Pest Control",
+      "display": null,
+      "evidence": "This leads to (lead-to:: [[Soil Fertility]]) and (lead-to:: [[Pest Control]]) because each crop takes and returns different nutrients.",
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "key": "supports",
+      "type": "SUPPORTS",
+      "target": "Sustainable Farming",
+      "display": "sustainable farming practice",
+      "evidence": "This supports (supports:: [[Sustainable Farming|sustainable farming practice]])",
+      "section": "Notes"
+    }
+  ],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 49,
+  "body_hash": "8d592166c889cc95663e879b965cb6612889e454d0bdd1a86489d96bc4b96ae2",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "pest control",
+    "soil fertility",
+    "sustainable farming"
+  ]
+}

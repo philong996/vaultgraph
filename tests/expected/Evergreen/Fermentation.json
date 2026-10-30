@@ -1,0 +1,60 @@
+{
+  "path": "Evergreen/Fermentation.md",
+  "title": "Fermentation",
+  "title_key": "fermentation",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "concept",
+  "subtype_path": "concept",
+  "tags": [
+    "evergreen/concept"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "evergreen/concept"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- Fermentation is a process where microbes turn sugars into acids, gases, or alcohol.\n- It is used for [[Kimchi]], [[Yogurt]], and bread."
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Kimchi",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Yogurt",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 23,
+  "body_hash": "be5d4d53a9f9931f46a2d50e55e817c46fb6238ce1ca0d9d4e285d22e20be555",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "kimchi",
+    "yogurt"
+  ]
+}

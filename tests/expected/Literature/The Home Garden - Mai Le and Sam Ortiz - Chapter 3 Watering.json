@@ -1,0 +1,56 @@
+{
+  "path": "Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering.md",
+  "title": "The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering",
+  "title_key": "the home garden - mai le and sam ortiz - chapter 3 watering",
+  "aliases": [],
+  "type": "Literature",
+  "subtype": "chapter",
+  "subtype_path": "chapter",
+  "tags": [
+    "literature/chapter"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "literature/chapter"
+    ],
+    "status": "consumed"
+  },
+  "sections": [
+    {
+      "section": "Summary",
+      "heading_path": "Summary > Overview",
+      "level": 2,
+      "order": 0,
+      "text": "- Water deeply and less often, early in the morning."
+    },
+    {
+      "section": "Content",
+      "heading_path": "Content",
+      "level": 1,
+      "order": 1,
+      "text": "- Plan watering together with [[Evergreen/Crop rotation]]\n- Mulch keeps the soil moist for longer."
+    }
+  ],
+  "links": [
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Crop rotation.md",
+      "target": "Evergreen/Crop rotation",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Content"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": "chapter",
+  "is_empty": false,
+  "word_count": 25,
+  "body_hash": "ed93628d55870e0c098a7f202ebcb3e5f44ccf1d13e9d871424c7d18f022ce62",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

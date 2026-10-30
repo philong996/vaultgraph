@@ -1,0 +1,87 @@
+{
+  "path": "Reference/2019 - Mở quán cà phê.md",
+  "title": "2019 - Mở quán cà phê",
+  "title_key": "2019 - mở quán cà phê",
+  "aliases": [
+    "Coffee shop opening"
+  ],
+  "type": "Reference",
+  "subtype": "event",
+  "subtype_path": "event",
+  "tags": [
+    "reference/event"
+  ],
+  "frontmatter": {
+    "aliases": [
+      "Coffee shop opening"
+    ],
+    "tags": [
+      "reference/event"
+    ],
+    "date": "2019-06",
+    "change_type": "milestone",
+    "scale": "moderate",
+    "people": [
+      "[[Ada Tran]]"
+    ],
+    "years": [
+      "[[2019]]"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "6-2019 mở quán cà phê nhỏ đầu tiên, phục vụ [[Cà phê phin - Phin coffee|cà phê phin]].\nTiếp nối từ [[2018 - Học pha chế]]."
+    }
+  ],
+  "links": [
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Cà phê phin - Phin coffee.md",
+      "target": "Cà phê phin - Phin coffee",
+      "subpath": null,
+      "display": "cà phê phin",
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "2018 - Học pha chế",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [
+    {
+      "resolution": "note",
+      "resolved_path": "Reference/Ada Tran.md",
+      "field": "people",
+      "target": "Ada Tran",
+      "display": null
+    },
+    {
+      "resolution": "dropped_excluded",
+      "resolved_path": "Plan-Journal/Years/2019.md",
+      "field": "years",
+      "target": "2019",
+      "display": null
+    }
+  ],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 26,
+  "body_hash": "0b6c28b26b732e02527989cb231d15e271eac1b74ae37cb20762b753eb55d8c4",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "2018 - học pha chế"
+  ]
+}

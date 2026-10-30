@@ -1,0 +1,42 @@
+{
+  "path": "Reference/Ada Tran.md",
+  "title": "Ada Tran",
+  "title_key": "ada tran",
+  "aliases": [
+    "Ada"
+  ],
+  "type": "Reference",
+  "subtype": "people",
+  "subtype_path": "people",
+  "tags": [
+    "reference/people"
+  ],
+  "frontmatter": {
+    "tags": [
+      "reference/people"
+    ],
+    "aliases": [
+      "Ada"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes > Basic Info",
+      "level": 2,
+      "order": 0,
+      "text": "Fictional barista and gardener, used as a fixture person."
+    }
+  ],
+  "links": [],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 9,
+  "body_hash": "34675b18bbf29c996b0fa9adf77f61f334f0b35adae6726ee4b3d7e42c42aff9",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

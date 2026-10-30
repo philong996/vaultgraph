@@ -1,0 +1,98 @@
+"""Typed settings from config.yaml (structure) and .env (secrets)."""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel, Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG = PROJECT_ROOT / "config.yaml"
+
+
+class VaultConfig(BaseModel):
+    path: Path
+    include_folders: list[str] = ["Evergreen", "Literature", "Reference", "Artifact"]
+    exclude: list[str] = []
+
+    @field_validator("path", mode="before")
+    @classmethod
+    def _expand(cls, v: str | Path) -> Path:
+        return Path(os.path.expanduser(str(v)))
+
+
+class ParserConfig(BaseModel):
+    keep_sections: list[str] = ["Notes", "Note", "Summary", "Content", "Context", "Learnings", "MOC"]
+    keep_preamble: bool = True
+    strip_fence_languages: list[str] = ["datacorejsx", "datacore", "dataview", "dataviewjs"]
+    frontmatter_link_fields: list[str] = ["author", "people", "years", "parents"]
+
+
+class RelationsConfig(BaseModel):
+    vocabulary: list[str] = []
+    symmetric: list[str] = []
+    chapter_key: str = "has_chapter"
+
+
+class EmbeddingConfig(BaseModel):
+    model: str = "Qwen/Qwen3-Embedding-4B"
+    dimensions: int = 2560
+    query_instruction: str = ""
+
+
+class Neo4jSettings(BaseSettings):
+    """Read from the environment / .env."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="NEO4J_", env_file=PROJECT_ROOT / ".env", extra="ignore"
+    )
+
+    uri: str = "bolt://localhost:7687"
+    user: str = "neo4j"
+    password: str = ""
+    database: str = "neo4j"
+
+
+class Settings(BaseModel):
+    vault: VaultConfig
+    parser: ParserConfig = Field(default_factory=ParserConfig)
+    relations: RelationsConfig = Field(default_factory=RelationsConfig)
+    embedding: EmbeddingConfig = Field(default_factory=EmbeddingConfig)
+    output_dir: Path = Path("output")
+    neo4j: Neo4jSettings = Field(default_factory=Neo4jSettings)
+
+    @field_validator("output_dir", mode="after")
+    @classmethod
+    def _anchor_output(cls, v: Path) -> Path:
+        return v if v.is_absolute() else PROJECT_ROOT / v
+
+
+def load_settings(config_path: Path | None = None) -> Settings:
+    path = config_path or Path(os.environ.get("VAULTGRAPH_CONFIG", DEFAULT_CONFIG))
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    # Load .env into the process env so VAULTGRAPH_VAULT_PATH can live there too.
+    _load_dotenv(PROJECT_ROOT / ".env")
+    override = os.environ.get("VAULTGRAPH_VAULT_PATH")
+    if override:
+        data.setdefault("vault", {})["path"] = override
+    return Settings.model_validate(data)
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return load_settings()
+
+
+def _load_dotenv(path: Path) -> None:
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))

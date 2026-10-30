@@ -1,0 +1,34 @@
+{
+  "path": "Literature/Zero Waste Kitchen Tips.md",
+  "title": "Zero Waste Kitchen Tips",
+  "title_key": "zero waste kitchen tips",
+  "aliases": [],
+  "type": "Literature",
+  "subtype": "article",
+  "subtype_path": "article",
+  "tags": [
+    "literature/article"
+  ],
+  "frontmatter": {
+    "author": null,
+    "published_year": null,
+    "source": "https://example.com/zero-waste-kitchen",
+    "tags": [
+      "literature/article"
+    ],
+    "title": "Zero Waste Kitchen Tips",
+    "status": "captured"
+  },
+  "sections": [],
+  "links": [],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": true,
+  "word_count": 0,
+  "body_hash": "2da179237ff26d1f0a21559487a32b90da5704953810e373cd91bbd107ba8c43",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

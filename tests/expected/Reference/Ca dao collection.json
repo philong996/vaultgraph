@@ -1,0 +1,38 @@
+{
+  "path": "Reference/Ca dao collection.md",
+  "title": "Ca dao collection",
+  "title_key": "ca dao collection",
+  "aliases": [],
+  "type": "Reference",
+  "subtype": "scripture",
+  "subtype_path": "scripture",
+  "tags": [
+    "reference/scripture"
+  ],
+  "frontmatter": {
+    "tags": [
+      "reference/scripture"
+    ],
+    "aliases": null
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- Câu 11\n\t  Ăn quả nhớ kẻ trồng cây.\n- Câu 12\n\t  Tre già măng mọc."
+    }
+  ],
+  "links": [],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 16,
+  "body_hash": "a4979a56085951e56adef20295093929d84d6b2885b661dca2d948012568c826",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

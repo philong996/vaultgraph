@@ -1,0 +1,50 @@
+# vaultgraph configuration. Secrets live in .env, not here.
+
+vault:
+  path: ~/RemoteSecondBrainVault
+  # Only these top-level folders are loaded as notes.
+  include_folders: [Evergreen, Literature, Reference, Artifact]
+  # Glob patterns on the vault-relative path. Matching .md files are
+  # "excluded notes": they still count for link resolution, but links
+  # to them are dropped.
+  exclude:
+    - "*.excalidraw.md"
+    - "Reference/Template - Reference Note.md"
+  # Folders whose name starts with "." are always skipped (Obsidian ignores them).
+
+parser:
+  # Top-level (#) sections that are kept. Everything else (# Activities,
+  # # Dashboard, # Visual, ...) is dropped.
+  keep_sections: [Notes, Note, Summary, Content, Context, Learnings, MOC]
+  # Keep text before the first heading (some notes have no headings at all).
+  keep_preamble: true
+  # Fenced code blocks with these languages are removed.
+  strip_fence_languages: [datacorejsx, datacore, dataview, dataviewjs]
+  # Frontmatter fields whose values are scanned for wikilinks.
+  frontmatter_link_fields: [author, people, years, parents]
+
+relations:
+  # Typed relation vocabulary: (key:: [[X]]) -> :KEY_UPPER edge.
+  vocabulary:
+    - instance-of
+    - belong-to
+    - contribute-to
+    - supports
+    - lead-to
+    - explain-for
+    - compete-with
+    - similar-to
+    - opposite-to
+    - depend-on
+    - come-from
+  symmetric: [compete-with, similar-to, opposite-to]
+  # Book parent -> chapter field, kept separate from the vocabulary.
+  chapter_key: has_chapter
+
+# Phase 4. Kept here so Phases 4 and 6 share the same strings.
+embedding:
+  model: Qwen/Qwen3-Embedding-4B
+  dimensions: 2560
+  query_instruction: "Instruct: Given a question, retrieve notes that answer it\nQuery: "
+
+output_dir: output

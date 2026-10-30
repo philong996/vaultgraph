@@ -1,0 +1,199 @@
+{
+  "path": "Evergreen/Synthetic - Parser edge cases.md",
+  "title": "Synthetic - Parser edge cases",
+  "title_key": "synthetic - parser edge cases",
+  "aliases": [
+    "edge cases"
+  ],
+  "type": "Evergreen",
+  "subtype": "method",
+  "subtype_path": "method",
+  "tags": [
+    "evergreen/method",
+    "other-tag"
+  ],
+  "frontmatter": {
+    "aliases": "edge cases",
+    "tags": "evergreen/method, other-tag",
+    "author": "[[Ada Tran]]"
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "Intro line that links [[Fermentation]] by name, and [[Literature/Fermentation]] by path.\n- Several links in one value (supports:: [[Crop rotation]], [[Photosynthesis]])\n- Unknown key (inspired-by:: [[Moon phases]]) and a bracket field\n- Inline query  and code `[[Not A Link]]` are ignored\n- Same-note link [[#Details]] and an image ![[soil layers.png]]\n- A link with extension [[Photosynthesis.md|photosynthesis]] and a block ref [[Moon phases#^a1b2c3|phases]]\nbelong-to:: [[Kitchen stations]]\n\n| Table | Link |\n| --- | --- |\n| row | [[Recipe note\\|recipe]] |\n\n```python\n# not a heading\nx = \"[[Not A Link Either]]\"\n```"
+    },
+    {
+      "section": "Notes",
+      "heading_path": "Notes > Details",
+      "level": 2,
+      "order": 1,
+      "text": "- Detail with a link to a missing note [[Concept To Research Later]]"
+    }
+  ],
+  "links": [
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Fermentation.md",
+      "target": "Fermentation",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Literature/Fermentation.md",
+      "target": "Literature/Fermentation",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Crop rotation.md",
+      "target": "Crop rotation",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Photosynthesis.md",
+      "target": "Photosynthesis",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Moon phases.md",
+      "target": "Moon phases",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "self",
+      "resolved_path": "Evergreen/Synthetic - Parser edge cases.md",
+      "target": "",
+      "subpath": "Details",
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "dropped_non_note",
+      "resolved_path": "Utilities/Attachment/soil layers.png",
+      "target": "soil layers.png",
+      "subpath": null,
+      "display": null,
+      "is_embed": true,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Photosynthesis.md",
+      "target": "Photosynthesis",
+      "subpath": null,
+      "display": "photosynthesis",
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Moon phases.md",
+      "target": "Moon phases",
+      "subpath": "^a1b2c3",
+      "display": "phases",
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Kitchen stations.md",
+      "target": "Kitchen stations",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Recipe note.md",
+      "target": "Recipe note",
+      "subpath": null,
+      "display": "recipe",
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Concept To Research Later",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes > Details"
+    }
+  ],
+  "typed_relations": [
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Crop rotation.md",
+      "key": "supports",
+      "type": "SUPPORTS",
+      "target": "Crop rotation",
+      "display": null,
+      "evidence": "Several links in one value (supports:: [[Crop rotation]], [[Photosynthesis]])",
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Photosynthesis.md",
+      "key": "supports",
+      "type": "SUPPORTS",
+      "target": "Photosynthesis",
+      "display": null,
+      "evidence": "Several links in one value (supports:: [[Crop rotation]], [[Photosynthesis]])",
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Kitchen stations.md",
+      "key": "belong-to",
+      "type": "BELONG_TO",
+      "target": "Kitchen stations",
+      "display": null,
+      "evidence": "belong-to:: [[Kitchen stations]]",
+      "section": "Notes"
+    }
+  ],
+  "chapters": [],
+  "frontmatter_links": [
+    {
+      "resolution": "note",
+      "resolved_path": "Reference/Ada Tran.md",
+      "field": "author",
+      "target": "Ada Tran",
+      "display": null
+    }
+  ],
+  "unknown_fields": [
+    "inspired-by"
+  ],
+  "role": null,
+  "is_empty": false,
+  "word_count": 106,
+  "body_hash": "54d1fd089f1a2413785e717ec93e4b7e9b1f586e2cffcc777c50b0828de9272a",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "concept to research later"
+  ]
+}

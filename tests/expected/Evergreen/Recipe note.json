@@ -1,0 +1,59 @@
+{
+  "path": "Evergreen/Recipe note.md",
+  "title": "Recipe note",
+  "title_key": "recipe note",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "concept",
+  "subtype_path": "concept",
+  "tags": [
+    "evergreen/concept"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "evergreen/concept"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "It is one type of [[Reference Note]]\n- Kitchen stations ![[Kitchen stations#Notes|no-heading]]\n- Parts of a recipe:\n\t- ingredients with amounts\n\t- steps in order\n\t- serving size"
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Reference Note",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Kitchen stations.md",
+      "target": "Kitchen stations",
+      "subpath": "Notes",
+      "display": "no-heading",
+      "is_embed": true,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 28,
+  "body_hash": "fb0bf1c8fee5ba3ae25c40fed6465104ae37eee3ffc19a7151082b8c30090f90",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "reference note"
+  ]
+}

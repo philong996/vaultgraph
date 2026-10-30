@@ -1,0 +1,81 @@
+{
+  "path": "Evergreen/Mind mapping.md",
+  "title": "Mind mapping",
+  "title_key": "mind mapping",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "method",
+  "subtype_path": "method",
+  "tags": [
+    "evergreen/method"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "evergreen/method"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- Mind mapping is a way to lay out ideas around a centre, which helps (supports:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])\n- Common branch labels\n\t- `belong-to`: which group does the idea belong to?\n\t- `lead-to`: what does the idea cause?"
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Brainstorming",
+      "subpath": null,
+      "display": "brainstorming sessions",
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Visual thinking",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "key": "supports",
+      "type": "SUPPORTS",
+      "target": "Brainstorming",
+      "display": "brainstorming sessions",
+      "evidence": "Mind mapping is a way to lay out ideas around a centre, which helps (supports:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])",
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "key": "contribute-to",
+      "type": "CONTRIBUTE_TO",
+      "target": "Visual thinking",
+      "display": null,
+      "evidence": "Mind mapping is a way to lay out ideas around a centre, which helps (supports:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])",
+      "section": "Notes"
+    }
+  ],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 44,
+  "body_hash": "98b97f3f8fde6401cfb89b1c0265f79361acad053f1c46398a37edbf0e847feb",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "brainstorming",
+    "visual thinking"
+  ]
+}

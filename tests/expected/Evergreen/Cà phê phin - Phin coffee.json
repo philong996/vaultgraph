@@ -1,0 +1,96 @@
+{
+  "path": "Evergreen/Cà phê phin - Phin coffee.md",
+  "title": "Cà phê phin - Phin coffee",
+  "title_key": "cà phê phin - phin coffee",
+  "aliases": [
+    "phin coffee",
+    "Phin"
+  ],
+  "type": "Evergreen",
+  "subtype": "concept",
+  "subtype_path": "concept",
+  "tags": [
+    "evergreen/concept"
+  ],
+  "frontmatter": {
+    "aliases": [
+      "phin coffee",
+      "Phin"
+    ],
+    "tags": [
+      "evergreen/concept"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- Cà phê phin là cách pha cà phê nhỏ giọt bằng một chiếc phin bằng nhôm hoặc inox.\n\n- Hương vị phụ thuộc vào [[Hạt cà phê - Coffee bean]] và [[Pha chế|cách pha]].\n\t- Nước sôi khoảng 90 độ, rót một ít để hạt cà phê nở trước.\n\t- Thời gian nhỏ giọt khoảng 4 đến 5 phút.\n\n- Các kiểu uống phổ biến\n\t- [[Cà phê sữa đá]]\n\t- [[Bạc xỉu]]\n\t- [[Cà phê trứng]]"
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Hạt cà phê - Coffee bean",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Pha chế",
+      "subpath": null,
+      "display": "cách pha",
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Cà phê sữa đá",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Bạc xỉu",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Cà phê trứng",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 78,
+  "body_hash": "a02d32ec1b5791c99384e0157b80eb2e7ecccae188a8d8e8b160060daa3b97fd",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "bạc xỉu",
+    "cà phê sữa đá",
+    "cà phê trứng",
+    "hạt cà phê - coffee bean",
+    "pha chế"
+  ]
+}

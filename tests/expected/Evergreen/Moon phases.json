@@ -1,0 +1,38 @@
+{
+  "path": "Evergreen/Moon phases.md",
+  "title": "Moon phases",
+  "title_key": "moon phases",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "concept",
+  "subtype_path": "concept",
+  "tags": [
+    "evergreen/concept"
+  ],
+  "frontmatter": {
+    "parents": null,
+    "tags": [
+      "evergreen/concept"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- There are 8 moon phases\n\t- New moon\n\t- Waxing crescent\n\t- First quarter\n\t- Waxing gibbous\n\t- Full moon\n\t- Waning gibbous\n\t- Last quarter\n\t- Waning crescent"
+    }
+  ],
+  "links": [],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 30,
+  "body_hash": "18dd98c385a2743c1cedea9786ffe4b965889acd3c71d8801ab9c38a7121235a",
+  "parse_errors": [],
+  "unresolved_targets": []
+}

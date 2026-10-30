@@ -1,0 +1,60 @@
+{
+  "path": "Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation.md",
+  "title": "The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation",
+  "title_key": "the home garden - mai le and sam ortiz - chapter 2 soil preparation",
+  "aliases": [],
+  "type": "Literature",
+  "subtype": "chapter",
+  "subtype_path": "chapter",
+  "tags": [
+    "literature/chapter"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "literature/chapter"
+    ],
+    "status": "consumed"
+  },
+  "sections": [
+    {
+      "section": "Content",
+      "heading_path": "Content",
+      "level": 1,
+      "order": 0,
+      "text": "- [[Soil Fertility]]\n\t- Diagram![[soil layers.png]]\n\t- Good soil holds water and air, and feeds the roots.\n\t- Main steps\n\t\t- Test the soil pH\n\t\t- Add compost\n\t\t- Loosen the top layer\n\t- Compost is the cheapest way to improve any soil.\n- Soil vs. potting mix\n\t- Potting mix is lighter and drains faster."
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Soil Fertility",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Content"
+    },
+    {
+      "resolution": "dropped_non_note",
+      "resolved_path": "Utilities/Attachment/soil layers.png",
+      "target": "soil layers.png",
+      "subpath": null,
+      "display": null,
+      "is_embed": true,
+      "section": "Content"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": "chapter",
+  "is_empty": false,
+  "word_count": 56,
+  "body_hash": "2bd6061381b1aa891639eb649b5aa96cdf93a715bf0bef283e9cc4f4221e4eb0",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "soil fertility"
+  ]
+}

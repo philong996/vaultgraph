@@ -1,0 +1,71 @@
+{
+  "path": "Evergreen/Scientific method.md",
+  "title": "Scientific method",
+  "title_key": "scientific method",
+  "aliases": [],
+  "type": "Evergreen",
+  "subtype": "method",
+  "subtype_path": "method",
+  "tags": [
+    "evergreen/method"
+  ],
+  "frontmatter": {
+    "aliases": null,
+    "tags": [
+      "evergreen/method"
+    ]
+  },
+  "sections": [
+    {
+      "section": "Notes",
+      "heading_path": "Notes",
+      "level": 1,
+      "order": 0,
+      "text": "- Steps\n\t1. Ask a question\n\t2. Form a [[Hypothesis]]\n\t3. Run an experiment\n\t4. Analyse the results\n- This contributes to (contribute-to:: [[Critical Thinking]]) by testing ideas against evidence."
+    }
+  ],
+  "links": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Hypothesis",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    },
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "target": "Critical Thinking",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Notes"
+    }
+  ],
+  "typed_relations": [
+    {
+      "resolution": "unresolved",
+      "resolved_path": null,
+      "key": "contribute-to",
+      "type": "CONTRIBUTE_TO",
+      "target": "Critical Thinking",
+      "display": null,
+      "evidence": "This contributes to (contribute-to:: [[Critical Thinking]]) by testing ideas against evidence.",
+      "section": "Notes"
+    }
+  ],
+  "chapters": [],
+  "frontmatter_links": [],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 30,
+  "body_hash": "6b94e46543ad4bf5b7443360c280dbbaa98c944e83f3b9f262ab7a66ad8cec6d",
+  "parse_errors": [],
+  "unresolved_targets": [
+    "critical thinking",
+    "hypothesis"
+  ]
+}

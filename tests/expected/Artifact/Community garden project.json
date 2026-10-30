@@ -1,0 +1,66 @@
+{
+  "path": "Artifact/Community garden project.md",
+  "title": "Community garden project",
+  "title_key": "community garden project",
+  "aliases": [],
+  "type": "Artifact",
+  "subtype": "project",
+  "subtype_path": "project",
+  "tags": [
+    "artifact/project"
+  ],
+  "frontmatter": {
+    "years": [
+      "[[2019]]"
+    ],
+    "tags": [
+      "artifact/project"
+    ],
+    "active": true
+  },
+  "sections": [
+    {
+      "section": "Context",
+      "heading_path": "Context",
+      "level": 1,
+      "order": 0,
+      "text": "Help the neighbourhood set up shared raised beds, using [[Evergreen/Fermentation]] for compost tea."
+    },
+    {
+      "section": "Learnings",
+      "heading_path": "Learnings",
+      "level": 1,
+      "order": 1,
+      "text": "- Start with fewer beds and grow from there."
+    }
+  ],
+  "links": [
+    {
+      "resolution": "note",
+      "resolved_path": "Evergreen/Fermentation.md",
+      "target": "Evergreen/Fermentation",
+      "subpath": null,
+      "display": null,
+      "is_embed": false,
+      "section": "Context"
+    }
+  ],
+  "typed_relations": [],
+  "chapters": [],
+  "frontmatter_links": [
+    {
+      "resolution": "dropped_excluded",
+      "resolved_path": "Plan-Journal/Years/2019.md",
+      "field": "years",
+      "target": "2019",
+      "display": null
+    }
+  ],
+  "unknown_fields": [],
+  "role": null,
+  "is_empty": false,
+  "word_count": 22,
+  "body_hash": "076f4a2de787bd01e9ee2d3ba3ca3ed6f434df83f7a29d52d16e1619ba12e2a8",
+  "parse_errors": [],
+  "unresolved_targets": []
+}
