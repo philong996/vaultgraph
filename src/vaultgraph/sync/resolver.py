@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from vaultgraph.models import NoteRecord, Resolution, Resolved
+from vaultgraph.models.domain import ParsedNote, Resolution, Resolved
 from vaultgraph.text import key
 from vaultgraph.vault.scanner import VaultFile
 
@@ -84,7 +84,7 @@ def resolve_target(index: TitleIndex, target: str, source_path: str) -> tuple[Re
     return ("dropped_excluded" if kind == "excluded_note" else "dropped_non_note"), path
 
 
-def resolve_record(record: NoteRecord, index: TitleIndex) -> ResolveStats:
+def resolve_record(record: ParsedNote, index: TitleIndex) -> ResolveStats:
     """Fill `resolution`/`resolved_path` on every link, and `unresolved_targets`."""
     stats = ResolveStats()
     unresolved: set[str] = set()
@@ -96,7 +96,7 @@ def resolve_record(record: NoteRecord, index: TitleIndex) -> ResolveStats:
     ]
     for item in items:
         target = item.target  # type: ignore[attr-defined]
-        resolution, path = resolve_target(index, target, record.path)
+        resolution, path = resolve_target(index, target, record.node.path)
         item.resolution = resolution
         # Set for dropped links too (the file they point at); check `resolution`.
         item.resolved_path = path
@@ -108,5 +108,5 @@ def resolve_record(record: NoteRecord, index: TitleIndex) -> ResolveStats:
             stats.counts[prefix + item.resolution] += 1
             if item.resolution.startswith("dropped"):
                 stats.dropped_targets[item.resolved_path] += 1
-    record.unresolved_targets = sorted(unresolved)
+    record.node.unresolved_targets = sorted(unresolved)
     return stats

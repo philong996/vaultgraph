@@ -1,14 +1,22 @@
 {
-  "path": "Evergreen/Recipe note.md",
-  "title": "Recipe note",
-  "title_key": "recipe note",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "concept",
+  "node": {
+    "path": "Evergreen/Recipe note.md",
+    "title": "Recipe note",
+    "title_key": "recipe note",
+    "aliases": [],
+    "subtype": "concept",
+    "tags": [
+      "evergreen/concept"
+    ],
+    "is_empty": false,
+    "word_count": 28,
+    "body_hash": "fb0bf1c8fee5ba3ae25c40fed6465104ae37eee3ffc19a7151082b8c30090f90",
+    "unresolved_targets": [
+      "reference note"
+    ],
+    "label": "Evergreen"
+  },
   "subtype_path": "concept",
-  "tags": [
-    "evergreen/concept"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -48,12 +56,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 28,
-  "body_hash": "fb0bf1c8fee5ba3ae25c40fed6465104ae37eee3ffc19a7151082b8c30090f90",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "reference note"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

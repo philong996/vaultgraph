@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -14,8 +15,15 @@ app = typer.Typer(no_args_is_help=True, add_completion=False)
 
 
 @app.callback()
-def main() -> None:
+def main(
+    vault: Path | None = typer.Option(
+        None, "--vault", help="Vault folder; overrides vault.path in config.yaml", envvar="VAULTGRAPH_VAULT_PATH"
+    ),
+) -> None:
     """GraphRAG over an Obsidian vault."""
+    if vault is not None:
+        # load_settings() reads this override in every command.
+        os.environ["VAULTGRAPH_VAULT_PATH"] = str(vault.expanduser().resolve())
 
 
 @app.command()
@@ -33,7 +41,7 @@ def parse(
     file: Path = typer.Argument(..., help="A note, absolute or relative to the vault"),
     resolve: bool = typer.Option(True, help="Resolve links against the vault file list"),
 ) -> None:
-    """Print the NoteRecord for one note, for debugging the parser."""
+    """Print the ParsedNote for one note, for debugging the parser."""
     from vaultgraph.sync.pipeline import parse_file
     from vaultgraph.sync.resolver import TitleIndex, resolve_record
     from vaultgraph.text import nfc
@@ -85,9 +93,9 @@ def sync(
             typer.echo("Start it with `docker compose up -d`, or pass --offline.", err=True)
             raise typer.Exit(1)
     _, report = pipeline.run(s, stored, full=full)
+    typer.echo(f"Vault {s.vault.path}")
     for line in report.lines():
         typer.echo(line)
-    typer.echo("(loading into Neo4j arrives in Phase 2)")
 
 
 if __name__ == "__main__":

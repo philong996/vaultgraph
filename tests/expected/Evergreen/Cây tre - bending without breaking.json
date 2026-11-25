@@ -1,14 +1,20 @@
 {
-  "path": "Evergreen/Cây tre - bending without breaking.md",
-  "title": "Cây tre - bending without breaking",
-  "title_key": "cây tre - bending without breaking",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "concept",
+  "node": {
+    "path": "Evergreen/Cây tre - bending without breaking.md",
+    "title": "Cây tre - bending without breaking",
+    "title_key": "cây tre - bending without breaking",
+    "aliases": [],
+    "subtype": "concept",
+    "tags": [
+      "evergreen/concept/analogy"
+    ],
+    "is_empty": false,
+    "word_count": 59,
+    "body_hash": "2876d54f7ed11d3acde7939b18b1a665963a27af731272f0e538a6e2b20a1555",
+    "unresolved_targets": [],
+    "label": "Evergreen"
+  },
   "subtype_path": "concept/analogy",
-  "tags": [
-    "evergreen/concept/analogy"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -48,10 +54,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 59,
-  "body_hash": "2876d54f7ed11d3acde7939b18b1a665963a27af731272f0e538a6e2b20a1555",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

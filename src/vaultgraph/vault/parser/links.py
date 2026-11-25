@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from vaultgraph.models import Link
+from vaultgraph.models.domain import Link
 from vaultgraph.text import parse_link_inner
 
 LINK_RE = re.compile(r"(!?)\[\[([^\[\]\n]+?)\]\]")

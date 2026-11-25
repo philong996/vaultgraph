@@ -1,0 +1,155 @@
+"""Entity-specific frontmatter: the properties each note entity adds to
+`:Note`, and the frontmatter fields that become edges.
+
+Fields not read for the note's entity, or not read for its subtype, are
+reported in `unknown_frontmatter`, so new fields get noticed and added
+deliberately (see 02-graph-design.md).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from vaultgraph.models.domain import FrontmatterLink, FrontmatterRel, NoteLabel
+from vaultgraph.text import parse_link_inner
+from vaultgraph.vault.parser import frontmatter
+from vaultgraph.vault.parser.frontmatter import WIKILINK_RE
+
+# Read for every entity (shared `:Note` properties).
+COMMON_FIELDS = {"aliases", "alias", "tags", "tag"}
+
+# Read per entity, including fields that become edges (author, people).
+ENTITY_FIELDS: dict[NoteLabel, set[str]] = {
+    "Evergreen": set(),
+    "Literature": {"title", "source", "author", "published_year", "status"},
+    "Reference": {"date", "change_type", "scale", "people", "years"},
+    "Artifact": {"active", "years"},
+}
+
+# Fields that apply to some subtypes only (the "Applies to" column). On a note
+# with another subtype they are not read. A note with no subtype reads them,
+# since there is nothing to check against.
+SUBTYPE_FIELDS: dict[NoteLabel, tuple[set[str], set[str]]] = {
+    "Reference": ({"date", "change_type", "scale", "people", "years"}, {"event"}),
+    "Artifact": ({"active", "years"}, {"project"}),
+}
+
+# Frontmatter fields whose wikilinks become edges, per entity.
+FRONTMATTER_EDGES: dict[NoteLabel, dict[str, FrontmatterRel]] = {
+    "Literature": {"author": "AUTHORED_BY"},
+    "Reference": {"people": "INVOLVES"},
+}
+
+
+@dataclass
+class EntityFields:
+    props: dict[str, Any] = field(default_factory=dict)  # entity-specific node properties
+    links: list[FrontmatterLink] = field(default_factory=list)
+    unknown: list[str] = field(default_factory=list)  # frontmatter keys not read
+
+
+def known_fields(label: NoteLabel, subtype: str | None) -> set[str]:
+    fields = COMMON_FIELDS | ENTITY_FIELDS[label]
+    if label in SUBTYPE_FIELDS and subtype is not None:
+        restricted, subtypes = SUBTYPE_FIELDS[label]
+        if subtype not in subtypes:
+            fields -= restricted
+    return fields
+
+
+_YEAR_RE = re.compile(r"^\s*(\d{4})\s*$")
+
+
+def _str(value: Any) -> str | None:
+    if value is None or isinstance(value, (list, dict)):
+        return None
+    s = str(value).strip()
+    return s or None
+
+
+def _key(value: Any) -> str | None:
+    s = _str(value)
+    return s.lower() if s else None
+
+
+def _int(value: Any, name: str, errors: list[str]) -> int | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        errors.append(f"{name}: not an integer: {value!r}")
+        return None
+    try:
+        return int(str(value).strip())
+    except ValueError:
+        errors.append(f"{name}: not an integer: {value!r}")
+        return None
+
+
+def _bool(value: Any, name: str, errors: list[str]) -> bool | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return value
+    s = str(value).strip().lower()
+    if s in {"true", "yes"}:
+        return True
+    if s in {"false", "no"}:
+        return False
+    errors.append(f"{name}: not a boolean: {value!r}")
+    return None
+
+
+def _years(value: Any, errors: list[str]) -> list[int]:
+    """`years` is written as year wikilinks (`[[2019]]`) or plain years."""
+    items = value if isinstance(value, list) else [value]
+    out: list[int] = []
+    for item in items:
+        if item is None or item == "":
+            continue
+        s = str(item)
+        texts = [parse_link_inner(m.group(1)).target for m in WIKILINK_RE.finditer(s)] or [s]
+        for t in texts:
+            m = _YEAR_RE.match(t)
+            if m:
+                out.append(int(m.group(1)))
+            else:
+                errors.append(f"years: not a year: {t!r}")
+    return sorted(set(out))
+
+
+def extract(
+    label: NoteLabel, subtype: str | None, fm: dict[str, Any], errors: list[str]
+) -> EntityFields:
+    """Entity properties, frontmatter edges, and unknown keys for one note.
+    Bad values are skipped and reported in `errors`."""
+    known = known_fields(label, subtype)
+    out = EntityFields(unknown=sorted(k for k in fm if k not in known))
+    read = {k: v for k, v in fm.items() if k in known}
+
+    if label == "Literature":
+        out.props = {
+            "source_title": _str(read.get("title")),
+            "source_url": _str(read.get("source")),
+            "published_year": _int(read.get("published_year"), "published_year", errors),
+            "status": _key(read.get("status")),
+        }
+    elif label == "Reference":
+        out.props = {
+            "date": _str(read.get("date")),
+            "change_type": _key(read.get("change_type")),
+            "scale": _key(read.get("scale")),
+            "years": _years(read.get("years"), errors),
+        }
+    elif label == "Artifact":
+        out.props = {
+            "active": _bool(read.get("active"), "active", errors),
+            "years": _years(read.get("years"), errors),
+        }
+    elif subtype is None:
+        errors.append("subtype: Evergreen note has no #evergreen/<subtype> tag")
+
+    edge_fields = {k: rel for k, rel in FRONTMATTER_EDGES.get(label, {}).items() if k in known}
+    out.links = frontmatter.links(read, edge_fields)
+    return out

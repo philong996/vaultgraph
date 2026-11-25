@@ -1,14 +1,23 @@
 {
-  "path": "Evergreen/Fermentation.md",
-  "title": "Fermentation",
-  "title_key": "fermentation",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "concept",
+  "node": {
+    "path": "Evergreen/Fermentation.md",
+    "title": "Fermentation",
+    "title_key": "fermentation",
+    "aliases": [],
+    "subtype": "concept",
+    "tags": [
+      "evergreen/concept"
+    ],
+    "is_empty": false,
+    "word_count": 23,
+    "body_hash": "be5d4d53a9f9931f46a2d50e55e817c46fb6238ce1ca0d9d4e285d22e20be555",
+    "unresolved_targets": [
+      "kimchi",
+      "yogurt"
+    ],
+    "label": "Evergreen"
+  },
   "subtype_path": "concept",
-  "tags": [
-    "evergreen/concept"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -48,13 +57,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 23,
-  "body_hash": "be5d4d53a9f9931f46a2d50e55e817c46fb6238ce1ca0d9d4e285d22e20be555",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "kimchi",
-    "yogurt"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

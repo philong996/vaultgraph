@@ -1,14 +1,26 @@
 {
-  "path": "Literature/Zero Waste Kitchen Tips.md",
-  "title": "Zero Waste Kitchen Tips",
-  "title_key": "zero waste kitchen tips",
-  "aliases": [],
-  "type": "Literature",
-  "subtype": "article",
+  "node": {
+    "path": "Literature/Zero Waste Kitchen Tips.md",
+    "title": "Zero Waste Kitchen Tips",
+    "title_key": "zero waste kitchen tips",
+    "aliases": [],
+    "subtype": "article",
+    "tags": [
+      "literature/article"
+    ],
+    "is_empty": true,
+    "word_count": 0,
+    "body_hash": "2da179237ff26d1f0a21559487a32b90da5704953810e373cd91bbd107ba8c43",
+    "unresolved_targets": [],
+    "label": "Literature",
+    "source_title": "Zero Waste Kitchen Tips",
+    "source_url": "https://example.com/zero-waste-kitchen",
+    "published_year": null,
+    "status": "captured",
+    "role": null,
+    "chapter_number": null
+  },
   "subtype_path": "article",
-  "tags": [
-    "literature/article"
-  ],
   "frontmatter": {
     "author": null,
     "published_year": null,
@@ -25,10 +37,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": true,
-  "word_count": 0,
-  "body_hash": "2da179237ff26d1f0a21559487a32b90da5704953810e373cd91bbd107ba8c43",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

@@ -1,14 +1,26 @@
 {
-  "path": "Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering.md",
-  "title": "The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering",
-  "title_key": "the home garden - mai le and sam ortiz - chapter 3 watering",
-  "aliases": [],
-  "type": "Literature",
-  "subtype": "chapter",
+  "node": {
+    "path": "Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering.md",
+    "title": "The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering",
+    "title_key": "the home garden - mai le and sam ortiz - chapter 3 watering",
+    "aliases": [],
+    "subtype": "chapter",
+    "tags": [
+      "literature/chapter"
+    ],
+    "is_empty": false,
+    "word_count": 25,
+    "body_hash": "ed93628d55870e0c098a7f202ebcb3e5f44ccf1d13e9d871424c7d18f022ce62",
+    "unresolved_targets": [],
+    "label": "Literature",
+    "source_title": null,
+    "source_url": null,
+    "published_year": null,
+    "status": "consumed",
+    "role": "chapter",
+    "chapter_number": null
+  },
   "subtype_path": "chapter",
-  "tags": [
-    "literature/chapter"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -47,10 +59,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": "chapter",
-  "is_empty": false,
-  "word_count": 25,
-  "body_hash": "ed93628d55870e0c098a7f202ebcb3e5f44ccf1d13e9d871424c7d18f022ce62",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

@@ -1,14 +1,20 @@
 {
-  "path": "Evergreen/Moon phases.md",
-  "title": "Moon phases",
-  "title_key": "moon phases",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "concept",
+  "node": {
+    "path": "Evergreen/Moon phases.md",
+    "title": "Moon phases",
+    "title_key": "moon phases",
+    "aliases": [],
+    "subtype": "concept",
+    "tags": [
+      "evergreen/concept"
+    ],
+    "is_empty": false,
+    "word_count": 30,
+    "body_hash": "18dd98c385a2743c1cedea9786ffe4b965889acd3c71d8801ab9c38a7121235a",
+    "unresolved_targets": [],
+    "label": "Evergreen"
+  },
   "subtype_path": "concept",
-  "tags": [
-    "evergreen/concept"
-  ],
   "frontmatter": {
     "parents": null,
     "tags": [
@@ -29,10 +35,8 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 30,
-  "body_hash": "18dd98c385a2743c1cedea9786ffe4b965889acd3c71d8801ab9c38a7121235a",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [
+    "parents"
+  ],
+  "parse_errors": []
 }

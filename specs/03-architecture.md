@@ -16,10 +16,10 @@ The components, data flow, and repository layout for the project. It builds on `
 | --- | --- | --- | --- | --- |
 | `config` | Load `config.yaml` and `.env` into typed settings | files | | 0 |
 | `vault.scanner` | List every file in the vault with an NFC-normalized path, and mark each as included note, excluded note, or non-note | vault | | 1 |
-| `vault.parser` | Turn one note's text into a `NoteRecord`: frontmatter, cleaned sections, links, typed relations, `has_chapter`, derived fields (`title_key`, `role`, `is_empty`, `word_count`, `body_hash`) | file text | | 1 |
+| `vault.parser` | Turn one note's text into a `ParsedNote`: the node (`EvergreenNote`, `LiteratureNote`, `ReferenceNote` or `ArtifactNote`, each a `NoteBase` with the shared `:Note` properties plus its entity's properties, including `role`), and beside it the cleaned sections, links, typed relations, `has_chapter`, and frontmatter edges | file text | | 1 |
 | `sync.changes` | Compare scanned files with the `:Note` nodes in Neo4j by `path`, `mtime`, and `body_hash`, and mark each note `new`, `modified`, `unchanged`, or `removed` | scanner, `graph` | | 1 |
 | `sync.resolver` | Build the title index from the file list, resolve link targets to note paths, collect `unresolved_targets`, and count dropped links | records, scanner | | 1 |
-| `sync.pipeline` | Run scan → detect changes → parse → resolve → load, and write `output/notes.jsonl` as a debug artifact | all of the above | `output/` | 1–2 |
+| `sync.pipeline` | Run scan → detect changes → parse → resolve → load, and write `output/notes.jsonl` and the full stats report `output/report.txt` as debug artifacts | all of the above | `output/` | 1–2 |
 | `graph` | Neo4j driver, schema setup, loader (`MERGE` by `path`, delete removed notes, rebuild a note's outgoing edges), named query runner | `queries/`, `schema/` | Neo4j | 2 |
 | `analytics` | GDS projections, PageRank, Leiden, betweenness, participation coefficient | `graph` | Neo4j properties | 3, 5 |
 | `reports` | Stats report and knowledge report as markdown | `graph` | `output/` | 2–3 |
@@ -90,16 +90,20 @@ GraphRAG-obsidian-notes/
 ├── src/vaultgraph/
 │   ├── config.py               # P0: typed settings from config.yaml + .env
 │   ├── cli.py                  # P0: `vaultgraph` commands
-│   ├── models.py               # P1: NoteRecord, Link, TypedRelation, Chapter
+│   ├── models/                 # records, one module per graph
+│   │   ├── domain.py           # P1: note nodes (NoteBase + one class per entity), ParsedNote, Link, TypedRelation, Chapter, FrontmatterLink, sync records
+│   │   ├── lexical.py          # P1: Section; P4: Chunk
+│   │   └── subject.py          # Entity, mentions, resolution (not scheduled yet)
 │   ├── text.py                 # P1: NFC + case-fold keys, link target parsing
 │   ├── vault/                  # P1: read the vault (no Neo4j)
 │   │   ├── scanner.py          # list every file, mark included / excluded
-│   │   └── parser/             # one note's text → NoteRecord
+│   │   └── parser/             # one note's text → ParsedNote
 │   │       ├── frontmatter.py  # YAML, aliases, tags, author/people
 │   │       ├── cleaner.py      # strip rules
 │   │       ├── sections.py     # kept sections, heading_path, order
 │   │       ├── links.py        # wikilinks and embeds
 │   │       ├── fields.py       # typed relations, has_chapter
+│   │       ├── entities.py     # per-entity properties (Evergreen, Literature, Reference, Artifact)
 │   │       └── note.py         # assemble record, role, hashes
 │   ├── sync/                   # P1–2: keep Neo4j in step with the vault
 │   │   ├── changes.py          # new / modified / removed vs Neo4j
@@ -120,7 +124,7 @@ GraphRAG-obsidian-notes/
 │   └── mcp/                    # P7: MCP tools
 ├── tests/
 │   ├── fixtures/vault/         # P1: real sample notes
-│   ├── expected/               # P1: expected NoteRecords
+│   ├── expected/               # P1: expected ParsedNotes
 │   ├── unit/                   # P1: parser, resolver (no Neo4j)
 │   └── integration/            # P2: sync + queries on test Neo4j
 └── output/                     # gitignored: notes.jsonl, reports
@@ -131,7 +135,7 @@ GraphRAG-obsidian-notes/
 | Command | Does | Phase |
 | --- | --- | --- |
 | `vaultgraph schema` | Apply constraints and indexes | 2 |
-| `vaultgraph parse <file>` | Print the `NoteRecord` for one note, for debugging the parser | 1 |
+| `vaultgraph parse <file>` | Print the `ParsedNote` for one note, for debugging the parser | 1 |
 | `vaultgraph sync [--full]` | Run the sync pipeline. `--full` ignores `mtime` and re-parses every note. | 1–2 |
 | `vaultgraph stats` | Write the stats report | 2 |
 | `vaultgraph report` | Run the Phase 3 queries and write the knowledge report | 3 |

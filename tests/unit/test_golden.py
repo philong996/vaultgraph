@@ -1,4 +1,4 @@
-"""Compare every fixture NoteRecord with tests/expected/.
+"""Compare every fixture ParsedNote with tests/expected/.
 
 Regenerate after an intended parser change, then review the diff:
     UPDATE_GOLDEN=1 uv run pytest tests/unit/test_golden.py
@@ -17,7 +17,7 @@ def expected_path(note_path: str):
 
 
 def snapshot(rec) -> dict:
-    return rec.model_dump(mode="json", exclude={"mtime"})
+    return rec.model_dump(mode="json", exclude={"node": {"mtime"}})
 
 
 def note_paths():

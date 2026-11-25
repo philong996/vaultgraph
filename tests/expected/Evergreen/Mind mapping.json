@@ -1,14 +1,23 @@
 {
-  "path": "Evergreen/Mind mapping.md",
-  "title": "Mind mapping",
-  "title_key": "mind mapping",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "method",
+  "node": {
+    "path": "Evergreen/Mind mapping.md",
+    "title": "Mind mapping",
+    "title_key": "mind mapping",
+    "aliases": [],
+    "subtype": "method",
+    "tags": [
+      "evergreen/method"
+    ],
+    "is_empty": false,
+    "word_count": 44,
+    "body_hash": "98b97f3f8fde6401cfb89b1c0265f79361acad053f1c46398a37edbf0e847feb",
+    "unresolved_targets": [
+      "brainstorming",
+      "visual thinking"
+    ],
+    "label": "Evergreen"
+  },
   "subtype_path": "method",
-  "tags": [
-    "evergreen/method"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -69,13 +78,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 44,
-  "body_hash": "98b97f3f8fde6401cfb89b1c0265f79361acad053f1c46398a37edbf0e847feb",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "brainstorming",
-    "visual thinking"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

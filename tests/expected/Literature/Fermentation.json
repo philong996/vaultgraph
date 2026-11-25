@@ -1,14 +1,26 @@
 {
-  "path": "Literature/Fermentation.md",
-  "title": "Fermentation",
-  "title_key": "fermentation",
-  "aliases": [],
-  "type": "Literature",
-  "subtype": "article",
+  "node": {
+    "path": "Literature/Fermentation.md",
+    "title": "Fermentation",
+    "title_key": "fermentation",
+    "aliases": [],
+    "subtype": "article",
+    "tags": [
+      "literature/article"
+    ],
+    "is_empty": false,
+    "word_count": 12,
+    "body_hash": "a6aaae3e0cc490f4cb45c340c574a4d92c12a79d3d16eb27ed7619fd870efeae",
+    "unresolved_targets": [],
+    "label": "Literature",
+    "source_title": "Fermentation basics",
+    "source_url": "https://example.com/fermentation-basics",
+    "published_year": null,
+    "status": "captured",
+    "role": null,
+    "chapter_number": null
+  },
   "subtype_path": "article",
-  "tags": [
-    "literature/article"
-  ],
   "frontmatter": {
     "author": null,
     "published_year": null,
@@ -33,10 +45,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 12,
-  "body_hash": "a6aaae3e0cc490f4cb45c340c574a4d92c12a79d3d16eb27ed7619fd870efeae",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

@@ -1,12 +1,18 @@
 {
-  "path": "Evergreen/Bốn mùa trong năm.md",
-  "title": "Bốn mùa trong năm",
-  "title_key": "bốn mùa trong năm",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": null,
+  "node": {
+    "path": "Evergreen/Bốn mùa trong năm.md",
+    "title": "Bốn mùa trong năm",
+    "title_key": "bốn mùa trong năm",
+    "aliases": [],
+    "subtype": null,
+    "tags": [],
+    "is_empty": false,
+    "word_count": 27,
+    "body_hash": "69398874aee89bb4c4f324029b621d46713e6617f8fb722a4ac597c7ea562022",
+    "unresolved_targets": [],
+    "label": "Evergreen"
+  },
   "subtype_path": null,
-  "tags": [],
   "frontmatter": {},
   "sections": [
     {
@@ -22,10 +28,8 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 27,
-  "body_hash": "69398874aee89bb4c4f324029b621d46713e6617f8fb722a4ac597c7ea562022",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [],
+  "parse_errors": [
+    "subtype: Evergreen note has no #evergreen/<subtype> tag"
+  ]
 }

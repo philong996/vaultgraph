@@ -1,16 +1,31 @@
 {
-  "path": "Literature/Sổ Tay Làm Vườn - Mai Le.md",
-  "title": "Sổ Tay Làm Vườn - Mai Le",
-  "title_key": "sổ tay làm vườn - mai le",
-  "aliases": [
-    "Gardening handbook"
-  ],
-  "type": "Literature",
-  "subtype": "book",
+  "node": {
+    "path": "Literature/Sổ Tay Làm Vườn - Mai Le.md",
+    "title": "Sổ Tay Làm Vườn - Mai Le",
+    "title_key": "sổ tay làm vườn - mai le",
+    "aliases": [
+      "Gardening handbook"
+    ],
+    "subtype": "book",
+    "tags": [
+      "literature/book"
+    ],
+    "is_empty": false,
+    "word_count": 84,
+    "body_hash": "f51faa0474be21a042563396ace1d5f2b62597a5cac12cdefcbef104b8687fef",
+    "unresolved_targets": [
+      "mai le",
+      "vườn nhỏ trên ban công - mai le"
+    ],
+    "label": "Literature",
+    "source_title": "Sổ Tay Làm Vườn",
+    "source_url": null,
+    "published_year": 2019,
+    "status": "skimmed",
+    "role": null,
+    "chapter_number": null
+  },
   "subtype_path": "book",
-  "tags": [
-    "literature/book"
-  ],
   "frontmatter": {
     "title": "Sổ Tay Làm Vườn",
     "source": null,
@@ -103,18 +118,12 @@
       "resolution": "unresolved",
       "resolved_path": null,
       "field": "author",
+      "rel": "AUTHORED_BY",
       "target": "Mai Le",
       "display": null
     }
   ],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 84,
-  "body_hash": "f51faa0474be21a042563396ace1d5f2b62597a5cac12cdefcbef104b8687fef",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "mai le",
-    "vườn nhỏ trên ban công - mai le"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

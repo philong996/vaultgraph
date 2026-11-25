@@ -1,16 +1,30 @@
 {
-  "path": "Reference/2019 - Mở quán cà phê.md",
-  "title": "2019 - Mở quán cà phê",
-  "title_key": "2019 - mở quán cà phê",
-  "aliases": [
-    "Coffee shop opening"
-  ],
-  "type": "Reference",
-  "subtype": "event",
+  "node": {
+    "path": "Reference/2019 - Mở quán cà phê.md",
+    "title": "2019 - Mở quán cà phê",
+    "title_key": "2019 - mở quán cà phê",
+    "aliases": [
+      "Coffee shop opening"
+    ],
+    "subtype": "event",
+    "tags": [
+      "reference/event"
+    ],
+    "is_empty": false,
+    "word_count": 26,
+    "body_hash": "0b6c28b26b732e02527989cb231d15e271eac1b74ae37cb20762b753eb55d8c4",
+    "unresolved_targets": [
+      "2018 - học pha chế"
+    ],
+    "label": "Reference",
+    "date": "2019-06",
+    "change_type": "milestone",
+    "scale": "moderate",
+    "years": [
+      2019
+    ]
+  },
   "subtype_path": "event",
-  "tags": [
-    "reference/event"
-  ],
   "frontmatter": {
     "aliases": [
       "Coffee shop opening"
@@ -64,24 +78,12 @@
       "resolution": "note",
       "resolved_path": "Reference/Ada Tran.md",
       "field": "people",
+      "rel": "INVOLVES",
       "target": "Ada Tran",
-      "display": null
-    },
-    {
-      "resolution": "dropped_excluded",
-      "resolved_path": "Plan-Journal/Years/2019.md",
-      "field": "years",
-      "target": "2019",
       "display": null
     }
   ],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 26,
-  "body_hash": "0b6c28b26b732e02527989cb231d15e271eac1b74ae37cb20762b753eb55d8c4",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "2018 - học pha chế"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

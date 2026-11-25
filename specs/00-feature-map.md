@@ -32,7 +32,7 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 - **Bridge notes**
 	- Question: Which notes connect separate topics?
 	- Technique: Graph (betweenness centrality + participation coefficient)
-	- Note: exclude MOCs and book parent notes, or they dominate the ranking
+	- Note: exclude book parent notes, or they dominate the ranking
 - **Hub notes**
 	- Question: What are my core ideas?
 	- Technique: Graph (PageRank, degree centrality)

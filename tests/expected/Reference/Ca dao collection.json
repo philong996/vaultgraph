@@ -1,14 +1,24 @@
 {
-  "path": "Reference/Ca dao collection.md",
-  "title": "Ca dao collection",
-  "title_key": "ca dao collection",
-  "aliases": [],
-  "type": "Reference",
-  "subtype": "scripture",
+  "node": {
+    "path": "Reference/Ca dao collection.md",
+    "title": "Ca dao collection",
+    "title_key": "ca dao collection",
+    "aliases": [],
+    "subtype": "scripture",
+    "tags": [
+      "reference/scripture"
+    ],
+    "is_empty": false,
+    "word_count": 16,
+    "body_hash": "a4979a56085951e56adef20295093929d84d6b2885b661dca2d948012568c826",
+    "unresolved_targets": [],
+    "label": "Reference",
+    "date": null,
+    "change_type": null,
+    "scale": null,
+    "years": []
+  },
   "subtype_path": "scripture",
-  "tags": [
-    "reference/scripture"
-  ],
   "frontmatter": {
     "tags": [
       "reference/scripture"
@@ -29,10 +39,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 16,
-  "body_hash": "a4979a56085951e56adef20295093929d84d6b2885b661dca2d948012568c826",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

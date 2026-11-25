@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from vaultgraph.models import StoredNote
+from vaultgraph.models.domain import StoredNote
 from vaultgraph.sync import changes
 from vaultgraph.vault.scanner import VaultFile
 

@@ -1,14 +1,28 @@
 {
-  "path": "Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation.md",
-  "title": "The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation",
-  "title_key": "the home garden - mai le and sam ortiz - chapter 2 soil preparation",
-  "aliases": [],
-  "type": "Literature",
-  "subtype": "chapter",
+  "node": {
+    "path": "Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation.md",
+    "title": "The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation",
+    "title_key": "the home garden - mai le and sam ortiz - chapter 2 soil preparation",
+    "aliases": [],
+    "subtype": "chapter",
+    "tags": [
+      "literature/chapter"
+    ],
+    "is_empty": false,
+    "word_count": 56,
+    "body_hash": "2bd6061381b1aa891639eb649b5aa96cdf93a715bf0bef283e9cc4f4221e4eb0",
+    "unresolved_targets": [
+      "soil fertility"
+    ],
+    "label": "Literature",
+    "source_title": null,
+    "source_url": null,
+    "published_year": null,
+    "status": "consumed",
+    "role": "chapter",
+    "chapter_number": null
+  },
   "subtype_path": "chapter",
-  "tags": [
-    "literature/chapter"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -49,12 +63,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": "chapter",
-  "is_empty": false,
-  "word_count": 56,
-  "body_hash": "2bd6061381b1aa891639eb649b5aa96cdf93a715bf0bef283e9cc4f4221e4eb0",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "soil fertility"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

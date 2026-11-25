@@ -26,10 +26,9 @@ class VaultConfig(BaseModel):
 
 
 class ParserConfig(BaseModel):
-    keep_sections: list[str] = ["Notes", "Note", "Summary", "Content", "Context", "Learnings", "MOC"]
+    keep_sections: list[str] = ["Notes", "Note", "Summary", "Content", "Context", "Learnings"]
     keep_preamble: bool = True
     strip_fence_languages: list[str] = ["datacorejsx", "datacore", "dataview", "dataviewjs"]
-    frontmatter_link_fields: list[str] = ["author", "people", "years", "parents"]
 
 
 class RelationsConfig(BaseModel):

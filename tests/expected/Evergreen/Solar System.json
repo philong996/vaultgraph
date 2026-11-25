@@ -1,14 +1,20 @@
 {
-  "path": "Evergreen/Solar System.md",
-  "title": "Solar System",
-  "title_key": "solar system",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "model",
+  "node": {
+    "path": "Evergreen/Solar System.md",
+    "title": "Solar System",
+    "title_key": "solar system",
+    "aliases": [],
+    "subtype": "model",
+    "tags": [
+      "evergreen/model"
+    ],
+    "is_empty": false,
+    "word_count": 35,
+    "body_hash": "dd5a1a6e03d8afe771266f5b5be3f3d1bd5104b03f1cf3ebf1db446713ec3758",
+    "unresolved_targets": [],
+    "label": "Evergreen"
+  },
   "subtype_path": "model",
-  "tags": [
-    "evergreen/model"
-  ],
   "frontmatter": {
     "tags": [
       "evergreen/model"
@@ -29,10 +35,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 35,
-  "body_hash": "dd5a1a6e03d8afe771266f5b5be3f3d1bd5104b03f1cf3ebf1db446713ec3758",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

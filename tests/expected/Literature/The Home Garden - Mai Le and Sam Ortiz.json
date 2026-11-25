@@ -1,14 +1,32 @@
 {
-  "path": "Literature/The Home Garden - Mai Le and Sam Ortiz.md",
-  "title": "The Home Garden - Mai Le and Sam Ortiz",
-  "title_key": "the home garden - mai le and sam ortiz",
-  "aliases": [],
-  "type": "Literature",
-  "subtype": "book",
+  "node": {
+    "path": "Literature/The Home Garden - Mai Le and Sam Ortiz.md",
+    "title": "The Home Garden - Mai Le and Sam Ortiz",
+    "title_key": "the home garden - mai le and sam ortiz",
+    "aliases": [],
+    "subtype": "book",
+    "tags": [
+      "literature/book"
+    ],
+    "is_empty": false,
+    "word_count": 117,
+    "body_hash": "6c4dc58b4a45b1678081d466b79055945215e41606d94c16bf076ddc0d050194",
+    "unresolved_targets": [
+      "garden lifecycle",
+      "mai le",
+      "sam ortiz",
+      "the home garden - mai le and sam ortiz - chapter 1 planning",
+      "the home garden - mai le and sam ortiz - chapter 8 harvesting"
+    ],
+    "label": "Literature",
+    "source_title": "The Home Garden - Growing Food\r in Small Spaces",
+    "source_url": null,
+    "published_year": 2021,
+    "status": "consumed",
+    "role": "book_parent",
+    "chapter_number": null
+  },
   "subtype_path": "book",
-  "tags": [
-    "literature/book"
-  ],
   "frontmatter": {
     "title": "The Home Garden - Growing Food\r in Small Spaces",
     "author": [
@@ -134,6 +152,7 @@
       "resolution": "unresolved",
       "resolved_path": null,
       "field": "author",
+      "rel": "AUTHORED_BY",
       "target": "Mai Le",
       "display": null
     },
@@ -141,21 +160,12 @@
       "resolution": "unresolved",
       "resolved_path": null,
       "field": "author",
+      "rel": "AUTHORED_BY",
       "target": "Sam Ortiz",
       "display": null
     }
   ],
   "unknown_fields": [],
-  "role": "book_parent",
-  "is_empty": false,
-  "word_count": 117,
-  "body_hash": "6c4dc58b4a45b1678081d466b79055945215e41606d94c16bf076ddc0d050194",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "garden lifecycle",
-    "mai le",
-    "sam ortiz",
-    "the home garden - mai le and sam ortiz - chapter 1 planning",
-    "the home garden - mai le and sam ortiz - chapter 8 harvesting"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

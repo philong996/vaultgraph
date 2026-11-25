@@ -1,17 +1,29 @@
 {
-  "path": "Evergreen/Cà phê phin - Phin coffee.md",
-  "title": "Cà phê phin - Phin coffee",
-  "title_key": "cà phê phin - phin coffee",
-  "aliases": [
-    "phin coffee",
-    "Phin"
-  ],
-  "type": "Evergreen",
-  "subtype": "concept",
+  "node": {
+    "path": "Evergreen/Cà phê phin - Phin coffee.md",
+    "title": "Cà phê phin - Phin coffee",
+    "title_key": "cà phê phin - phin coffee",
+    "aliases": [
+      "phin coffee",
+      "Phin"
+    ],
+    "subtype": "concept",
+    "tags": [
+      "evergreen/concept"
+    ],
+    "is_empty": false,
+    "word_count": 78,
+    "body_hash": "a02d32ec1b5791c99384e0157b80eb2e7ecccae188a8d8e8b160060daa3b97fd",
+    "unresolved_targets": [
+      "bạc xỉu",
+      "cà phê sữa đá",
+      "cà phê trứng",
+      "hạt cà phê - coffee bean",
+      "pha chế"
+    ],
+    "label": "Evergreen"
+  },
   "subtype_path": "concept",
-  "tags": [
-    "evergreen/concept"
-  ],
   "frontmatter": {
     "aliases": [
       "phin coffee",
@@ -81,16 +93,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 78,
-  "body_hash": "a02d32ec1b5791c99384e0157b80eb2e7ecccae188a8d8e8b160060daa3b97fd",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "bạc xỉu",
-    "cà phê sữa đá",
-    "cà phê trứng",
-    "hạt cà phê - coffee bean",
-    "pha chế"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

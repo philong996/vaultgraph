@@ -58,7 +58,7 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 ## Phase 5: Clusters
 - Project the note graph into GDS, run Leiden, and write the result back as a `community` property on each `:Note`.
 - Build the topic map by aggregating edges between communities in Cypher.
-- Find bridge notes by combining GDS betweenness with a participation coefficient computed in Python (GDS has no built-in for it). Exclude MOCs and book parent notes.
+- Find bridge notes by combining GDS betweenness with a participation coefficient computed in Python (GDS has no built-in for it). Exclude book parent notes.
 - Have an LLM name and summarize each cluster. This is the first LLM call in the project, and it's small and easy to check.
 
 ## Phase 6: Simple Local Q&A as a fixed pipeline

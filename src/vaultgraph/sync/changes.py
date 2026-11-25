@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from vaultgraph.models import StoredNote, Status
+from vaultgraph.models.domain import Status, StoredNote
 from vaultgraph.text import key, note_title
 from vaultgraph.vault.scanner import VaultFile
 

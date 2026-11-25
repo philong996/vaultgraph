@@ -1,14 +1,20 @@
 {
-  "path": "Evergreen/Kitchen stations.md",
-  "title": "Kitchen stations",
-  "title_key": "kitchen stations",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "model",
+  "node": {
+    "path": "Evergreen/Kitchen stations.md",
+    "title": "Kitchen stations",
+    "title_key": "kitchen stations",
+    "aliases": [],
+    "subtype": "model",
+    "tags": [
+      "evergreen/model"
+    ],
+    "is_empty": false,
+    "word_count": 15,
+    "body_hash": "a5d0f65718b371149dbad46d5011f76ac0747c3563331bb0c49e8e74c8e08842",
+    "unresolved_targets": [],
+    "label": "Evergreen"
+  },
   "subtype_path": "model",
-  "tags": [
-    "evergreen/model"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -29,10 +35,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 15,
-  "body_hash": "a5d0f65718b371149dbad46d5011f76ac0747c3563331bb0c49e8e74c8e08842",
-  "parse_errors": [],
-  "unresolved_targets": []
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

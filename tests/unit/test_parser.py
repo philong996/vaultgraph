@@ -1,6 +1,7 @@
 """Parser behaviour on the fixture notes, one edge case per test."""
 
 from vaultgraph.config import ParserConfig, RelationsConfig
+from vaultgraph.models.domain import EvergreenNote, LiteratureNote, NoteBase, ReferenceNote
 from vaultgraph.vault.parser import parse_note
 
 BOOK_TITLE = "The Home Garden - Mai Le and Sam Ortiz"
@@ -45,10 +46,10 @@ def test_two_relation_keys_on_one_line_and_fields_in_inline_code(records):
 
 def test_vietnamese_title_and_stray_text_before_created(records):
     rec = records["Evergreen/Cà phê phin - Phin coffee.md"]
-    assert rec.title == "Cà phê phin - Phin coffee"
-    assert rec.title_key == "cà phê phin - phin coffee"
-    assert rec.aliases == ["phin coffee", "Phin"]
-    assert (rec.type, rec.subtype) == ("Evergreen", "concept")
+    assert rec.node.title == "Cà phê phin - Phin coffee"
+    assert rec.node.title_key == "cà phê phin - phin coffee"
+    assert rec.node.aliases == ["phin coffee", "Phin"]
+    assert (rec.node.label, rec.node.subtype) == ("Evergreen", "concept")
     # "xyzCreated: `= ...`" is dropped with the inline query; no preamble left.
     assert [s.section for s in rec.sections] == ["Notes"]
     assert "Created" not in all_text(rec) and "xyz" not in all_text(rec)
@@ -82,27 +83,27 @@ def test_block_ids_are_stripped(records):
 
 def test_unkept_sections_and_empty_template_sections(records):
     rec = records["Evergreen/Solar System.md"]
-    # "# Visual" is not kept, "# MOC" is empty, "# Note" is kept.
+    # "# Visual" and "# MOC" are not kept, "# Note" is kept.
     assert [s.section for s in rec.sections] == ["Note"]
     assert "excalidraw" not in all_text(rec)
     assert rec.links == []
-    assert (rec.type, rec.subtype) == ("Evergreen", "model")
+    assert (rec.node.label, rec.node.subtype) == ("Evergreen", "model")
 
 
 def test_empty_note(records):
     rec = records["Literature/Zero Waste Kitchen Tips.md"]
-    assert rec.is_empty and rec.sections == [] and rec.word_count == 0
-    assert (rec.type, rec.subtype) == ("Literature", "article")
+    assert rec.node.is_empty and rec.sections == [] and rec.node.word_count == 0
+    assert (rec.node.label, rec.node.subtype) == ("Literature", "article")
     assert rec.frontmatter["source"].startswith("https://")
 
 
 def test_note_without_frontmatter_or_headings(records):
     rec = records["Evergreen/Bốn mùa trong năm.md"]
-    assert rec.frontmatter == {} and rec.tags == []
-    assert (rec.type, rec.subtype) == ("Evergreen", None)  # folder fallback
+    assert rec.frontmatter == {} and rec.node.tags == []
+    assert (rec.node.label, rec.node.subtype) == ("Evergreen", None)  # folder fallback
     assert [s.heading_path for s in rec.sections] == [""]
     assert rec.sections[0].text.startswith("Mùa xuân")
-    assert not rec.is_empty
+    assert not rec.node.is_empty
 
 
 def test_preamble_with_code_and_links(records):
@@ -120,14 +121,14 @@ def test_embeds_with_heading_and_block(records):
     emb = [lk for lk in bamboo.links if lk.is_embed]
     assert [(e.target, e.subpath) for e in emb] == [("Ca dao collection", "^12")]
     assert emb[0].resolution == "note"
-    assert bamboo.subtype == "concept" and bamboo.subtype_path == "concept/analogy"
+    assert bamboo.node.subtype == "concept" and bamboo.subtype_path == "concept/analogy"
 
 
 def test_same_note_block_links(records):
     rec = records["Literature/Sổ Tay Làm Vườn - Mai Le.md"]
     self_links = [lk for lk in rec.links if lk.target == ""]
     assert len(self_links) == 3 and all(lk.resolution == "self" for lk in self_links)
-    assert "" not in rec.unresolved_targets
+    assert "" not in rec.node.unresolved_targets
     assert [s.heading_path for s in rec.sections] == [
         "Summary > Overview", "Summary > Analytics and Evaluation", "Content",
     ]
@@ -139,7 +140,9 @@ def test_same_note_block_links(records):
 
 def test_book_parent_and_chapters(records):
     book = records[BOOK]
-    assert book.role == "book_parent"
+    assert book.node.role == "book_parent"
+    assert book.node.source_title == "The Home Garden - Growing Food\r in Small Spaces"
+    assert book.node.published_year == 2021
     assert [c.order for c in book.chapters] == [1, 2, 3, 4]
     assert book.chapters[1].target.endswith("Chapter 2 Soil Preparation")
     assert book.chapters[1].resolution == "note"
@@ -154,30 +157,64 @@ def test_book_parent_and_chapters(records):
 
 
 def test_chapter_role_from_tag(records):
-    assert records[CH2].role == "chapter"
-    assert records[CH3].role == "chapter"
+    assert records[CH2].node.role == "chapter"
+    assert records[CH3].node.role == "chapter"
     # The empty "## Overview" in chapter 2 yields no section.
     assert [s.heading_path for s in records[CH2].sections] == ["Content"]
 
 
 def test_event_frontmatter_links(records):
     rec = records["Reference/2019 - Mở quán cà phê.md"]
-    assert (rec.type, rec.subtype) == ("Reference", "event")
-    fl = {(f.field, f.target): f.resolution for f in rec.frontmatter_links}
-    assert fl == {("people", "Ada Tran"): "note", ("years", "2019"): "dropped_excluded"}
-    assert rec.frontmatter["change_type"] == "milestone"
-    assert rec.unresolved_targets == ["2018 - học pha chế"]
+    assert (rec.node.label, rec.node.subtype) == ("Reference", "event")
+    fl = {(f.field, f.rel, f.target): f.resolution for f in rec.frontmatter_links}
+    assert fl == {("people", "INVOLVES", "Ada Tran"): "note"}  # `years` is a property, not an edge
+    assert isinstance(rec.node, ReferenceNote)
+    assert (rec.node.date, rec.node.change_type, rec.node.scale, rec.node.years) == (
+        "2019-06", "milestone", "moderate", [2019],
+    )
+    assert rec.unknown_frontmatter == []
+    assert rec.node.unresolved_targets == ["2018 - học pha chế"]
+
+
+def test_literature_properties(records):
+    rec = records["Literature/Zero Waste Kitchen Tips.md"]
+    assert rec.node.source_url == "https://example.com/zero-waste-kitchen"
+    assert rec.node.source_title == "Zero Waste Kitchen Tips"
+    assert rec.node.role is None and rec.node.chapter_number is None
+
+
+def test_entity_properties_and_unknown_frontmatter():
+    p, r = ParserConfig(), RelationsConfig(chapter_key="has_chapter")
+    art = parse_note(
+        "Artifact/P.md",
+        "---\ntags: [artifact/project]\nactive: 'yes'\nyears: ['[[2021]]', 2022, '[[soon]]']\nmood: ok\n---\n# Context\n- x\n",
+        p, r,
+    )
+    assert (art.node.active, art.node.years) == (True, [2021, 2022])
+    assert art.unknown_frontmatter == ["mood"]
+    assert any(e.startswith("years: not a year") for e in art.parse_errors)
+
+    ev = parse_note("Evergreen/E.md", "---\ntags: [evergreen/concept]\nsource: x\n---\n# Notes\n- (has_chapter:: [[C]])\n", p, r)
+    assert type(ev.node) is EvergreenNote
+    assert set(ev.node.model_dump()) == set(NoteBase.model_fields) | {"label"}
+    assert ev.unknown_frontmatter == ["source"]  # Literature-only field on an Evergreen note
+    assert any("only Literature notes can be book parents" in e for e in ev.parse_errors)
+
+
+def test_project_properties(records):
+    rec = records["Artifact/Community garden project.md"]
+    assert (rec.node.active, rec.node.years) == (True, [2019])
 
 
 def test_kept_code_blocks_stay_in_text(records):
     rec = records["Artifact/git aliases.md"]
-    assert (rec.type, rec.subtype) == ("Artifact", "code-snippet")
+    assert (rec.node.label, rec.node.subtype) == ("Artifact", "code-snippet")
     assert "git config --global alias.st status" in all_text(rec)
 
 
 def test_project_sections(records):
     rec = records["Artifact/Community garden project.md"]
-    assert (rec.type, rec.subtype) == ("Artifact", "project")
+    assert (rec.node.label, rec.node.subtype) == ("Artifact", "project")
     assert [s.section for s in rec.sections] == ["Context", "Learnings"]
     assert "Buy wood" not in all_text(rec) and "ProjectActivityView" not in all_text(rec)
     assert [(lk.target, lk.resolution) for lk in rec.links] == [("Evergreen/Fermentation", "note")]
@@ -186,9 +223,9 @@ def test_project_sections(records):
 def test_synthetic_edge_cases(records):
     rec = records[SYN]
     text = all_text(rec)
-    assert rec.aliases == ["edge cases"]
-    assert rec.tags == ["evergreen/method", "other-tag"]
-    assert (rec.type, rec.subtype) == ("Evergreen", "method")
+    assert rec.node.aliases == ["edge cases"]
+    assert rec.node.tags == ["evergreen/method", "other-tag"]
+    assert (rec.node.label, rec.node.subtype) == ("Evergreen", "method")
     for gone in ("stray text", "templater", "Visual", "[area::", "[effort::", "Task Target",
                  "$=", "LIST FROM", "Activity Link", "datacorejsx", "^own-block"):
         assert gone not in text, gone
@@ -206,7 +243,41 @@ def test_synthetic_edge_cases(records):
         ("belong-to", "Kitchen stations"),  # full-line field
     ]
     assert rec.unknown_fields == ["inspired-by"]
-    assert [(f.field, f.target) for f in rec.frontmatter_links] == [("author", "Ada Tran")]
+    # `author` only makes :AUTHORED_BY on Literature notes; here it is unknown frontmatter.
+    assert rec.frontmatter_links == []
+    assert rec.unknown_frontmatter == ["author"]
+
+
+def test_node_has_entity_label_and_shared_note_properties(records):
+    book = records[BOOK].node
+    assert isinstance(book, LiteratureNote) and book.label == "Literature"
+    assert book.path == BOOK and book.title == BOOK_TITLE
+    assert [(f.field, f.rel) for f in records[BOOK].frontmatter_links] == [
+        ("author", "AUTHORED_BY"), ("author", "AUTHORED_BY"),
+    ]
+    # Parse output stays off the node.
+    dumped = book.model_dump()
+    for name in ("sections", "links", "frontmatter", "parse_errors", "subtype_path"):
+        assert name not in dumped
+
+
+def test_subtype_only_fields_are_unknown_on_other_subtypes():
+    p, r = ParserConfig(), RelationsConfig()
+    fm = "date: 2020\npeople: '[[Ada]]'\nyears: ['[[2020]]']"
+    tool = parse_note("Reference/T.md", f"---\ntags: [reference/tool]\n{fm}\n---\n# Notes\n- x\n", p, r)
+    assert (tool.node.date, tool.node.years, tool.frontmatter_links) == (None, [], [])
+    assert tool.unknown_frontmatter == ["date", "people", "years"]
+    # No subtype tag: nothing to check against, so the fields are read.
+    bare = parse_note("Reference/B.md", f"---\n{fm}\n---\n# Notes\n- x\n", p, r)
+    assert (bare.node.date, bare.node.years) == ("2020", [2020])
+    assert [(f.rel, f.target) for f in bare.frontmatter_links] == [("INVOLVES", "Ada")]
+    sol = parse_note("Artifact/S.md", "---\ntags: [artifact/solution]\nactive: true\n---\n# Context\n- x\n", p, r)
+    assert sol.node.active is None and sol.unknown_frontmatter == ["active"]
+
+
+def test_evergreen_without_subtype_is_reported(records):
+    rec = records["Evergreen/Bốn mùa trong năm.md"]
+    assert any(e.startswith("subtype:") for e in rec.parse_errors)
 
 
 def test_body_hash_ignores_title_and_dashboards_but_tracks_content():
@@ -216,8 +287,8 @@ def test_body_hash_ignores_title_and_dashboards_but_tracks_content():
     b = parse_note("Evergreen/B.md", base.replace("datacorejsx\nA", "datacorejsx\nB"), p, r)
     c = parse_note("Evergreen/A.md", base.replace("- body", "- body changed"), p, r)
     d = parse_note("Evergreen/A.md", base.replace("concept", "model"), p, r)
-    assert a.body_hash == b.body_hash
-    assert len({a.body_hash, c.body_hash, d.body_hash}) == 3
+    assert a.node.body_hash == b.node.body_hash
+    assert len({a.node.body_hash, c.node.body_hash, d.node.body_hash}) == 3
 
 
 def test_bad_yaml_is_reported_not_raised():
@@ -230,5 +301,5 @@ def test_bad_yaml_is_reported_not_raised():
 def test_crlf_and_bom():
     p, r = ParserConfig(), RelationsConfig(vocabulary=["belong-to"])
     rec = parse_note("Evergreen/W.md", "﻿---\r\ntags: [evergreen/concept]\r\n---\r\n# Notes\r\n- (belong-to:: [[Y]])\r\n", p, r)
-    assert rec.subtype == "concept"
+    assert rec.node.subtype == "concept"
     assert [(t.key, t.target) for t in rec.typed_relations] == [("belong-to", "Y")]

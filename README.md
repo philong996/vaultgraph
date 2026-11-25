@@ -20,7 +20,7 @@ The vault is only ever read. All output goes to `output/`.
 ## Parser and sync (Phase 1)
 
 ```sh
-uv run vaultgraph parse "Evergreen/<Note>.md"       # one NoteRecord as JSON
+uv run vaultgraph parse "Evergreen/<Note>.md"       # one ParsedNote as JSON
 uv run vaultgraph sync --offline                    # every note treated as new
 uv run vaultgraph sync                              # change detection against Neo4j
 uv run vaultgraph sync --full                       # ignore mtime, re-parse all
@@ -29,8 +29,9 @@ uv run pytest
 
 `sync` writes `output/notes.jsonl`: one line per note with `status`
 (`new`, `modified`, `unchanged`, `removed`), `rebuild`, and, for every note
-that was parsed, the full `note` record with resolved links. Loading into
-Neo4j arrives in Phase 2.
+that was parsed, the full `note` record with resolved links. It also writes
+`output/report.txt`: the same report as the terminal, but with no list cut
+short. Loading into Neo4j arrives in Phase 2.
 
 ## Test fixtures
 

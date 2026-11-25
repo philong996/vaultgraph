@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from vaultgraph.models import StoredNote
+from vaultgraph.models.domain import StoredNote
 from vaultgraph.sync import pipeline
 from tests.conftest import FIXTURE_VAULT
 
@@ -31,8 +31,8 @@ def as_stored(entries) -> dict[str, StoredNote]:
         n = e.note
         out[e.path] = StoredNote(
             path=e.path, mtime=e.mtime, body_hash=e.body_hash,
-            title_key=n.title_key if n else None,
-            unresolved_targets=n.unresolved_targets if n else [],
+            title_key=n.node.title_key if n else None,
+            unresolved_targets=n.node.unresolved_targets if n else [],
             links_to=sorted({lk.resolved_path for lk in n.links if lk.resolution == "note"}) if n else [],
         )
     return out
@@ -93,11 +93,11 @@ def test_modified_new_removed_and_affected(vault_settings):
 
     syn = by["Evergreen/Synthetic - Parser edge cases.md"]
     assert syn.status == "unchanged" and syn.rebuild
-    assert "concept to research later" not in syn.note.unresolved_targets
+    assert "concept to research later" not in syn.note.node.unresolved_targets
 
     ev = by["Evergreen/Recipe note.md"]
     assert ev.status == "unchanged" and ev.rebuild
-    assert "kitchen stations" in ev.note.unresolved_targets
+    assert "kitchen stations" in ev.note.node.unresolved_targets
 
     assert report.status["modified"] == 1 and report.status["new"] == 1 and report.status["removed"] == 1
     assert report.rebuilt == 2 + report.affected
@@ -107,4 +107,21 @@ def test_chapter_role_from_has_chapter(vault_settings):
     entries, _ = pipeline.run(vault_settings, stored={})
     by = {e.path: e.note for e in entries}
     ch2 = by["Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation.md"]
-    assert ch2.role == "chapter"
+    assert ch2.node.role == "chapter"
+    assert ch2.node.chapter_number == 2  # position of its has_chapter field in the parent
+
+
+def test_report_counts_unknown_frontmatter(vault_settings):
+    _, report = pipeline.run(vault_settings, stored={})
+    # `parents` is not read for any entity, so it is reported.
+    assert report.unknown_frontmatter["Evergreen.parents"] == 1
+
+
+def test_full_report_is_written_untruncated(vault_settings):
+    _, report = pipeline.run(vault_settings, stored={})
+    text = (vault_settings.output_dir / "report.txt").read_text(encoding="utf-8")
+    assert text.startswith(f"Vault {vault_settings.vault.path}\n")
+    assert "… and" not in text
+    assert text.splitlines()[1:] == report.lines(max_items=None)
+    assert all(str(p) in text for p in report.links.dropped_targets)
+    assert report.lines(max_items=1) != report.lines(max_items=None)

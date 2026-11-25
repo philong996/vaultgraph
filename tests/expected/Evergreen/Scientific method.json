@@ -1,14 +1,23 @@
 {
-  "path": "Evergreen/Scientific method.md",
-  "title": "Scientific method",
-  "title_key": "scientific method",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "method",
+  "node": {
+    "path": "Evergreen/Scientific method.md",
+    "title": "Scientific method",
+    "title_key": "scientific method",
+    "aliases": [],
+    "subtype": "method",
+    "tags": [
+      "evergreen/method"
+    ],
+    "is_empty": false,
+    "word_count": 30,
+    "body_hash": "6b94e46543ad4bf5b7443360c280dbbaa98c944e83f3b9f262ab7a66ad8cec6d",
+    "unresolved_targets": [
+      "critical thinking",
+      "hypothesis"
+    ],
+    "label": "Evergreen"
+  },
   "subtype_path": "method",
-  "tags": [
-    "evergreen/method"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -59,13 +68,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 30,
-  "body_hash": "6b94e46543ad4bf5b7443360c280dbbaa98c944e83f3b9f262ab7a66ad8cec6d",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "critical thinking",
-    "hypothesis"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

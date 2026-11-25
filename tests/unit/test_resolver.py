@@ -44,5 +44,5 @@ def test_record_resolution(records):
     by_target = {lk.target: lk.resolution for lk in rec.links}
     assert by_target["soil layers.png"] == "dropped_non_note"
     assert by_target["Concept To Research Later"] == "unresolved"
-    assert rec.unresolved_targets == ["concept to research later"]
+    assert rec.node.unresolved_targets == ["concept to research later"]
     assert all(r.resolution == "note" for r in rec.typed_relations)

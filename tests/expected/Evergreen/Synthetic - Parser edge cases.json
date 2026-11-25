@@ -1,17 +1,25 @@
 {
-  "path": "Evergreen/Synthetic - Parser edge cases.md",
-  "title": "Synthetic - Parser edge cases",
-  "title_key": "synthetic - parser edge cases",
-  "aliases": [
-    "edge cases"
-  ],
-  "type": "Evergreen",
-  "subtype": "method",
+  "node": {
+    "path": "Evergreen/Synthetic - Parser edge cases.md",
+    "title": "Synthetic - Parser edge cases",
+    "title_key": "synthetic - parser edge cases",
+    "aliases": [
+      "edge cases"
+    ],
+    "subtype": "method",
+    "tags": [
+      "evergreen/method",
+      "other-tag"
+    ],
+    "is_empty": false,
+    "word_count": 106,
+    "body_hash": "54d1fd089f1a2413785e717ec93e4b7e9b1f586e2cffcc777c50b0828de9272a",
+    "unresolved_targets": [
+      "concept to research later"
+    ],
+    "label": "Evergreen"
+  },
   "subtype_path": "method",
-  "tags": [
-    "evergreen/method",
-    "other-tag"
-  ],
   "frontmatter": {
     "aliases": "edge cases",
     "tags": "evergreen/method, other-tag",
@@ -176,24 +184,12 @@
     }
   ],
   "chapters": [],
-  "frontmatter_links": [
-    {
-      "resolution": "note",
-      "resolved_path": "Reference/Ada Tran.md",
-      "field": "author",
-      "target": "Ada Tran",
-      "display": null
-    }
-  ],
+  "frontmatter_links": [],
   "unknown_fields": [
     "inspired-by"
   ],
-  "role": null,
-  "is_empty": false,
-  "word_count": 106,
-  "body_hash": "54d1fd089f1a2413785e717ec93e4b7e9b1f586e2cffcc777c50b0828de9272a",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "concept to research later"
-  ]
+  "unknown_frontmatter": [
+    "author"
+  ],
+  "parse_errors": []
 }

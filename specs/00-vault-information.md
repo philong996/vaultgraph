@@ -61,12 +61,12 @@ Section conventions by type:
 
 - Evergreen: `# Notes` (content) → `# Activities` (dashboards + tasks).
 - Literature: `# Summary` → `## Overview` (TL;DR), `## Analytics`, `## Evaluation`; then `# Content`; then `# Activities` (`## Time Dashboard`, `## Consuming resources`).
-- Reference: `# Note` or `# Notes`; tools/people may have a `# MOC` section of grouped wikilinks.
+- Reference: `# Note` or `# Notes`.
 - Artifact project: `# Context`, `# Learnings`, `# Activities`, `# Dashboard`.
 
 ## Parsing rules
 
-**Keep:** frontmatter, `# Notes` / `# Note` / `# Summary` / `# Content` / `# Context` / `# Learnings` / `# MOC` sections.
+**Keep:** frontmatter, `# Notes` / `# Note` / `# Summary` / `# Content` / `# Context` / `# Learnings` sections.
 
 **Strip before embedding/extraction:**
 
@@ -83,7 +83,7 @@ Section conventions by type:
 - embeds `![[Note#Section|no-heading]]`
 - frontmatter links in `author`, `people`, `years`, `parents`
 - resolve targets by filename **and** by `aliases`
-- many wikilinks point to **notes that don't exist yet** (especially in `# MOC` lists and "concepts to research later") → create `Stub` nodes
+- many wikilinks point to **notes that don't exist yet** (especially in "concepts to research later" lists) → create `Stub` nodes
 
 **Robustness:** some notes have stray text before `Created:`; empty template sections are common; many notes are stubs with only a title and tags.
 

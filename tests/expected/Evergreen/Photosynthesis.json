@@ -1,14 +1,26 @@
 {
-  "path": "Evergreen/Photosynthesis.md",
-  "title": "Photosynthesis",
-  "title_key": "photosynthesis",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "concept",
+  "node": {
+    "path": "Evergreen/Photosynthesis.md",
+    "title": "Photosynthesis",
+    "title_key": "photosynthesis",
+    "aliases": [],
+    "subtype": "concept",
+    "tags": [
+      "evergreen/concept"
+    ],
+    "is_empty": false,
+    "word_count": 33,
+    "body_hash": "50f38e399f222741b2f267d0dca923c0585dc6c3474729f987eca3cb0d0f3056",
+    "unresolved_targets": [
+      "carbon dioxide",
+      "chlorophyll",
+      "glucose",
+      "light",
+      "plant biology"
+    ],
+    "label": "Evergreen"
+  },
   "subtype_path": "concept",
-  "tags": [
-    "evergreen/concept"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -86,16 +98,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 33,
-  "body_hash": "50f38e399f222741b2f267d0dca923c0585dc6c3474729f987eca3cb0d0f3056",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "carbon dioxide",
-    "chlorophyll",
-    "glucose",
-    "light",
-    "plant biology"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

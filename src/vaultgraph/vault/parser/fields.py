@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from vaultgraph.models import Chapter, TypedRelation
+from vaultgraph.models.domain import Chapter, TypedRelation
 from vaultgraph.text import parse_link_inner, relation_type
 from vaultgraph.vault.parser.links import LINK_RE
 

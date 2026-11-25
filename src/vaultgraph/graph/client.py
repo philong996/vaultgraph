@@ -11,7 +11,7 @@ from typing import Any
 from neo4j import Driver, GraphDatabase
 
 from vaultgraph.config import PROJECT_ROOT, Neo4jSettings
-from vaultgraph.models import StoredNote
+from vaultgraph.models.domain import StoredNote
 
 QUERIES_DIR = PROJECT_ROOT / "queries"
 

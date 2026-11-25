@@ -1,12 +1,22 @@
 {
-  "path": "Artifact/Vim motions.md",
-  "title": "Vim motions",
-  "title_key": "vim motions",
-  "aliases": [],
-  "type": "Artifact",
-  "subtype": null,
+  "node": {
+    "path": "Artifact/Vim motions.md",
+    "title": "Vim motions",
+    "title_key": "vim motions",
+    "aliases": [],
+    "subtype": null,
+    "tags": [],
+    "is_empty": false,
+    "word_count": 25,
+    "body_hash": "3caeef23715e42896983ec0e38ae1d0d6d1445b461dc642f1b2a77b4d6d5a9d8",
+    "unresolved_targets": [
+      "text objects"
+    ],
+    "label": "Artifact",
+    "active": null,
+    "years": []
+  },
   "subtype_path": null,
-  "tags": [],
   "frontmatter": {},
   "sections": [
     {
@@ -32,12 +42,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 25,
-  "body_hash": "3caeef23715e42896983ec0e38ae1d0d6d1445b461dc642f1b2a77b4d6d5a9d8",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "text objects"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

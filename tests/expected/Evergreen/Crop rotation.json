@@ -1,14 +1,24 @@
 {
-  "path": "Evergreen/Crop rotation.md",
-  "title": "Crop rotation",
-  "title_key": "crop rotation",
-  "aliases": [],
-  "type": "Evergreen",
-  "subtype": "method",
+  "node": {
+    "path": "Evergreen/Crop rotation.md",
+    "title": "Crop rotation",
+    "title_key": "crop rotation",
+    "aliases": [],
+    "subtype": "method",
+    "tags": [
+      "evergreen/method"
+    ],
+    "is_empty": false,
+    "word_count": 49,
+    "body_hash": "8d592166c889cc95663e879b965cb6612889e454d0bdd1a86489d96bc4b96ae2",
+    "unresolved_targets": [
+      "pest control",
+      "soil fertility",
+      "sustainable farming"
+    ],
+    "label": "Evergreen"
+  },
   "subtype_path": "method",
-  "tags": [
-    "evergreen/method"
-  ],
   "frontmatter": {
     "aliases": null,
     "tags": [
@@ -88,14 +98,6 @@
   "chapters": [],
   "frontmatter_links": [],
   "unknown_fields": [],
-  "role": null,
-  "is_empty": false,
-  "word_count": 49,
-  "body_hash": "8d592166c889cc95663e879b965cb6612889e454d0bdd1a86489d96bc4b96ae2",
-  "parse_errors": [],
-  "unresolved_targets": [
-    "pest control",
-    "soil fertility",
-    "sustainable farming"
-  ]
+  "unknown_frontmatter": [],
+  "parse_errors": []
 }

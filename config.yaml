@@ -15,13 +15,11 @@ vault:
 parser:
   # Top-level (#) sections that are kept. Everything else (# Activities,
   # # Dashboard, # Visual, ...) is dropped.
-  keep_sections: [Notes, Note, Summary, Content, Context, Learnings, MOC]
+  keep_sections: [Notes, Note, Summary, Content, Context, Learnings]
   # Keep text before the first heading (some notes have no headings at all).
   keep_preamble: true
   # Fenced code blocks with these languages are removed.
   strip_fence_languages: [datacorejsx, datacore, dataview, dataviewjs]
-  # Frontmatter fields whose values are scanned for wikilinks.
-  frontmatter_link_fields: [author, people, years, parents]
 
 relations:
   # Typed relation vocabulary: (key:: [[X]]) -> :KEY_UPPER edge.

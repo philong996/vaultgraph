@@ -119,7 +119,7 @@ tags:
 \t- Waning crescent
 """,
 
-    # "# Visual" (not kept) with an excalidraw embed, "# Note" (kept), empty "# MOC"
+    # "# Visual" and empty "# MOC" (not kept), "# Note" (kept), an excalidraw embed
     "Evergreen/Solar System.md": """---
 tags:
   - evergreen/model
@@ -453,7 +453,7 @@ Cuốn sách tiếp nối [[Vườn Nhỏ Trên Ban Công - Mai Le|Vườn Nhỏ
 - Phân hữu cơ làm từ rác nhà bếp ^cpt-2
 """,
 
-    # event: people + years frontmatter links, link to a missing note
+    # event: people frontmatter link, years property, link to a missing note
     "Reference/2019 - Mở quán cà phê.md": f"""---
 aliases:
   - Coffee shop opening
