@@ -1,4 +1,4 @@
-"""Typed settings from config.yaml (structure) and .env (secrets)."""
+"""Typed settings from config.yaml (structure) and .env (secrets, vault path)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "config.yaml"
+
+
+class VaultPathNotSet(ValueError):
+    """No vault path in --vault, the environment, .env, or the config file."""
 
 
 class VaultConfig(BaseModel):
@@ -78,6 +82,8 @@ def load_settings(config_path: Path | None = None) -> Settings:
     override = os.environ.get("VAULTGRAPH_VAULT_PATH")
     if override:
         data.setdefault("vault", {})["path"] = override
+    if not (data.get("vault") or {}).get("path"):
+        raise VaultPathNotSet("No vault path: set VAULTGRAPH_VAULT_PATH in .env, or pass --vault.")
     return Settings.model_validate(data)
 
 

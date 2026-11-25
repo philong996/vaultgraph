@@ -7,14 +7,14 @@ Specs live in `specs/`; the phases are in `specs/01-project-plan.md`.
 
 ```sh
 uv sync                       # Python deps (add `--extra embed` for Phase 4)
-cp .env.example .env          # then set NEO4J_PASSWORD
+cp .env.example .env          # then set NEO4J_PASSWORD and VAULTGRAPH_VAULT_PATH
 docker compose up -d          # Neo4j 5 + APOC + GDS on :7474 / :7687
 uv run vaultgraph config      # check the effective settings
 ```
 
-`config.yaml` holds the vault path, the included folders, the exclusions, the
+`config.yaml` holds the included folders, the exclusions, the
 relation vocabulary, and the embedding instruction strings.
-`VAULTGRAPH_VAULT_PATH` (env or `.env`) overrides the vault path.
+`VAULTGRAPH_VAULT_PATH` (env or `.env`) sets the vault path; `--vault` overrides it.
 The vault is only ever read. All output goes to `output/`.
 
 ## Parser and sync (Phase 1)

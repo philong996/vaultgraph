@@ -16,7 +16,9 @@ EXPECTED = TESTS / "expected"
 
 @pytest.fixture(scope="session")
 def settings(tmp_path_factory) -> Settings:
-    s = load_settings(DEFAULT_CONFIG)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("VAULTGRAPH_VAULT_PATH", str(FIXTURE_VAULT))
+        s = load_settings(DEFAULT_CONFIG)
     return s.model_copy(
         update={
             "vault": s.vault.model_copy(update={"path": FIXTURE_VAULT}),

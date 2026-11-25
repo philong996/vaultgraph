@@ -1,7 +1,7 @@
 # vaultgraph configuration. Secrets live in .env, not here.
 
 vault:
-  path: ~/RemoteSecondBrainVault
+  # The vault path is set by VAULTGRAPH_VAULT_PATH in .env, or by --vault.
   # Only these top-level folders are loaded as notes.
   include_folders: [Evergreen, Literature, Reference, Artifact]
   # Glob patterns on the vault-relative path. Matching .md files are

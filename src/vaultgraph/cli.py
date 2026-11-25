@@ -9,15 +9,23 @@ from pathlib import Path
 
 import typer
 
-from vaultgraph.config import load_settings
+from vaultgraph.config import Settings, VaultPathNotSet, load_settings
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
+
+
+def _load_settings(path: Path | None = None) -> Settings:
+    try:
+        return load_settings(path)
+    except VaultPathNotSet as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(1)
 
 
 @app.callback()
 def main(
     vault: Path | None = typer.Option(
-        None, "--vault", help="Vault folder; overrides vault.path in config.yaml", envvar="VAULTGRAPH_VAULT_PATH"
+        None, "--vault", help="Vault folder; overrides VAULTGRAPH_VAULT_PATH in .env", envvar="VAULTGRAPH_VAULT_PATH"
     ),
 ) -> None:
     """GraphRAG over an Obsidian vault."""
@@ -29,7 +37,7 @@ def main(
 @app.command()
 def config(path: Path | None = typer.Option(None, "--config", help="config.yaml to load")) -> None:
     """Print the effective settings (secrets masked)."""
-    s = load_settings(path)
+    s = _load_settings(path)
     data = s.model_dump(mode="json")
     if data["neo4j"]["password"]:
         data["neo4j"]["password"] = "***"
@@ -47,7 +55,7 @@ def parse(
     from vaultgraph.text import nfc
     from vaultgraph.vault.scanner import VaultFile, classify, scan
 
-    s = load_settings()
+    s = _load_settings()
     vault = s.vault.path
     abs_path = file if file.is_absolute() else (vault / file)
     if not abs_path.exists():
@@ -78,7 +86,7 @@ def sync(
     """Run the sync pipeline (Phase 1: scan, detect changes, parse, resolve, write notes.jsonl)."""
     from vaultgraph.sync import pipeline
 
-    s = load_settings()
+    s = _load_settings()
     stored = {}
     if not offline:
         from neo4j.exceptions import AuthError, ServiceUnavailable
