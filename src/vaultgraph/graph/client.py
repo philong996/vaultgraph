@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
 
-from neo4j import Driver, GraphDatabase, ManagedTransaction
+from neo4j import Driver, GraphDatabase, ManagedTransaction, NotificationMinimumSeverity
 
 from vaultgraph.config import PROJECT_ROOT, Neo4jSettings
 from vaultgraph.models.domain import StoredNote
@@ -24,7 +24,11 @@ class GraphClient:
     def __init__(self, settings: Neo4jSettings):
         self.settings = settings
         self._driver: Driver = GraphDatabase.driver(
-            settings.uri, auth=(settings.user, settings.password)
+            settings.uri,
+            auth=(settings.user, settings.password),
+            # Hints such as "relationship type HAS_CHAPTER does not exist" are expected
+            # (no note uses it yet) and would only clutter the command output.
+            notifications_min_severity=NotificationMinimumSeverity.OFF,
         )
 
     def close(self) -> None:

@@ -21,7 +21,12 @@ PASSWORD = "integration-test"
 def neo4j_settings():
     from testcontainers.community.neo4j import Neo4jContainer
 
-    container = Neo4jContainer(IMAGE, password=PASSWORD).with_env("NEO4J_dbms_usage__report_enabled", "false")
+    container = (
+        Neo4jContainer(IMAGE, password=PASSWORD)
+        .with_env("NEO4J_dbms_usage__report_enabled", "false")
+        # GDS for hub notes; the plugin is downloaded when the container starts.
+        .with_env("NEO4J_PLUGINS", '["graph-data-science"]')
+    )
     with container:
         settings = Neo4jSettings(
             _env_file=None, uri=container.get_connection_url(), user="neo4j", password=PASSWORD, database="neo4j"

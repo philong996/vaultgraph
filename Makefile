@@ -57,7 +57,7 @@ sync-dry-run: ## Show what sync would do, without writing to Neo4j
 sync-offline: ## Parse without Neo4j, every note treated as new
 	$(CLI) sync --offline
 
-stats: ## Write output/stats.md from Neo4j
+stats: ## Write output/stats.md: graph health and knowledge features
 	$(CLI) stats
 
 test: ## Run the unit tests

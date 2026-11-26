@@ -34,7 +34,7 @@ uv run pytest
 make up                       # start Neo4j
 make sync-dry-run             # read Neo4j and the vault, write output/, change nothing
 make sync                     # load the changes into Neo4j, in one transaction
-make stats                    # output/stats.md: counts and consistency checks
+make stats                    # output/stats.md: graph health checks and knowledge features
 make test-integration         # needs Docker: syncs the fixture vault into a throwaway Neo4j
 ```
 
@@ -43,6 +43,17 @@ than 20% of the stored ones (a wrong or empty vault path). Pass
 `--allow-deletes` when that is intended. Its report ends with what was written
 to Neo4j and how long each step took. The build is specified in
 `specs/01-graph-build/spec.md`.
+
+## Stats report (Phase 3)
+
+`make stats` writes `output/stats.md` and prints only its path, plus any failed
+check (exit code 1). The file has the graph health checks, then the knowledge
+features: most-wanted notes with the notes that link to them, orphans, the
+reading gap (Literature notes with no linked Evergreen note), open questions,
+hub notes (PageRank via GDS, using a temporary in-memory graph), the
+`belong-to`/`instance-of` hierarchy with its cycles, and rule candidates with
+the line to paste into the note. Nothing is written to Neo4j or the vault.
+Specified in `specs/02-stat-report/spec.md`.
 
 `sync` writes `output/notes.jsonl`: one line per note with `status`
 (`new`, `modified`, `unchanged`, `removed`), `rebuild`, and, for every note

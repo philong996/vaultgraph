@@ -119,7 +119,7 @@ def sync(
 
 @app.command()
 def stats() -> None:
-    """Run the stats queries and write output/stats.md."""
+    """Write output/stats.md: graph health checks and knowledge features."""
     from vaultgraph.graph.client import GraphClient
     from vaultgraph.reports import stats as stats_report
 
@@ -127,11 +127,11 @@ def stats() -> None:
     with _neo4j(s), GraphClient(s.neo4j) as g:
         result = stats_report.collect(g, s)
     path = stats_report.write(result, s.output_dir / "stats.md")
-    failed = [name for name, rows in result.checks.items() if rows]
     typer.echo(f"Wrote {path}")
-    typer.echo(f"Checks: {len(result.checks) - len(failed)} of {len(result.checks)} empty")
-    for name in failed:
-        typer.echo(f"  failed: {name} ({len(result.checks[name])} rows)")
+    for title, rows in result.failed_checks.items():
+        typer.echo(f"Check failed: {title} ({rows} rows)", err=True)
+    if result.failed_checks:
+        raise typer.Exit(1)
 
 
 @contextmanager
