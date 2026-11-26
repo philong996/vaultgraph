@@ -131,7 +131,7 @@ NOTE_CLASSES: dict[NoteLabel, type[NoteBase]] = {
 
 class ParsedNote(BaseModel):
     """One parsed note: the node to write (`node`), plus what the loader turns
-    into edges and chunks, plus what the stats report counts. Only `node`
+    into edges and chunks, plus what the graph health report counts. Only `node`
     becomes node properties."""
 
     node: Note

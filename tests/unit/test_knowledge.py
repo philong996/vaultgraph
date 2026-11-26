@@ -1,12 +1,11 @@
-"""Knowledge features and the stats file, without Neo4j."""
+"""Knowledge features and knowledge.md, without Neo4j."""
 
 from datetime import datetime, timezone
 
-import pytest
 from typer.testing import CliRunner
 
 from vaultgraph.analytics.hubs import GDS_MISSING, Hubs
-from vaultgraph.reports import knowledge, stats
+from vaultgraph.reports import knowledge
 from vaultgraph.reports.knowledge import (
     Knowledge,
     build_hierarchy,
@@ -73,8 +72,10 @@ def test_suggestion_uses_the_title_of_c():
 # --- The file ------------------------------------------------------------------
 
 
-def sample(**kw) -> stats.Stats:
-    k = Knowledge(
+def sample(**kw) -> Knowledge:
+    base = dict(
+        vault="/v",
+        last_synced_at=datetime(2026, 11, 26, 8, 20, tzinfo=timezone.utc),
         most_wanted=[{"target": "cal newport", "notes": 2, "sources": ["Literature/Deep Work.md", "Literature/B.md"]}],
         orphans=[
             {"path": "Evergreen/Lonely.md", "label": "Evergreen", "subtype": "concept", "words": 40, "empty": False},
@@ -91,25 +92,15 @@ def sample(**kw) -> stats.Stats:
         rules={"belong_chain": [{"a": "Evergreen/Leaf.md", "b": "Evergreen/Mid.md", "c": "Evergreen/Plant Biology.md",
                                  "suggest": suggestion("belong_chain", "Evergreen/Plant Biology.md")}]},
     )
-    base = {
-        "vault": "/v", "last_synced_at": datetime(2026, 11, 26, 8, 20, tzinfo=timezone.utc),
-        "totals": {"notes": 5, "empty_notes": 2},
-        "by_label": [{"label": "Evergreen", "notes": 4}], "by_subtype": [],
-        "edges": [{"type": "LINKS_TO", "edges": 7, "link_count": 9}],
-        "unresolved_distinct": 1, "checks": {c: [] for c in stats.CHECKS},
-        "duplicate_titles": [
-            {"title_key": "fermentation", "paths": ["Evergreen/Fermentation.md", "Literature/Fermentation.md"]}
-        ],
-        "knowledge": k,
-    }
     base.update(kw)
-    return stats.Stats(**base)
+    return Knowledge(**base)
 
 
 def test_sections_are_in_order_with_summary_links():
-    text = stats.render(sample(), now=datetime(2026, 11, 26, 9, 0, tzinfo=timezone.utc))
+    text = knowledge.render(sample(), now=datetime(2026, 11, 26, 9, 0, tzinfo=timezone.utc))
+    assert text.startswith("# Knowledge\n")
     headings = [line for line in text.splitlines() if line.startswith("## ")]
-    assert headings == ["## Summary", "## Graph health", "## Most-wanted notes", "## Orphans", "## Reading gap",
+    assert headings == ["## Summary", "## Most-wanted notes", "## Orphans", "## Reading gap",
                         "## Open questions", "## Hub notes", "## Hierarchy", "## Rule candidates"]
     assert "- Last sync: 2026-11-26 08:20 UTC" in text
     assert "- [Orphans](#orphans): 2 (1 empty)" in text
@@ -117,15 +108,14 @@ def test_sections_are_in_order_with_summary_links():
     assert "- [Hierarchy](#hierarchy): 3 edges, 3 roots, 1 problems" in text
 
 
-def test_file_names_without_folders_except_duplicate_titles():
-    text = stats.render(sample())
+def test_file_names_without_folders():
+    text = knowledge.render(sample())
     assert "Literature/Deep Work.md" not in text and "  - Deep Work.md" in text
     assert "| Data Architecture.md |" in text and "| 5.346 |" in text
-    assert "Evergreen/Fermentation.md, Literature/Fermentation.md" in text  # duplicates keep full paths
 
 
 def test_content_in_tables_and_empty_notes_listed_after():
-    text = stats.render(sample())
+    text = knowledge.render(sample())
     assert "| Lonely.md | Evergreen | concept | 40 |" in text
     assert "### Empty orphans (1)\n\n- Stub.md" in text
     assert "| Read.md | article | captured | 300 |" in text
@@ -133,7 +123,7 @@ def test_content_in_tables_and_empty_notes_listed_after():
 
 
 def test_hierarchy_and_rules_sections():
-    text = stats.render(sample())
+    text = knowledge.render(sample())
     assert "- Several parents: A.md belongs to P1.md, P2.md" in text
     assert "- Root.md\n  - Mid.md (belong-to)" in text
     assert "| Leaf.md | Mid.md | `(belong-to:: [[Plant Biology]])` |" in text
@@ -141,33 +131,20 @@ def test_hierarchy_and_rules_sections():
 
 
 def test_missing_gds_is_reported_in_the_file():
-    s = sample()
-    s.knowledge.hubs = Hubs(error=GDS_MISSING)
-    text = stats.render(s)
+    text = knowledge.render(sample(hubs=Hubs(error=GDS_MISSING)))
     assert f"## Hub notes\n\n{GDS_MISSING}." in text
     assert f"- [Hub notes](#hub-notes): {GDS_MISSING}" in text
 
 
-@pytest.mark.parametrize("failing, code", [(False, 0), (True, 1)])
-def test_exit_code_follows_the_checks(monkeypatch, tmp_path, failing, code):
-    import vaultgraph.graph.client as client_mod
+def test_command_writes_knowledge_md_and_exits_0_without_gds(monkeypatch, tmp_path, fake_graph_client):
     from vaultgraph import cli
 
-    s = sample()
-    s.knowledge.hubs = Hubs(error=GDS_MISSING)  # missing GDS never changes the exit code
-    if failing:
-        s.checks["check_self_loops"] = [{"path": "Evergreen/A.md", "type": "LINKS_TO"}]
-
-    class FakeClient:
-        def __init__(self, *_): ...
-        def __enter__(self): return self
-        def __exit__(self, *_): ...
-
-    monkeypatch.setattr(client_mod, "GraphClient", FakeClient)
-    monkeypatch.setattr(stats, "collect", lambda client, settings: s)
-    monkeypatch.setattr(stats, "write", lambda result, path: tmp_path / "stats.md")
+    written = []
+    monkeypatch.setattr(knowledge, "collect", lambda client, settings: sample(hubs=Hubs(error=GDS_MISSING)))
+    monkeypatch.setattr(knowledge, "write", lambda result, path: written.append(path) or path)
     monkeypatch.setenv("VAULTGRAPH_VAULT_PATH", str(tmp_path))
-    result = CliRunner().invoke(cli.app, ["stats"])
-    assert result.exit_code == code, result.output
+    result = CliRunner().invoke(cli.app, ["knowledge"])
+    assert result.exit_code == 0, result.output
+    assert [p.name for p in written] == ["knowledge.md"]
     assert "Wrote" in result.output
-    assert ("Check failed: Self-loops (1 rows)" in result.output) == failing
+

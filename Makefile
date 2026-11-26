@@ -11,12 +11,12 @@ export VAULT NOTE
 
 CLI = uv run vaultgraph $(if $(VAULT),--vault "$$VAULT")
 
-.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline stats test test-integration golden
+.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline graph-health knowledge test test-integration golden
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-17s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo
-	@echo '  Optional: VAULT=<path> for config, parse, sync, and stats commands'
+	@echo '  Optional: VAULT=<path> for config, parse, sync, graph-health, and knowledge commands'
 
 setup: .env ## Install Python deps and create .env if missing
 	uv sync
@@ -57,8 +57,11 @@ sync-dry-run: ## Show what sync would do, without writing to Neo4j
 sync-offline: ## Parse without Neo4j, every note treated as new
 	$(CLI) sync --offline
 
-stats: ## Write output/stats.md: graph health and knowledge features
-	$(CLI) stats
+graph-health: ## Write output/graph-health.md: graph counts and checks
+	$(CLI) graph-health
+
+knowledge: ## Write output/knowledge.md: knowledge features
+	$(CLI) knowledge
 
 test: ## Run the unit tests
 	uv run pytest

@@ -13,7 +13,7 @@ import pytest
 from vaultgraph.graph import loader, rows
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.graph.rows import LoadPlan
-from vaultgraph.reports import stats
+from vaultgraph.reports import graph_health
 from vaultgraph.sync import pipeline, runner
 
 pytestmark = pytest.mark.integration
@@ -79,7 +79,7 @@ def test_first_sync_matches_the_parsed_vault_and_passes_checks(vault_settings, d
     assert Counter(e[1] for e in edges) == Counter(e["type"] for e in plan.edges)
     assert result.load.edges == len(plan.edges)
     with GraphClient(vault_settings.neo4j) as g:
-        s = stats.collect(g, vault_settings)
+        s = graph_health.collect(g, vault_settings)
     assert {name: rows_ for name, rows_ in s.checks.items() if rows_} == {}
     assert s.totals["notes"] == len(nodes)
 

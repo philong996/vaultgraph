@@ -117,21 +117,34 @@ def sync(
         typer.echo(line)
 
 
-@app.command()
-def stats() -> None:
-    """Write output/stats.md: graph health checks and knowledge features."""
+@app.command("graph-health")
+def graph_health() -> None:
+    """Write output/graph-health.md: graph counts, checks, and duplicate titles."""
     from vaultgraph.graph.client import GraphClient
-    from vaultgraph.reports import stats as stats_report
+    from vaultgraph.reports import graph_health as health_report
 
     s = _load_settings()
     with _neo4j(s), GraphClient(s.neo4j) as g:
-        result = stats_report.collect(g, s)
-    path = stats_report.write(result, s.output_dir / "stats.md")
+        result = health_report.collect(g, s)
+    path = health_report.write(result, s.output_dir / "graph-health.md")
     typer.echo(f"Wrote {path}")
     for title, rows in result.failed_checks.items():
         typer.echo(f"Check failed: {title} ({rows} rows)", err=True)
     if result.failed_checks:
         raise typer.Exit(1)
+
+
+@app.command()
+def knowledge() -> None:
+    """Write output/knowledge.md: the Phase 3 knowledge features."""
+    from vaultgraph.graph.client import GraphClient
+    from vaultgraph.reports import knowledge as knowledge_report
+
+    s = _load_settings()
+    with _neo4j(s), GraphClient(s.neo4j) as g:
+        result = knowledge_report.collect(g, s)
+    path = knowledge_report.write(result, s.output_dir / "knowledge.md")
+    typer.echo(f"Wrote {path}")
 
 
 @contextmanager

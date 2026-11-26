@@ -7,7 +7,7 @@ from neo4j.exceptions import ClientError
 
 from vaultgraph.analytics import hubs
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.reports import knowledge, stats
+from vaultgraph.reports import graph_health, knowledge
 from vaultgraph.sync import runner
 
 pytestmark = pytest.mark.integration
@@ -60,8 +60,8 @@ def names(rows, key="path"):
 
 
 def test_each_knowledge_query(small):
-    _, g = small
-    k = knowledge.collect(g)
+    s, g = small
+    k = knowledge.collect(g, s)
     assert [(r["target"], r["notes"]) for r in k.most_wanted] == [("missing note", 2)]
     assert names([{"path": p} for p in k.most_wanted[0]["sources"]]) == ["Answered Q", "Open Q"]
 
@@ -86,7 +86,7 @@ def test_each_knowledge_query(small):
 def test_last_synced_is_the_newest_synced_at(small, db):
     s, g = small
     newest = db.execute_query("MATCH (n:Note) RETURN max(n.synced_at) AS t").records[0]["t"].to_native()
-    assert stats.collect(g, s).last_synced_at == newest
+    assert graph_health.collect(g, s).last_synced_at == newest
 
 
 def test_hubs_rank_and_leave_no_gds_graph(small, db):
@@ -116,10 +116,16 @@ def test_failed_ranking_still_drops_the_gds_graph(small, db):
     assert db.execute_query("CALL gds.graph.list() YIELD graphName RETURN count(*) AS c").records[0]["c"] == 0
 
 
-def test_whole_file_renders_on_the_small_vault(small, tmp_path):
+def test_both_reports_render_on_the_small_vault(small, tmp_path):
     s, g = small
-    result = stats.collect(g, s)
-    assert result.failed_checks == {}
-    text = stats.write(result, tmp_path / "stats.md").read_text(encoding="utf-8")
+    health = graph_health.collect(g, s)
+    assert health.failed_checks == {}
+    text = graph_health.write(health, tmp_path / "graph-health.md").read_text(encoding="utf-8")
+    assert "### PASS: Self-loops" in text and "## Orphans" not in text
+
+    k = knowledge.collect(g, s)
+    assert k.last_synced_at == health.last_synced_at
+    text = knowledge.write(k, tmp_path / "knowledge.md").read_text(encoding="utf-8")
     assert "- Cycle: Cyc A.md → Cyc B.md → Cyc A.md" in text
     assert "| Inst.md | Mid.md | `(belong-to:: [[Root]])` |" in text
+    assert "## Checks" not in text

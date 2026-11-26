@@ -34,7 +34,8 @@ uv run pytest
 make up                       # start Neo4j
 make sync-dry-run             # read Neo4j and the vault, write output/, change nothing
 make sync                     # load the changes into Neo4j, in one transaction
-make stats                    # output/stats.md: graph health checks and knowledge features
+make graph-health             # output/graph-health.md: counts and consistency checks
+make knowledge                # output/knowledge.md: the knowledge features
 make test-integration         # needs Docker: syncs the fixture vault into a throwaway Neo4j
 ```
 
@@ -44,15 +45,18 @@ than 20% of the stored ones (a wrong or empty vault path). Pass
 to Neo4j and how long each step took. The build is specified in
 `specs/01-graph-build/spec.md`.
 
-## Stats report (Phase 3)
+## Reports (Phases 2–3)
 
-`make stats` writes `output/stats.md` and prints only its path, plus any failed
-check (exit code 1). The file has the graph health checks, then the knowledge
-features: most-wanted notes with the notes that link to them, orphans, the
-reading gap (Literature notes with no linked Evergreen note), open questions,
-hub notes (PageRank via GDS, using a temporary in-memory graph), the
+`make graph-health` writes `output/graph-health.md`: counts by label, subtype,
+and edge type, the four consistency checks, and duplicate titles. It prints
+only the file path, plus any failed check (exit code 1).
+
+`make knowledge` writes `output/knowledge.md` with the knowledge features:
+most-wanted notes with the notes that link to them, orphans, the reading gap
+(Literature notes with no linked Evergreen note), open questions, hub notes
+(PageRank via GDS, using a temporary in-memory graph), the
 `belong-to`/`instance-of` hierarchy with its cycles, and rule candidates with
-the line to paste into the note. Nothing is written to Neo4j or the vault.
+the line to paste into the note. Neither report writes to Neo4j or the vault.
 Specified in `specs/02-stat-report/spec.md`.
 
 `sync` writes `output/notes.jsonl`: one line per note with `status`
