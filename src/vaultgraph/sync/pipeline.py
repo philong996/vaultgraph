@@ -2,7 +2,7 @@
 `sync.runner`, so this module needs no Neo4j.
 
 Writes `output/notes.jsonl` as a debug artifact, the full report to
-`output/report.md` (with the time each step took), and returns the report.
+`output/run.md` (with the time each step took), and returns the report.
 """
 
 from __future__ import annotations
@@ -91,7 +91,7 @@ class SyncReport:
     def markdown(self) -> str:
         """The full report as Markdown: the same blocks as `lines()`, nothing cut."""
         statuses = {k: self.status.get(k, 0) for k in ("new", "modified", "unchanged", "removed")}
-        out = ["# Sync report", "", f"Vault: `{self.vault}`"]
+        out = ["# Sync run", "", f"Vault: `{self.vault}`"]
         _md_table(out, "Files", ("Kind", "Files"), sorted(self.files.items()))
         _md_table(out, "Notes", ("Status", "Notes"), list(statuses.items()))
         out += ["", f"Rebuilt: {self.rebuilt} ({self.affected} only because their links changed)."]
@@ -152,7 +152,7 @@ def _block(out: list[str], title: str, counts: Counter, max_items: int | None = 
 
 def _more(out: list[str], total: int, shown: int) -> None:
     if total > shown:
-        out.append(f"  … and {total - shown} more (see report.md)")
+        out.append(f"  … and {total - shown} more (see run.md)")
 
 
 def parse_file(f: VaultFile, settings: Settings) -> ParsedNote:
@@ -220,6 +220,6 @@ def run(
         for e in entries:
             fh.write(e.to_json_line() + "\n")
     report.output = out
-    report.report_file = out.parent / "report.md"
+    report.report_file = out.parent / "run.md"
     report.write()
     return entries, report

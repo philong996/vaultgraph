@@ -47,7 +47,7 @@ to Neo4j and how long each step took. The build is specified in
 `sync` writes `output/notes.jsonl`: one line per note with `status`
 (`new`, `modified`, `unchanged`, `removed`), `rebuild`, and, for every note
 that was parsed, the full `note` record with resolved links. It also writes
-`output/report.md`: the same report as the terminal, as Markdown, with no
+`output/run.md`: the same report as the terminal, as Markdown, with no
 list cut short.
 
 ## Test fixtures
