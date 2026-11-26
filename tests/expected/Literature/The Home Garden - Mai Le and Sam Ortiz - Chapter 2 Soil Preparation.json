@@ -18,9 +18,7 @@
     "source_title": null,
     "source_url": null,
     "published_year": null,
-    "status": "consumed",
-    "role": "chapter",
-    "chapter_number": null
+    "status": "consumed"
   },
   "subtype_path": "chapter",
   "frontmatter": {

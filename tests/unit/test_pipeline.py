@@ -33,7 +33,8 @@ def as_stored(entries) -> dict[str, StoredNote]:
             path=e.path, mtime=e.mtime, body_hash=e.body_hash,
             title_key=n.node.title_key if n else None,
             unresolved_targets=n.node.unresolved_targets if n else [],
-            links_to=sorted({lk.resolved_path for lk in n.links if lk.resolution == "note"}) if n else [],
+            links_to=sorted({lk.resolved_path for lk in [*n.links, *n.frontmatter_links] if lk.resolution == "note"})
+            if n else [],
         )
     return out
 
@@ -103,12 +104,39 @@ def test_modified_new_removed_and_affected(vault_settings):
     assert report.rebuilt == 2 + report.affected
 
 
-def test_chapter_role_from_has_chapter(vault_settings):
+def test_deleted_and_recreated_frontmatter_target(vault_settings):
+    """A person reached only through frontmatter is deleted, then created again."""
+    vault = vault_settings.vault.path
+    book = "Literature/Frontmatter only.md"
+    person = vault / "Reference/Only Author.md"
+    (vault / book).write_text('---\ntags: [literature/book]\nauthor: "[[Only Author]]"\n---\n# Summary\n- text\n', encoding="utf-8")
+    person.write_text("---\ntags: [reference/people]\n---\n# Note\n- text\n", encoding="utf-8")
     entries, _ = pipeline.run(vault_settings, stored={})
-    by = {e.path: e.note for e in entries}
-    ch2 = by["Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation.md"]
-    assert ch2.node.role == "chapter"
-    assert ch2.node.chapter_number == 2  # position of its has_chapter field in the parent
+    db = as_stored(entries)
+    assert db[book].links_to == ["Reference/Only Author.md"] and db[book].unresolved_targets == []
+
+    person.unlink()
+    entries, _ = pipeline.run(vault_settings, stored=db)
+    e = next(x for x in entries if x.path == book)
+    assert e.status == "unchanged" and e.rebuild
+    assert e.note.node.unresolved_targets == ["only author"]
+
+    db = {p: s for p, s in db.items() if p != "Reference/Only Author.md"}
+    db[book] = as_stored([e])[book]
+    person.write_text("---\ntags: [reference/people]\n---\n# Note\n- text\n", encoding="utf-8")
+    entries, _ = pipeline.run(vault_settings, stored=db)
+    e = next(x for x in entries if x.path == book)
+    assert e.status == "unchanged" and e.rebuild
+    assert e.note.node.unresolved_targets == []
+    assert e.note.frontmatter_links[0].resolved_path == "Reference/Only Author.md"
+
+
+def test_full_rebuilds_unchanged_notes(vault_settings):
+    entries, _ = pipeline.run(vault_settings, stored={})
+    entries2, report = pipeline.run(vault_settings, stored=as_stored(entries), full=True)
+    assert report.status == {"unchanged": len(entries)}
+    assert report.rebuilt == len(entries)
+    assert all(e.rebuild and e.note for e in entries2)
 
 
 def test_report_counts_unknown_frontmatter(vault_settings):

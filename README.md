@@ -23,7 +23,7 @@ The vault is only ever read. All output goes to `output/`.
 uv run vaultgraph parse "Evergreen/<Note>.md"       # one ParsedNote as JSON
 uv run vaultgraph sync --offline                    # every note treated as new
 uv run vaultgraph sync                              # change detection against Neo4j
-uv run vaultgraph sync --full                       # ignore mtime, re-parse all
+uv run vaultgraph sync --full                       # ignore mtime, re-parse and rebuild all
 uv run pytest
 ```
 

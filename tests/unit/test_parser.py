@@ -138,9 +138,8 @@ def test_same_note_block_links(records):
     assert [f.target for f in rec.frontmatter_links] == ["Mai Le"]
 
 
-def test_book_parent_and_chapters(records):
+def test_book_with_chapters(records):
     book = records[BOOK]
-    assert book.node.role == "book_parent"
     assert book.node.source_title == "The Home Garden - Growing Food\r in Small Spaces"
     assert book.node.published_year == 2021
     assert [c.order for c in book.chapters] == [1, 2, 3, 4]
@@ -156,9 +155,8 @@ def test_book_parent_and_chapters(records):
     assert "Content" in [s.section for s in book.sections]
 
 
-def test_chapter_role_from_tag(records):
-    assert records[CH2].node.role == "chapter"
-    assert records[CH3].node.role == "chapter"
+def test_chapter_sections(records):
+    assert (records[CH2].node.subtype, records[CH3].node.subtype) == ("chapter", "chapter")
     # The empty "## Overview" in chapter 2 yields no section.
     assert [s.heading_path for s in records[CH2].sections] == ["Content"]
 
@@ -180,7 +178,6 @@ def test_literature_properties(records):
     rec = records["Literature/Zero Waste Kitchen Tips.md"]
     assert rec.node.source_url == "https://example.com/zero-waste-kitchen"
     assert rec.node.source_title == "Zero Waste Kitchen Tips"
-    assert rec.node.role is None and rec.node.chapter_number is None
 
 
 def test_entity_properties_and_unknown_frontmatter():
@@ -198,7 +195,7 @@ def test_entity_properties_and_unknown_frontmatter():
     assert type(ev.node) is EvergreenNote
     assert set(ev.node.model_dump()) == set(NoteBase.model_fields) | {"label"}
     assert ev.unknown_frontmatter == ["source"]  # Literature-only field on an Evergreen note
-    assert any("only Literature notes can be book parents" in e for e in ev.parse_errors)
+    assert any("only Literature notes can have chapters" in e for e in ev.parse_errors)
 
 
 def test_project_properties(records):

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from vaultgraph.config import Settings
-from vaultgraph.models.domain import LiteratureNote, NoteEntry, ParsedNote, StoredNote
+from vaultgraph.models.domain import NoteEntry, ParsedNote, StoredNote
 from vaultgraph.sync import changes
 from vaultgraph.sync.resolver import ResolveStats, TitleIndex, resolve_record
 from vaultgraph.vault.parser import parse_note
@@ -107,20 +107,16 @@ def run(
     report.affected = len(p.affected)
 
     entries: list[NoteEntry] = []
-    records: list[ParsedNote] = []
     for path in p.to_parse:
         rec = parse_file(by_path[path], settings)
         report.links.merge(resolve_record(rec, index))
         status = changes.classify(path, rec.node.body_hash, p, stored)
-        rebuild = status != "unchanged" or path in p.affected
-        records.append(rec)
+        rebuild = full or status != "unchanged" or path in p.affected
         entries.append(NoteEntry(status=status, rebuild=rebuild, path=path, mtime=rec.node.mtime, body_hash=rec.node.body_hash, note=rec))
         if rec.parse_errors:
             report.parse_errors[path] = rec.parse_errors
         report.unknown_fields.update(rec.unknown_fields)
         report.unknown_frontmatter.update(f"{rec.node.label}.{k}" for k in rec.unknown_frontmatter)
-
-    _mark_chapters(records)
 
     for path in p.skipped:
         s = stored[path]
@@ -144,19 +140,3 @@ def run(
         "\n".join([f"Vault {vault.path}", *report.lines(max_items=None)]) + "\n", encoding="utf-8"
     )
     return entries, report
-
-
-def _mark_chapters(records: list[ParsedNote]) -> None:
-    """Literature targets of `has_chapter` get role = chapter and their
-    chapter_number (only among parsed notes; the Phase 2 loader derives them
-    from :HAS_CHAPTER for the rest)."""
-    by_path = {r.node.path: r.node for r in records}
-    for r in records:
-        for ch in r.chapters:
-            target = by_path.get(ch.resolved_path or "")
-            if ch.resolution != "note" or target is None or not isinstance(target, LiteratureNote):
-                continue
-            if target.role is None:
-                target.role = "chapter"
-            if target.role == "chapter" and target.chapter_number is None:
-                target.chapter_number = ch.order

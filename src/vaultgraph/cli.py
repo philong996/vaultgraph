@@ -80,7 +80,7 @@ def parse(
 
 @app.command()
 def sync(
-    full: bool = typer.Option(False, "--full", help="Ignore mtime and re-parse every note"),
+    full: bool = typer.Option(False, "--full", help="Ignore mtime, re-parse every note, and rebuild its edges"),
     offline: bool = typer.Option(False, "--offline", help="Don't read Neo4j; treat every note as new"),
 ) -> None:
     """Run the sync pipeline (Phase 1: scan, detect changes, parse, resolve, write notes.jsonl)."""

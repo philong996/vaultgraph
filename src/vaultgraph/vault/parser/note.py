@@ -88,13 +88,8 @@ def parse_note(
     )
 
     ent = entities.extract(label, subtype, fm, errors)
-    if field_res.chapters:
-        if label == "Literature":
-            ent.props["role"] = "book_parent"
-        else:
-            errors.append(f"{relations_cfg.chapter_key}: only Literature notes can be book parents")
-    elif label == "Literature" and subtype == "chapter":
-        ent.props["role"] = "chapter"
+    if field_res.chapters and label != "Literature":
+        errors.append(f"{relations_cfg.chapter_key}: only Literature notes can have chapters")
 
     title = note_title(path)
     node = NOTE_CLASSES[label](

@@ -15,7 +15,6 @@ from vaultgraph.models.lexical import Section
 
 NoteLabel = Literal["Evergreen", "Literature", "Reference", "Artifact"]
 FrontmatterRel = Literal["AUTHORED_BY", "INVOLVES"]
-NoteRole = Literal["book_parent", "chapter"]
 Status = Literal["new", "modified", "unchanged", "removed"]
 Resolution = Literal["note", "unresolved", "self", "dropped_excluded", "dropped_non_note"]
 
@@ -52,7 +51,7 @@ class TypedRelation(Resolved):
 
 
 class Chapter(Resolved):
-    """`(has_chapter:: [[X]])` in a book parent note."""
+    """`(has_chapter:: [[X]])` in a Literature note with chapters (a book, a course, ...)."""
 
     target: str
     order: int  # 1-based position of the field in the parent note
@@ -102,8 +101,6 @@ class LiteratureNote(NoteBase):
     source_url: str | None = None  # frontmatter `source`
     published_year: int | None = None
     status: str | None = None  # e.g. "captured", "archived"
-    role: NoteRole | None = None  # set by has_chapter
-    chapter_number: int | None = None  # :HAS_CHAPTER order on the parent
 
 
 class ReferenceNote(NoteBase):
@@ -191,4 +188,4 @@ class StoredNote(BaseModel):
     body_hash: str | None = None
     title_key: str | None = None
     unresolved_targets: list[str] = Field(default_factory=list)
-    links_to: list[str] = Field(default_factory=list)  # target paths of :LINKS_TO
+    links_to: list[str] = Field(default_factory=list)  # target paths of :LINKS_TO and frontmatter edges

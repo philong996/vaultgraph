@@ -62,7 +62,7 @@ def affected_by(new: list[str], removed: list[str], stored: dict[str, StoredNote
     """Stored notes whose link resolution changes because notes appeared or disappeared.
 
     - A new note: notes whose `unresolved_targets` hold its title (or a path form of it).
-    - A removed note: notes that had a `:LINKS_TO` into it.
+    - A removed note: notes that had a `:LINKS_TO` or frontmatter edge into it.
     """
     out: set[str] = set()
     new_keys: set[str] = set()
