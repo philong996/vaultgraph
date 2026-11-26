@@ -152,18 +152,24 @@ def test_report_times_each_step(vault_settings):
         "parse notes", "resolve links", "write notes.jsonl",
     ]
     assert all(v >= 0 for v in report.timings.values())
-    text = (vault_settings.output_dir / "report.txt").read_text(encoding="utf-8")
-    block = text.split("Time (seconds)\n", 1)[1].split("\n\n", 1)[0].splitlines()
-    assert [line.split()[0] for line in block] == ["read", "scan", "build", "detect", "parse", "resolve", "write", "total"]
-    total = float(block[-1].split()[-1])
+    text = (vault_settings.output_dir / "report.md").read_text(encoding="utf-8")
+    table = text.split("## Time\n\n", 1)[1].split("\n\n", 1)[0].splitlines()[2:]
+    steps = [row.split("|")[1].strip() for row in table]
+    assert steps == [*report.timings, "**total**"]
+    total = float(table[-1].split("|")[2])
     assert abs(total - sum(report.timings.values())) < 0.001
 
 
 def test_full_report_is_written_untruncated(vault_settings):
     _, report = pipeline.run(vault_settings, stored={})
-    text = (vault_settings.output_dir / "report.txt").read_text(encoding="utf-8")
-    assert text.startswith(f"Vault {vault_settings.vault.path}\n")
+    text = (vault_settings.output_dir / "report.md").read_text(encoding="utf-8")
+    assert text == report.markdown()
+    assert text.startswith(f"# Sync report\n\nVault: `{vault_settings.vault.path}`\n")
     assert "… and" not in text
-    assert text.splitlines()[1:] == report.lines(max_items=None)
-    assert all(str(p) in text for p in report.links.dropped_targets)
+    for title in ("## Files", "## Notes", "## Links", "## Dropped link targets", "## Unknown inline keys", "## Time"):
+        assert f"\n{title}" in text
+    assert all(f"| {p} |" in text for p in report.links.dropped_targets)
+    # The terminal output stays plain text and cuts long lists.
     assert report.lines(max_items=1) != report.lines(max_items=None)
+    assert "see report.md" in "\n".join(report.lines(max_items=1))
+    assert "#evergreen/&lt;subtype&gt; tag" in text  # escaped, so Markdown viewers keep it

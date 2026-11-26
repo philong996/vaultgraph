@@ -1,19 +1,19 @@
-"""Neo4j driver and named-query runner. The only module that talks to Neo4j.
-
-Phase 1 needs just the sync state read; the loader and schema arrive in Phase 2.
-"""
+"""Neo4j driver and named-query runner. The only module that talks to Neo4j."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
-from neo4j import Driver, GraphDatabase
+from neo4j import Driver, GraphDatabase, ManagedTransaction
 
 from vaultgraph.config import PROJECT_ROOT, Neo4jSettings
 from vaultgraph.models.domain import StoredNote
 
 QUERIES_DIR = PROJECT_ROOT / "queries"
+
+T = TypeVar("T")
 
 
 def load_query(name: str, base: Path = QUERIES_DIR) -> str:
@@ -44,6 +44,16 @@ class GraphClient:
             load_query(name), params, database_=self.settings.database
         )
         return [r.data() for r in records]
+
+    def run_cypher(self, query: str, **params: Any) -> list[dict[str, Any]]:
+        """One auto-commit statement, e.g. schema DDL, which can't share a transaction with data."""
+        with self._driver.session(database=self.settings.database) as s:
+            return [r.data() for r in s.run(query, params)]
+
+    def write(self, work: Callable[[ManagedTransaction], T]) -> T:
+        """Run `work` in one write transaction: all of it commits, or none of it."""
+        with self._driver.session(database=self.settings.database) as s:
+            return s.execute_write(work)
 
     def fetch_note_state(self) -> dict[str, StoredNote]:
         out: dict[str, StoredNote] = {}

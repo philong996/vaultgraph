@@ -28,11 +28,27 @@ uv run vaultgraph sync --full                       # ignore mtime, re-parse and
 uv run pytest
 ```
 
+## Graph build (Phase 2)
+
+```sh
+make up                       # start Neo4j
+make sync-dry-run             # read Neo4j and the vault, write output/, change nothing
+make sync                     # load the changes into Neo4j, in one transaction
+make stats                    # output/stats.md: counts and consistency checks
+make test-integration         # needs Docker: syncs the fixture vault into a throwaway Neo4j
+```
+
+`sync` stops without writing if it would delete more than 10 notes and more
+than 20% of the stored ones (a wrong or empty vault path). Pass
+`--allow-deletes` when that is intended. Its report ends with what was written
+to Neo4j and how long each step took. The build is specified in
+`specs/01-graph-build/spec.md`.
+
 `sync` writes `output/notes.jsonl`: one line per note with `status`
 (`new`, `modified`, `unchanged`, `removed`), `rebuild`, and, for every note
 that was parsed, the full `note` record with resolved links. It also writes
-`output/report.txt`: the same report as the terminal, but with no list cut
-short. Loading into Neo4j arrives in Phase 2.
+`output/report.md`: the same report as the terminal, as Markdown, with no
+list cut short.
 
 ## Test fixtures
 

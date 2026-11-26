@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -80,34 +80,71 @@ def parse(
 
 
 @app.command()
-def sync(
-    full: bool = typer.Option(False, "--full", help="Ignore mtime, re-parse every note, and rebuild its edges"),
-    offline: bool = typer.Option(False, "--offline", help="Don't read Neo4j; treat every note as new"),
-) -> None:
-    """Run the sync pipeline (Phase 1: scan, detect changes, parse, resolve, write notes.jsonl)."""
-    from vaultgraph.sync import pipeline
+def schema() -> None:
+    """Apply the constraints and indexes in schema/schema.cypher."""
+    from vaultgraph.graph import schema as graph_schema
+    from vaultgraph.graph.client import GraphClient
 
     s = _load_settings()
-    stored = {}
-    timings: dict[str, float] = {}
-    if not offline:
-        from neo4j.exceptions import AuthError, ServiceUnavailable
+    with _neo4j(s), GraphClient(s.neo4j) as g:
+        n = graph_schema.apply(g)
+    typer.echo(f"Applied {n} schema statements to {s.neo4j.uri}")
 
-        from vaultgraph.graph.client import GraphClient
 
+@app.command()
+def sync(
+    full: bool = typer.Option(False, "--full", help="Ignore mtime, re-parse every note, and rebuild its edges"),
+    offline: bool = typer.Option(False, "--offline", help="Don't use Neo4j; treat every note as new"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Read Neo4j and write output/, but don't write to Neo4j"),
+    allow_deletes: bool = typer.Option(False, "--allow-deletes", help="Skip the guard against deleting many notes"),
+) -> None:
+    """Sync the vault into Neo4j: scan, detect changes, parse, resolve, load."""
+    from vaultgraph.sync import runner
+
+    s = _load_settings()
+    stopped: runner.DeleteGuardStop | None = None
+    with _neo4j(s):
         try:
-            start = time.perf_counter()
-            with GraphClient(s.neo4j) as g:
-                stored = g.fetch_note_state()
-            timings["read Neo4j state"] = time.perf_counter() - start
-        except (ServiceUnavailable, AuthError, ValueError) as e:
-            typer.echo(f"Neo4j unavailable at {s.neo4j.uri} ({type(e).__name__}).", err=True)
-            typer.echo("Start it with `docker compose up -d`, or pass --offline.", err=True)
-            raise typer.Exit(1)
-    _, report = pipeline.run(s, stored, full=full, timings=timings)
+            result = runner.run(s, full=full, offline=offline, dry_run=dry_run, allow_deletes=allow_deletes)
+        except runner.DeleteGuardStop as e:
+            stopped = e
+    if stopped:
+        typer.echo(f"Delete guard: {stopped}.", err=True)
+        typer.echo("Nothing was written. Check the vault path, or pass --allow-deletes.", err=True)
+        raise typer.Exit(1)
     typer.echo(f"Vault {s.vault.path}")
-    for line in report.lines():
+    for line in result.report.lines():
         typer.echo(line)
+
+
+@app.command()
+def stats() -> None:
+    """Run the stats queries and write output/stats.md."""
+    from vaultgraph.graph.client import GraphClient
+    from vaultgraph.reports import stats as stats_report
+
+    s = _load_settings()
+    with _neo4j(s), GraphClient(s.neo4j) as g:
+        result = stats_report.collect(g, s)
+    path = stats_report.write(result, s.output_dir / "stats.md")
+    failed = [name for name, rows in result.checks.items() if rows]
+    typer.echo(f"Wrote {path}")
+    typer.echo(f"Checks: {len(result.checks) - len(failed)} of {len(result.checks)} empty")
+    for name in failed:
+        typer.echo(f"  failed: {name} ({len(result.checks[name])} rows)")
+
+
+@contextmanager
+def _neo4j(s: Settings):
+    """Turn a connection failure into a short message and exit code 1."""
+    from neo4j.exceptions import AuthError, ServiceUnavailable
+
+    try:
+        yield
+    except (ServiceUnavailable, AuthError) as e:
+        typer.echo(f"Neo4j unavailable at {s.neo4j.uri} ({type(e).__name__}).", err=True)
+        typer.echo("Start it with `make up` (docker compose up -d), or pass --offline to sync.", err=True)
+        raise typer.Exit(1)
 
 
 if __name__ == "__main__":

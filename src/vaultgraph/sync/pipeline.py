@@ -1,7 +1,8 @@
-"""scan -> detect changes -> parse -> resolve -> (load, Phase 2).
+"""scan -> detect changes -> parse -> resolve. Loading into Neo4j is done by
+`sync.runner`, so this module needs no Neo4j.
 
 Writes `output/notes.jsonl` as a debug artifact, the full report to
-`output/report.txt` (with the time each step took), and returns the report.
+`output/report.md` (with the time each step took), and returns the report.
 """
 
 from __future__ import annotations
@@ -33,6 +34,8 @@ class SyncReport:
     parse_errors: dict[str, list[str]] = field(default_factory=dict)
     files: Counter = field(default_factory=Counter)  # scanner kinds
     timings: dict[str, float] = field(default_factory=dict)  # step -> seconds, in run order
+    neo4j: list[str] = field(default_factory=list)  # what the load did, set by sync.runner
+    vault: Path | None = None
     output: Path | None = None
     report_file: Path | None = None
 
@@ -70,6 +73,9 @@ class SyncReport:
                 out.append(f"  {path}")
                 out += [f"      {e}" for e in errors]
             _more(out, len(items), len(items[:max_items]))
+        if self.neo4j:
+            out += ["", "Neo4j"]
+            out += [f"  {line}" for line in self.neo4j]
         if self.timings:
             rows = {**self.timings, "total": sum(self.timings.values())}
             width = max(len(k) for k in rows)
@@ -80,6 +86,56 @@ class SyncReport:
         if self.report_file:
             out.append(f"Wrote {self.report_file} (full report)")
         return out
+
+
+    def markdown(self) -> str:
+        """The full report as Markdown: the same blocks as `lines()`, nothing cut."""
+        statuses = {k: self.status.get(k, 0) for k in ("new", "modified", "unchanged", "removed")}
+        out = ["# Sync report", "", f"Vault: `{self.vault}`"]
+        _md_table(out, "Files", ("Kind", "Files"), sorted(self.files.items()))
+        _md_table(out, "Notes", ("Status", "Notes"), list(statuses.items()))
+        out += ["", f"Rebuilt: {self.rebuilt} ({self.affected} only because their links changed)."]
+        _md_table(out, "Links", ("Resolution", "Links"), sorted(self.links.counts.items()))
+        _md_table(out, "Dropped link targets", ("File", "Links"), self.links.dropped_targets.most_common())
+        _md_table(out, "Unknown inline keys", ("Key", "Notes"), self.unknown_fields.most_common())
+        _md_table(out, "Unknown frontmatter", ("Entity.field", "Notes"), self.unknown_frontmatter.most_common())
+        if self.duplicate_titles:
+            out += ["", f"## Duplicate titles ({len(self.duplicate_titles)})", ""]
+            out += ["- " + ", ".join(f"`{p}`" for p in paths) for paths in self.duplicate_titles.values()]
+        if self.parse_errors:
+            out += ["", f"## Parse errors ({len(self.parse_errors)} notes)", ""]
+            for path, errors in sorted(self.parse_errors.items()):
+                out.append(f"- `{path}`")
+                out += [f"  - {_md(e)}" for e in errors]
+        if self.neo4j:
+            out += ["", "## Neo4j", ""]
+            out += [f"- {_md(' '.join(line.split()))}" for line in self.neo4j]
+        if self.timings:
+            rows = [*self.timings.items(), ("**total**", sum(self.timings.values()))]
+            _md_table(out, "Time", ("Step", "Seconds"), [(k, f"{v:.3f}") for k, v in rows], align_right=True)
+        if self.output:
+            out += ["", "## Output", "", f"- `{self.output}`"]
+            if self.report_file:
+                out.append(f"- `{self.report_file}`")
+        return "\n".join(out) + "\n"
+
+    def write(self) -> None:
+        """(Re)write the full report next to notes.jsonl."""
+        if self.report_file:
+            self.report_file.write_text(self.markdown(), encoding="utf-8")
+
+
+def _md(text: object) -> str:
+    """Escape table pipes, and `<`/`>` so text like `<subtype>` isn't read as HTML."""
+    return str(text).replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _md_table(out: list[str], title: str, header: tuple[str, str], rows: list, align_right: bool = False) -> None:
+    """A `## title` and a two-column table; nothing when there are no rows."""
+    if not rows:
+        return
+    out += ["", f"## {title}", "", f"| {header[0]} | {header[1]} |", f"| --- | {'---:' if align_right else '---'} |"]
+    out += [f"| {_md(k)} | {_md(v)} |" for k, v in rows]
 
 
 def _block(out: list[str], title: str, counts: Counter, max_items: int | None = None, keep_order: bool = False) -> None:
@@ -96,7 +152,7 @@ def _block(out: list[str], title: str, counts: Counter, max_items: int | None = 
 
 def _more(out: list[str], total: int, shown: int) -> None:
     if total > shown:
-        out.append(f"  … and {total - shown} more (see report.txt)")
+        out.append(f"  … and {total - shown} more (see report.md)")
 
 
 def parse_file(f: VaultFile, settings: Settings) -> ParsedNote:
@@ -116,7 +172,7 @@ def run(
     vault = settings.vault
     if not vault.path.is_dir():
         raise FileNotFoundError(f"vault not found: {vault.path}")
-    report = SyncReport(timings=dict(timings or {}))
+    report = SyncReport(timings=dict(timings or {}), vault=vault.path)
     with report.timed("scan vault"):
         files = scan(vault.path, vault.include_folders, vault.exclude)
     notes = [f for f in files if f.is_note]
@@ -164,8 +220,6 @@ def run(
         for e in entries:
             fh.write(e.to_json_line() + "\n")
     report.output = out
-    report.report_file = out.parent / "report.txt"
-    report.report_file.write_text(
-        "\n".join([f"Vault {vault.path}", *report.lines(max_items=None)]) + "\n", encoding="utf-8"
-    )
+    report.report_file = out.parent / "report.md"
+    report.write()
     return entries, report

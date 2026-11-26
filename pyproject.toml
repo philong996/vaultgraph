@@ -29,6 +29,7 @@ vaultgraph = "vaultgraph.cli:app"
 [dependency-groups]
 dev = [
     "pytest>=8.0",
+    "testcontainers[neo4j]>=4.15.0",
 ]
 
 [build-system]
@@ -40,4 +41,5 @@ packages = ["src/vaultgraph"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not integration'"
+markers = ["integration: needs Docker; starts a throwaway Neo4j (run with `make test-integration`)"]
