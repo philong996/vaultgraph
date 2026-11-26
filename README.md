@@ -13,7 +13,8 @@ uv run vaultgraph config      # check the effective settings
 ```
 
 `config.yaml` holds the included folders, the exclusions, the
-relation vocabulary, and the embedding instruction strings.
+relation vocabulary, the frontmatter fields that become edges, and the
+embedding instruction strings.
 `VAULTGRAPH_VAULT_PATH` (env or `.env`) sets the vault path; `--vault` overrides it.
 The vault is only ever read. All output goes to `output/`.
 

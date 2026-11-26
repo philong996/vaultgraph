@@ -35,9 +35,14 @@ relations:
     - opposite-to
     - depend-on
     - come-from
+    - has-chapter
   symmetric: [compete-with, similar-to, opposite-to]
-  # Book parent -> chapter field, kept separate from the vocabulary.
-  chapter_key: has_chapter
+  # Frontmatter fields whose wikilinks become edges. `type` is the
+  # relationship type (UPPER_SNAKE_CASE). `subtypes` limits the field to
+  # those subtypes; leave it out to read it on every subtype.
+  frontmatter_edges:
+    - {entity: Literature, field: author, type: AUTHORED_BY}
+    - {entity: Reference, field: people, type: INVOLVES, subtypes: [event]}
 
 # Phase 4. Kept here so Phases 4 and 6 share the same strings.
 embedding:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -88,19 +89,22 @@ def sync(
 
     s = _load_settings()
     stored = {}
+    timings: dict[str, float] = {}
     if not offline:
         from neo4j.exceptions import AuthError, ServiceUnavailable
 
         from vaultgraph.graph.client import GraphClient
 
         try:
+            start = time.perf_counter()
             with GraphClient(s.neo4j) as g:
                 stored = g.fetch_note_state()
+            timings["read Neo4j state"] = time.perf_counter() - start
         except (ServiceUnavailable, AuthError, ValueError) as e:
             typer.echo(f"Neo4j unavailable at {s.neo4j.uri} ({type(e).__name__}).", err=True)
             typer.echo("Start it with `docker compose up -d`, or pass --offline.", err=True)
             raise typer.Exit(1)
-    _, report = pipeline.run(s, stored, full=full)
+    _, report = pipeline.run(s, stored, full=full, timings=timings)
     typer.echo(f"Vault {s.vault.path}")
     for line in report.lines():
         typer.echo(line)

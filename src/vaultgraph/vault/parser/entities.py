@@ -1,5 +1,6 @@
 """Entity-specific frontmatter: the properties each note entity adds to
-`:Note`, and the frontmatter fields that become edges.
+`:Note`, and the frontmatter fields that become edges (configured in
+`relations.frontmatter_edges`).
 
 Fields not read for the note's entity, or not read for its subtype, are
 reported in `unknown_frontmatter`, so new fields get noticed and added
@@ -12,7 +13,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from vaultgraph.models.domain import FrontmatterLink, FrontmatterRel, NoteLabel
+from vaultgraph.config import FrontmatterEdge
+from vaultgraph.models.domain import FrontmatterLink, NoteLabel
 from vaultgraph.text import parse_link_inner
 from vaultgraph.vault.parser import frontmatter
 from vaultgraph.vault.parser.frontmatter import WIKILINK_RE
@@ -20,11 +22,11 @@ from vaultgraph.vault.parser.frontmatter import WIKILINK_RE
 # Read for every entity (shared `:Note` properties).
 COMMON_FIELDS = {"aliases", "alias", "tags", "tag"}
 
-# Read per entity, including fields that become edges (author, people).
+# Read per entity as node properties. Fields that become edges come from config.
 ENTITY_FIELDS: dict[NoteLabel, set[str]] = {
     "Evergreen": set(),
-    "Literature": {"title", "source", "author", "published_year", "status"},
-    "Reference": {"date", "change_type", "scale", "people", "years"},
+    "Literature": {"title", "source", "published_year", "status"},
+    "Reference": {"date", "change_type", "scale", "years"},
     "Artifact": {"active", "years"},
 }
 
@@ -32,16 +34,9 @@ ENTITY_FIELDS: dict[NoteLabel, set[str]] = {
 # with another subtype they are not read. A note with no subtype reads them,
 # since there is nothing to check against.
 SUBTYPE_FIELDS: dict[NoteLabel, tuple[set[str], set[str]]] = {
-    "Reference": ({"date", "change_type", "scale", "people", "years"}, {"event"}),
+    "Reference": ({"date", "change_type", "scale", "years"}, {"event"}),
     "Artifact": ({"active", "years"}, {"project"}),
 }
-
-# Frontmatter fields whose wikilinks become edges, per entity.
-FRONTMATTER_EDGES: dict[NoteLabel, dict[str, FrontmatterRel]] = {
-    "Literature": {"author": "AUTHORED_BY"},
-    "Reference": {"people": "INVOLVES"},
-}
-
 
 @dataclass
 class EntityFields:
@@ -50,13 +45,23 @@ class EntityFields:
     unknown: list[str] = field(default_factory=list)  # frontmatter keys not read
 
 
-def known_fields(label: NoteLabel, subtype: str | None) -> set[str]:
+def applies(subtype: str | None, subtypes: set[str] | list[str]) -> bool:
+    """A note with no subtype reads every field, since there is nothing to check against."""
+    return subtype is None or not subtypes or subtype in subtypes
+
+
+def edge_fields(label: NoteLabel, subtype: str | None, edges: list[FrontmatterEdge]) -> dict[str, str]:
+    """Frontmatter field -> relationship type, for the edges read on this note."""
+    return {e.field: e.type for e in edges if e.entity == label and applies(subtype, e.subtypes)}
+
+
+def known_fields(label: NoteLabel, subtype: str | None, edges: list[FrontmatterEdge] = ()) -> set[str]:
     fields = COMMON_FIELDS | ENTITY_FIELDS[label]
-    if label in SUBTYPE_FIELDS and subtype is not None:
+    if label in SUBTYPE_FIELDS:
         restricted, subtypes = SUBTYPE_FIELDS[label]
-        if subtype not in subtypes:
+        if not applies(subtype, subtypes):
             fields -= restricted
-    return fields
+    return fields | set(edge_fields(label, subtype, list(edges)))
 
 
 _YEAR_RE = re.compile(r"^\s*(\d{4})\s*$")
@@ -120,11 +125,16 @@ def _years(value: Any, errors: list[str]) -> list[int]:
 
 
 def extract(
-    label: NoteLabel, subtype: str | None, fm: dict[str, Any], errors: list[str]
+    label: NoteLabel,
+    subtype: str | None,
+    fm: dict[str, Any],
+    errors: list[str],
+    edges: list[FrontmatterEdge] = (),
 ) -> EntityFields:
     """Entity properties, frontmatter edges, and unknown keys for one note.
     Bad values are skipped and reported in `errors`."""
-    known = known_fields(label, subtype)
+    edges = list(edges)
+    known = known_fields(label, subtype, edges)
     out = EntityFields(unknown=sorted(k for k in fm if k not in known))
     read = {k: v for k, v in fm.items() if k in known}
 
@@ -150,6 +160,5 @@ def extract(
     elif subtype is None:
         errors.append("subtype: Evergreen note has no #evergreen/<subtype> tag")
 
-    edge_fields = {k: rel for k, rel in FRONTMATTER_EDGES.get(label, {}).items() if k in known}
-    out.links = frontmatter.links(read, edge_fields)
+    out.links = frontmatter.links(read, edge_fields(label, subtype, edges))
     return out

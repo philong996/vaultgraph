@@ -1,12 +1,15 @@
 """scan -> detect changes -> parse -> resolve -> (load, Phase 2).
 
 Writes `output/notes.jsonl` as a debug artifact, the full report to
-`output/report.txt`, and returns the report.
+`output/report.txt` (with the time each step took), and returns the report.
 """
 
 from __future__ import annotations
 
+import time
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -29,8 +32,18 @@ class SyncReport:
     duplicate_titles: dict[str, list[str]] = field(default_factory=dict)
     parse_errors: dict[str, list[str]] = field(default_factory=dict)
     files: Counter = field(default_factory=Counter)  # scanner kinds
+    timings: dict[str, float] = field(default_factory=dict)  # step -> seconds, in run order
     output: Path | None = None
     report_file: Path | None = None
+
+    @contextmanager
+    def timed(self, step: str) -> Iterator[None]:
+        """Add the time spent in the block to `step` (repeated blocks add up)."""
+        start = time.perf_counter()
+        try:
+            yield
+        finally:
+            self.timings[step] = self.timings.get(step, 0.0) + time.perf_counter() - start
 
     def lines(self, max_items: int | None = 10) -> list[str]:
         """The report as readable blocks: one count per line, long lists cut to
@@ -57,6 +70,11 @@ class SyncReport:
                 out.append(f"  {path}")
                 out += [f"      {e}" for e in errors]
             _more(out, len(items), len(items[:max_items]))
+        if self.timings:
+            rows = {**self.timings, "total": sum(self.timings.values())}
+            width = max(len(k) for k in rows)
+            out += ["", "Time (seconds)"]
+            out += [f"  {k:<{width}}  {v:7.3f}" for k, v in rows.items()]
         if self.output:
             out += ["", f"Wrote {self.output}"]
         if self.report_file:
@@ -91,25 +109,36 @@ def run(
     stored: dict[str, StoredNote],
     full: bool = False,
     output: Path | None = None,
+    timings: dict[str, float] | None = None,
 ) -> tuple[list[NoteEntry], SyncReport]:
+    """`timings` holds steps the caller already ran (e.g. reading Neo4j); they
+    come first in the report's time block."""
     vault = settings.vault
     if not vault.path.is_dir():
         raise FileNotFoundError(f"vault not found: {vault.path}")
-    files = scan(vault.path, vault.include_folders, vault.exclude)
+    report = SyncReport(timings=dict(timings or {}))
+    with report.timed("scan vault"):
+        files = scan(vault.path, vault.include_folders, vault.exclude)
     notes = [f for f in files if f.is_note]
     by_path = {f.path: f for f in notes}
-    index = TitleIndex.build(files)
+    with report.timed("build title index"):
+        index = TitleIndex.build(files)
 
-    report = SyncReport(files=Counter(f.kind for f in files))
+    report.files = Counter(f.kind for f in files)
     report.duplicate_titles = index.duplicate_titles()
 
-    p = changes.plan(notes, stored, full=full)
+    with report.timed("detect changes"):
+        p = changes.plan(notes, stored, full=full)
     report.affected = len(p.affected)
 
     entries: list[NoteEntry] = []
+    report.timings.setdefault("parse notes", 0.0)
+    report.timings.setdefault("resolve links", 0.0)
     for path in p.to_parse:
-        rec = parse_file(by_path[path], settings)
-        report.links.merge(resolve_record(rec, index))
+        with report.timed("parse notes"):
+            rec = parse_file(by_path[path], settings)
+        with report.timed("resolve links"):
+            report.links.merge(resolve_record(rec, index))
         status = changes.classify(path, rec.node.body_hash, p, stored)
         rebuild = full or status != "unchanged" or path in p.affected
         entries.append(NoteEntry(status=status, rebuild=rebuild, path=path, mtime=rec.node.mtime, body_hash=rec.node.body_hash, note=rec))
@@ -131,7 +160,7 @@ def run(
 
     out = output or settings.output_dir / "notes.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", encoding="utf-8") as fh:
+    with report.timed("write notes.jsonl"), out.open("w", encoding="utf-8") as fh:
         for e in entries:
             fh.write(e.to_json_line() + "\n")
     report.output = out

@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from vaultgraph.models.domain import Chapter, TypedRelation
+from vaultgraph.models.domain import TypedRelation
 from vaultgraph.text import parse_link_inner, relation_type
 from vaultgraph.vault.parser.links import LINK_RE
 
@@ -29,18 +29,15 @@ def norm_key(k: str) -> str:
 @dataclass
 class FieldResult:
     relations: list[TypedRelation] = field(default_factory=list)
-    chapters: list[Chapter] = field(default_factory=list)
     unknown_keys: list[str] = field(default_factory=list)
 
 
 def extract(
     blocks: list[tuple[str, list[str], list[str]]],
     vocabulary: list[str],
-    chapter_key: str,
 ) -> FieldResult:
     """`blocks` is a list of (heading_path, display_lines, scan_lines)."""
     vocab = {norm_key(v): v for v in vocabulary}
-    chapter = norm_key(chapter_key)
     res = FieldResult()
 
     for section, lines, scan_lines in blocks:
@@ -57,10 +54,7 @@ def extract(
                 targets = [t for t in targets if t.target]
                 if not targets:
                     continue
-                if k == chapter:
-                    for t in targets:
-                        res.chapters.append(Chapter(target=t.target, order=len(res.chapters) + 1))
-                elif k in vocab:
+                if k in vocab:
                     for t in targets:
                         res.relations.append(
                             TypedRelation(

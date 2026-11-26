@@ -1,7 +1,7 @@
 // Sync state: what was loaded before, per note. Used by sync.changes.
 MATCH (n:Note)
-// Frontmatter edges are included because they don't create a :LINKS_TO.
-OPTIONAL MATCH (n)-[:LINKS_TO|AUTHORED_BY|INVOLVES]->(t:Note)
+// Any edge to a note: every note-to-note edge comes from a link written in the note.
+OPTIONAL MATCH (n)-->(t:Note)
 RETURN n.path AS path,
        n.mtime AS mtime,
        n.body_hash AS body_hash,

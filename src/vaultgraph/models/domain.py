@@ -14,7 +14,6 @@ from pydantic import BaseModel, Field
 from vaultgraph.models.lexical import Section
 
 NoteLabel = Literal["Evergreen", "Literature", "Reference", "Artifact"]
-FrontmatterRel = Literal["AUTHORED_BY", "INVOLVES"]
 Status = Literal["new", "modified", "unchanged", "removed"]
 Resolution = Literal["note", "unresolved", "self", "dropped_excluded", "dropped_non_note"]
 
@@ -50,18 +49,11 @@ class TypedRelation(Resolved):
     section: str
 
 
-class Chapter(Resolved):
-    """`(has_chapter:: [[X]])` in a Literature note with chapters (a book, a course, ...)."""
-
-    target: str
-    order: int  # 1-based position of the field in the parent note
-
-
 class FrontmatterLink(Resolved):
     """A wikilink in a frontmatter field that the note's entity turns into an edge."""
 
     field: str  # "author", "people"
-    rel: FrontmatterRel  # relationship type the field produces
+    rel: str  # relationship type the field produces (relations.frontmatter_edges)
     target: str
     display: str | None = None
 
@@ -148,7 +140,6 @@ class ParsedNote(BaseModel):
     sections: list[Section] = []
     links: list[Link] = []
     typed_relations: list[TypedRelation] = []
-    chapters: list[Chapter] = []
     frontmatter_links: list[FrontmatterLink] = []
     unknown_fields: list[str] = []  # inline (key:: [[X]]) keys outside the vocabulary
     unknown_frontmatter: list[str] = []  # frontmatter keys not read for this entity/subtype
@@ -188,4 +179,4 @@ class StoredNote(BaseModel):
     body_hash: str | None = None
     title_key: str | None = None
     unresolved_targets: list[str] = Field(default_factory=list)
-    links_to: list[str] = Field(default_factory=list)  # target paths of :LINKS_TO and frontmatter edges
+    links_to: list[str] = Field(default_factory=list)  # target paths of every outgoing note-to-note edge

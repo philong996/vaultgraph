@@ -309,7 +309,7 @@ return <View/>
 
 """,
 
-    # book parent: has_chapter fields, "# Content " with a trailing space, authors
+    # book with chapters: has_chapter fields, "# Content " with a trailing space, authors
     f"Literature/{BOOK}.md": f"""---
 title: "The Home Garden - Growing Food\\r in Small Spaces"
 author:

@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from vaultgraph.models.domain import NoteLabel
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "config.yaml"
@@ -35,10 +38,43 @@ class ParserConfig(BaseModel):
     strip_fence_languages: list[str] = ["datacorejsx", "datacore", "dataview", "dataviewjs"]
 
 
+# Relationship type written by the parser itself for every body link.
+BUILT_IN_TYPES = {"LINKS_TO"}
+_TYPE_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
+
+
+class FrontmatterEdge(BaseModel):
+    """A frontmatter field whose wikilinks become edges, e.g. `author` on Literature."""
+
+    entity: NoteLabel
+    field: str
+    type: str  # relationship type, e.g. "AUTHORED_BY"
+    subtypes: list[str] = []  # read only on these subtypes; empty: every subtype
+
+    @field_validator("type")
+    @classmethod
+    def _check_type(cls, v: str) -> str:
+        if not _TYPE_RE.match(v):
+            raise ValueError(f"relationship type must be UPPER_SNAKE_CASE: {v!r}")
+        return v
+
+
 class RelationsConfig(BaseModel):
     vocabulary: list[str] = []
     symmetric: list[str] = []
-    chapter_key: str = "has_chapter"
+    frontmatter_edges: list[FrontmatterEdge] = []
+
+    @model_validator(mode="after")
+    def _check_frontmatter_edges(self) -> RelationsConfig:
+        taken = BUILT_IN_TYPES | {v.strip().upper().replace("-", "_") for v in self.vocabulary}
+        seen: set[tuple[str, str]] = set()
+        for e in self.frontmatter_edges:
+            if e.type in taken:
+                raise ValueError(f"frontmatter edge type {e.type} is already a built-in or vocabulary type")
+            if (e.entity, e.field) in seen:
+                raise ValueError(f"frontmatter field {e.entity}.{e.field} is listed twice")
+            seen.add((e.entity, e.field))
+        return self
 
 
 class EmbeddingConfig(BaseModel):

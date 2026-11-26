@@ -1,6 +1,9 @@
 """Parser behaviour on the fixture notes, one edge case per test."""
 
-from vaultgraph.config import ParserConfig, RelationsConfig
+import pytest
+from pydantic import ValidationError
+
+from vaultgraph.config import FrontmatterEdge, ParserConfig, RelationsConfig
 from vaultgraph.models.domain import EvergreenNote, LiteratureNote, NoteBase, ReferenceNote
 from vaultgraph.vault.parser import parse_note
 
@@ -142,13 +145,14 @@ def test_book_with_chapters(records):
     book = records[BOOK]
     assert book.node.source_title == "The Home Garden - Growing Food\r in Small Spaces"
     assert book.node.published_year == 2021
-    assert [c.order for c in book.chapters] == [1, 2, 3, 4]
-    assert book.chapters[1].target.endswith("Chapter 2 Soil Preparation")
-    assert book.chapters[1].resolution == "note"
+    # has_chapter is an ordinary typed relation from the vocabulary.
+    chapters = book.typed_relations
+    assert [(r.key, r.type) for r in chapters] == [("has-chapter", "HAS_CHAPTER")] * 4
+    assert chapters[1].target.endswith("Chapter 2 Soil Preparation")
+    assert chapters[1].resolution == "note"
     # Chapters 1 and 8 are not in the fixture vault: notes that don't exist yet.
-    assert book.chapters[0].resolution == "unresolved"
-    assert book.chapters[3].resolution == "unresolved"
-    assert book.typed_relations == []  # has_chapter is not a typed relation
+    assert chapters[0].resolution == "unresolved"
+    assert chapters[3].resolution == "unresolved"
     assert len([lk for lk in book.links if "Chapter" in lk.target]) == 4
     assert [f.target for f in book.frontmatter_links] == ["Mai Le", "Sam Ortiz"]
     # "# Content " with a trailing space is still the Content section.
@@ -181,7 +185,7 @@ def test_literature_properties(records):
 
 
 def test_entity_properties_and_unknown_frontmatter():
-    p, r = ParserConfig(), RelationsConfig(chapter_key="has_chapter")
+    p, r = ParserConfig(), RelationsConfig()
     art = parse_note(
         "Artifact/P.md",
         "---\ntags: [artifact/project]\nactive: 'yes'\nyears: ['[[2021]]', 2022, '[[soon]]']\nmood: ok\n---\n# Context\n- x\n",
@@ -195,7 +199,8 @@ def test_entity_properties_and_unknown_frontmatter():
     assert type(ev.node) is EvergreenNote
     assert set(ev.node.model_dump()) == set(NoteBase.model_fields) | {"label"}
     assert ev.unknown_frontmatter == ["source"]  # Literature-only field on an Evergreen note
-    assert any("only Literature notes can have chapters" in e for e in ev.parse_errors)
+    assert ev.unknown_fields == ["has-chapter"]  # not in this (empty) vocabulary, so no edge
+    assert ev.parse_errors == []
 
 
 def test_project_properties(records):
@@ -258,8 +263,8 @@ def test_node_has_entity_label_and_shared_note_properties(records):
         assert name not in dumped
 
 
-def test_subtype_only_fields_are_unknown_on_other_subtypes():
-    p, r = ParserConfig(), RelationsConfig()
+def test_subtype_only_fields_are_unknown_on_other_subtypes(settings):
+    p, r = ParserConfig(), settings.relations
     fm = "date: 2020\npeople: '[[Ada]]'\nyears: ['[[2020]]']"
     tool = parse_note("Reference/T.md", f"---\ntags: [reference/tool]\n{fm}\n---\n# Notes\n- x\n", p, r)
     assert (tool.node.date, tool.node.years, tool.frontmatter_links) == (None, [], [])
@@ -270,6 +275,33 @@ def test_subtype_only_fields_are_unknown_on_other_subtypes():
     assert [(f.rel, f.target) for f in bare.frontmatter_links] == [("INVOLVES", "Ada")]
     sol = parse_note("Artifact/S.md", "---\ntags: [artifact/solution]\nactive: true\n---\n# Context\n- x\n", p, r)
     assert sol.node.active is None and sol.unknown_frontmatter == ["active"]
+
+
+def test_frontmatter_edges_come_from_config():
+    p = ParserConfig()
+    text = "---\ntags: [artifact/project]\nteam: ['[[Ada]]', '[[Bo]]']\n---\n# Context\n- x\n"
+    # Not configured: an unknown field, no edges.
+    plain = parse_note("Artifact/P.md", text, p, RelationsConfig())
+    assert plain.frontmatter_links == [] and plain.unknown_frontmatter == ["team"]
+    # Configured: read as edges of the configured type.
+    r = RelationsConfig(frontmatter_edges=[FrontmatterEdge(entity="Artifact", field="team", type="HAS_MEMBER")])
+    rec = parse_note("Artifact/P.md", text, p, r)
+    assert [(f.field, f.rel, f.target) for f in rec.frontmatter_links] == [
+        ("team", "HAS_MEMBER", "Ada"), ("team", "HAS_MEMBER", "Bo"),
+    ]
+    assert rec.unknown_frontmatter == []
+
+
+@pytest.mark.parametrize("edges, vocabulary", [
+    ([{"entity": "Artifact", "field": "team", "type": "has-member"}], []),  # not UPPER_SNAKE_CASE
+    ([{"entity": "Artifact", "field": "team", "type": "LINKS_TO"}], []),  # built-in type
+    ([{"entity": "Artifact", "field": "team", "type": "BELONG_TO"}], ["belong-to"]),  # vocabulary type
+    ([{"entity": "Artifact", "field": "team", "type": "A"}, {"entity": "Artifact", "field": "team", "type": "B"}], []),
+    ([{"entity": "Project", "field": "team", "type": "A"}], []),  # not a note entity
+])
+def test_frontmatter_edge_config_is_validated(edges, vocabulary):
+    with pytest.raises(ValidationError):
+        RelationsConfig(vocabulary=vocabulary, frontmatter_edges=edges)
 
 
 def test_evergreen_without_subtype_is_reported(records):

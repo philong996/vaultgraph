@@ -9,7 +9,7 @@ from typing import Any
 import frontmatter as fm_lib
 import yaml
 
-from vaultgraph.models.domain import FrontmatterLink, FrontmatterRel
+from vaultgraph.models.domain import FrontmatterLink
 from vaultgraph.text import nfc, parse_link_inner
 
 WIKILINK_RE = re.compile(r"\[\[([^\[\]]+?)\]\]")
@@ -65,7 +65,7 @@ def tags(data: dict[str, Any]) -> list[str]:
     return [nfc(t.lstrip("#")) for t in items]
 
 
-def links(data: dict[str, Any], fields: dict[str, FrontmatterRel]) -> list[FrontmatterLink]:
+def links(data: dict[str, Any], fields: dict[str, str]) -> list[FrontmatterLink]:
     """Wikilinks in the given fields, each tagged with the edge type its field produces."""
     out: list[FrontmatterLink] = []
     for name, rel in fields.items():

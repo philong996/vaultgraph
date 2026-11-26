@@ -84,12 +84,9 @@ def parse_note(
     field_res = fields.extract(
         [(b.heading_path, b.lines, b.scan_lines) for b in blocks],
         vocabulary=relations_cfg.vocabulary,
-        chapter_key=relations_cfg.chapter_key,
     )
 
-    ent = entities.extract(label, subtype, fm, errors)
-    if field_res.chapters and label != "Literature":
-        errors.append(f"{relations_cfg.chapter_key}: only Literature notes can have chapters")
+    ent = entities.extract(label, subtype, fm, errors, relations_cfg.frontmatter_edges)
 
     title = note_title(path)
     node = NOTE_CLASSES[label](
@@ -112,7 +109,6 @@ def parse_note(
         sections=secs,
         links=all_links,
         typed_relations=field_res.relations,
-        chapters=field_res.chapters,
         frontmatter_links=ent.links,
         unknown_fields=field_res.unknown_keys,
         unknown_frontmatter=ent.unknown,

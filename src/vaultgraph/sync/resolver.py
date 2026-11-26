@@ -91,7 +91,6 @@ def resolve_record(record: ParsedNote, index: TitleIndex) -> ResolveStats:
     items: list[Resolved] = [
         *record.links,
         *record.typed_relations,
-        *record.chapters,
         *record.frontmatter_links,
     ]
     for item in items:
@@ -102,7 +101,7 @@ def resolve_record(record: ParsedNote, index: TitleIndex) -> ResolveStats:
         item.resolved_path = path
         if resolution == "unresolved":
             unresolved.add(key(target))
-    # Count body links only once: typed relations and chapters are also in `links`.
+    # Count body links only once: typed relations are also in `links`.
     for prefix, group in (("", record.links), ("frontmatter_", record.frontmatter_links)):
         for item in group:
             stats.counts[prefix + item.resolution] += 1

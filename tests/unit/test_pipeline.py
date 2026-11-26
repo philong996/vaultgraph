@@ -145,6 +145,20 @@ def test_report_counts_unknown_frontmatter(vault_settings):
     assert report.unknown_frontmatter["Evergreen.parents"] == 1
 
 
+def test_report_times_each_step(vault_settings):
+    _, report = pipeline.run(vault_settings, stored={}, timings={"read Neo4j state": 0.5})
+    assert list(report.timings) == [
+        "read Neo4j state", "scan vault", "build title index", "detect changes",
+        "parse notes", "resolve links", "write notes.jsonl",
+    ]
+    assert all(v >= 0 for v in report.timings.values())
+    text = (vault_settings.output_dir / "report.txt").read_text(encoding="utf-8")
+    block = text.split("Time (seconds)\n", 1)[1].split("\n\n", 1)[0].splitlines()
+    assert [line.split()[0] for line in block] == ["read", "scan", "build", "detect", "parse", "resolve", "write", "total"]
+    total = float(block[-1].split()[-1])
+    assert abs(total - sum(report.timings.values())) < 0.001
+
+
 def test_full_report_is_written_untruncated(vault_settings):
     _, report = pipeline.run(vault_settings, stored={})
     text = (vault_settings.output_dir / "report.txt").read_text(encoding="utf-8")

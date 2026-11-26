@@ -118,31 +118,46 @@
       "section": "Content"
     }
   ],
-  "typed_relations": [],
-  "chapters": [
+  "typed_relations": [
     {
       "resolution": "unresolved",
       "resolved_path": null,
+      "key": "has-chapter",
+      "type": "HAS_CHAPTER",
       "target": "The Home Garden - Mai Le and Sam Ortiz - Chapter 1 Planning",
-      "order": 1
+      "display": null,
+      "evidence": "(has_chapter:: [[The Home Garden - Mai Le and Sam Ortiz - Chapter 1 Planning]])",
+      "section": "Content"
     },
     {
       "resolution": "note",
       "resolved_path": "Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation.md",
+      "key": "has-chapter",
+      "type": "HAS_CHAPTER",
       "target": "The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation",
-      "order": 2
+      "display": null,
+      "evidence": "(has_chapter:: [[The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation]])",
+      "section": "Content"
     },
     {
       "resolution": "note",
       "resolved_path": "Literature/The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering.md",
+      "key": "has-chapter",
+      "type": "HAS_CHAPTER",
       "target": "The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering",
-      "order": 3
+      "display": null,
+      "evidence": "(has_chapter:: [[The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering]])",
+      "section": "Content"
     },
     {
       "resolution": "unresolved",
       "resolved_path": null,
+      "key": "has-chapter",
+      "type": "HAS_CHAPTER",
       "target": "The Home Garden - Mai Le and Sam Ortiz - Chapter 8 Harvesting",
-      "order": 4
+      "display": null,
+      "evidence": "(has_chapter:: [[The Home Garden - Mai Le and Sam Ortiz - Chapter 8 Harvesting]])",
+      "section": "Content"
     }
   ],
   "frontmatter_links": [
