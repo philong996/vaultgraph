@@ -65,6 +65,28 @@ that was parsed, the full `note` record with resolved links. It also writes
 `output/run.md`: the same report as the terminal, as Markdown, with no
 list cut short.
 
+## Chunks and embeddings (Phase 4)
+
+```sh
+uv sync --extra embed --extra analytics   # torch, sentence-transformers, tokenizers
+uv run vaultgraph sync                     # embed reads the notes Neo4j holds
+uv run vaultgraph embed --dry-run          # chunks and tokens that would be embedded
+uv run vaultgraph embed                    # chunk and embed new or changed notes
+uv run vaultgraph search "tham ái là gì"   # the nearest notes, in any language
+uv run pytest -m model                     # smoke test with the real model
+```
+
+`embed` is a separate step from `sync`: run `make sync`, then `make embed`.
+`make search Q="..."` and `make test-model` wrap the other two; `--rebuild`
+and `--dry-run` stay CLI-only.
+
+The model runs locally from `resources/embedding_models/qwen3-embedding-0.6b/`
+(gitignored), a full Hugging Face snapshot of Qwen3-Embedding-0.6B; setup is in
+`specs/03-embedding-chunks/spec.md`, Model files. It needs an arm64 Python on
+Apple Silicon (PyTorch has no macOS x86_64 wheels). `embed` re-embeds only
+chunks whose text changed, writes `output/embed-run.md`, and stops if the
+stored vectors come from another model or dimension until `--rebuild`.
+
 ## Test fixtures
 
 `tests/fixtures/vault/` is a small invented vault (gardening, cooking,

@@ -147,6 +147,75 @@ def knowledge() -> None:
     typer.echo(f"Wrote {path}")
 
 
+@app.command()
+def embed(
+    full: bool = typer.Option(False, "--full", help="Chunk every note again; unchanged chunk text keeps its vector"),
+    rebuild: bool = typer.Option(False, "--rebuild", help="Drop the vector index and all chunks, then embed everything"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Report what would be embedded; no model loaded, nothing written"),
+) -> None:
+    """Chunk and embed new or changed notes into Neo4j. Run `sync` first."""
+    from vaultgraph.embed import runner
+
+    s = _load_settings()
+    with _neo4j(s), _embed_errors():
+        embedder, counter = _embedder(s)
+        result = runner.run(
+            s, embedder, counter,
+            full=full, rebuild=rebuild, dry_run=dry_run, progress=_progress,
+        )
+    typer.echo(f"{result.summary()}; wrote {result.report_file}")
+
+
+@app.command()
+def search(
+    query: str = typer.Argument(..., help="What to look for, in any language"),
+    limit: int = typer.Option(10, "--limit", min=1, help="Notes to show"),
+) -> None:
+    """Find the notes whose chunks are nearest to QUERY."""
+    from vaultgraph.embed.search import search_chunks
+    from vaultgraph.graph.client import GraphClient
+    from vaultgraph.reports.markdown import name
+
+    s = _load_settings()
+    with _neo4j(s), _embed_errors(), GraphClient(s.neo4j) as g:
+        embedder, _ = _embedder(s)
+        hits = search_chunks(g, embedder, query, limit)
+    if not hits:
+        typer.echo("No results.")
+    for h in hits:
+        snippet = " ".join(h.text.split())
+        snippet = snippet if len(snippet) <= 100 else snippet[:99] + "…"
+        where = f" > {h.heading_path}" if h.heading_path else ""
+        typer.echo(f"{h.score:.3f}  {name(h.path)}{where}")
+        typer.echo(f"       {snippet}")
+
+
+def _embedder(s: Settings):
+    from vaultgraph.embed.backends import make_embedder
+    from vaultgraph.embed.tokens import TokenCounter
+
+    return make_embedder(s), TokenCounter(s.chunking.tokenizer)
+
+
+def _progress(done: int, total: int) -> None:
+    typer.echo(f"\rEmbedding chunks {done}/{total}", nl=done >= total, err=True)
+
+
+@contextmanager
+def _embed_errors():
+    """Embedding errors and a missing `embed` extra become a message and exit code 1."""
+    from vaultgraph.embed.embedder import EmbedError
+
+    try:
+        yield
+    except EmbedError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(1)
+    except ImportError as e:
+        typer.echo(f"{e.name} is not installed: run `uv sync --extra embed`.", err=True)
+        raise typer.Exit(1)
+
+
 @contextmanager
 def _neo4j(s: Settings):
     """Turn a connection failure into a short message and exit code 1."""

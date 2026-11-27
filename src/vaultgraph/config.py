@@ -6,6 +6,7 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -77,10 +78,48 @@ class RelationsConfig(BaseModel):
         return self
 
 
+def _anchor(v: Path) -> Path:
+    """A relative path in config.yaml is relative to the repo root, so the CLI works from any folder."""
+    v = Path(os.path.expanduser(str(v)))
+    return v if v.is_absolute() else PROJECT_ROOT / v
+
+
+DEFAULT_MODEL_DIR = Path("resources/embedding_models/qwen3-embedding-0.6b")
+
+
+class ChunkingConfig(BaseModel):
+    # Tokenizer used to measure chunk sizes, independent of the embedding backend.
+    tokenizer: Path = DEFAULT_MODEL_DIR
+    max_chunk_tokens: int = Field(800, gt=0)
+
+    @field_validator("tokenizer", mode="after")
+    @classmethod
+    def _anchor_tokenizer(cls, v: Path) -> Path:
+        return _anchor(v)
+
+
+class LocalBackendConfig(BaseModel):
+    """The `local` backend: a sentence-transformers model folder."""
+
+    path: Path = DEFAULT_MODEL_DIR
+    model: str = "Qwen3-Embedding-0.6B"  # name in the model id stored on chunks
+    device: Literal["auto", "mps", "cpu"] = "auto"
+    dtype: Literal["float32", "float16"] = "float32"
+
+    @field_validator("path", mode="after")
+    @classmethod
+    def _anchor_path(cls, v: Path) -> Path:
+        return _anchor(v)
+
+
 class EmbeddingConfig(BaseModel):
-    model: str = "Qwen/Qwen3-Embedding-4B"
-    dimensions: int = 2560
+    # The only backend for now. A later backend adds its name here and its own
+    # block below; blocks of other backends are ignored (not validated).
+    backend: Literal["local"] = "local"
+    dimensions: int = Field(1024, gt=0)
+    batch_size: int = Field(16, gt=0)
     query_instruction: str = ""
+    local: LocalBackendConfig = Field(default_factory=LocalBackendConfig)
 
 
 class Neo4jSettings(BaseSettings):
@@ -100,6 +139,7 @@ class Settings(BaseModel):
     vault: VaultConfig
     parser: ParserConfig = Field(default_factory=ParserConfig)
     relations: RelationsConfig = Field(default_factory=RelationsConfig)
+    chunking: ChunkingConfig = Field(default_factory=ChunkingConfig)
     embedding: EmbeddingConfig = Field(default_factory=EmbeddingConfig)
     output_dir: Path = Path("output")
     neo4j: Neo4jSettings = Field(default_factory=Neo4jSettings)

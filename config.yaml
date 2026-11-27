@@ -44,10 +44,25 @@ relations:
     - {entity: Literature, field: author, type: AUTHORED_BY}
     - {entity: Reference, field: people, type: INVOLVES, subtypes: [event]}
 
-# Phase 4. Kept here so Phases 4 and 6 share the same strings.
+# Phase 4 (specs/03-embedding-chunks/spec.md). Kept here so Phases 4 and 6
+# share the same strings.
+chunking:
+  # Tokenizer used to measure chunk sizes. Independent of the embedding
+  # backend, so switching backends doesn't move chunk boundaries.
+  tokenizer: resources/embedding_models/qwen3-embedding-0.6b
+  max_chunk_tokens: 800 # sections longer than this are split
+
 embedding:
-  model: Qwen/Qwen3-Embedding-4B
-  dimensions: 2560
+  backend: local        # the only backend for now; a hosted one adds its own name and block
+  dimensions: 1024
+  batch_size: 16
   query_instruction: "Instruct: Given a question, retrieve notes that answer it\nQuery: "
+
+  local:
+    # Folder holding the full model snapshot, relative to the repo root.
+    path: resources/embedding_models/qwen3-embedding-0.6b
+    model: Qwen3-Embedding-0.6B   # name used in the model id stored on chunks
+    device: auto                  # auto (mps if available, else cpu), mps, or cpu
+    dtype: float32                # float32 or float16
 
 output_dir: output

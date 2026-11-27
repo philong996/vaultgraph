@@ -1874,6 +1874,7 @@ analytics = [
 ]
 embed = [
     { name = "sentence-transformers" },
+    { name = "tokenizers" },
 ]
 
 [package.dev-dependencies]
@@ -1892,6 +1893,7 @@ requires-dist = [
     { name = "python-frontmatter", specifier = ">=1.1" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "sentence-transformers", marker = "extra == 'embed'", specifier = ">=3.0" },
+    { name = "tokenizers", marker = "extra == 'embed'", specifier = ">=0.20" },
     { name = "typer", specifier = ">=0.12" },
 ]
 provides-extras = ["embed", "analytics"]

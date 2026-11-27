@@ -3,23 +3,25 @@
 #
 # VAULT=<path>  vault to read (default: VAULTGRAPH_VAULT_PATH in .env)
 # NOTE=<path>   note to parse, absolute or relative to the vault
+# Q=<text>      query for search
 
 .DEFAULT_GOAL := help
 
 # Command-line variables reach the recipes as environment variables, so paths with spaces are safe.
-export VAULT NOTE
+export VAULT NOTE Q
 
 CLI = uv run vaultgraph $(if $(VAULT),--vault "$$VAULT")
 
-.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline graph-health knowledge test test-integration golden
+.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline graph-health knowledge embed search test test-integration test-model golden
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-17s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo
-	@echo '  Optional: VAULT=<path> for config, parse, sync, graph-health, and knowledge commands'
+	@echo '  Optional: VAULT=<path> for config, parse, sync, graph-health, knowledge, embed, and search commands'
+	@echo '  After a model change: uv run vaultgraph embed --rebuild'
 
-setup: .env ## Install Python deps and create .env if missing
-	uv sync
+setup: .env ## Install Python deps (with embeddings and GDS) and create .env if missing
+	uv sync --extra embed --extra analytics
 
 # No prerequisites, so an existing .env is never overwritten.
 .env:
@@ -63,11 +65,21 @@ graph-health: ## Write output/graph-health.md: graph counts and checks
 knowledge: ## Write output/knowledge.md: knowledge features
 	$(CLI) knowledge
 
+embed: ## Chunk and embed the notes changed since the last embed (run sync first)
+	$(CLI) embed
+
+search: ## Find the notes nearest to a query: make search Q="tham ái là gì"
+	$(if $(Q),,$(error usage: make search Q="<query>"))
+	$(CLI) search "$$Q"
+
 test: ## Run the unit tests
 	uv run pytest
 
 test-integration: ## Run the integration tests (needs Docker; uses a throwaway Neo4j)
 	uv run pytest -m integration
+
+test-model: ## Run the smoke tests with the real embedding model in resources/
+	uv run pytest -m model
 
 golden: ## Rewrite the golden snapshots, then review the diff
 	UPDATE_GOLDEN=1 uv run pytest tests/unit/test_golden.py

@@ -18,6 +18,7 @@ dependencies = [
 # Phase 4+. Kept optional so the parser and graph work without torch.
 embed = [
     "sentence-transformers>=3.0",
+    "tokenizers>=0.20",
 ]
 analytics = [
     "graphdatascience>=1.10",
@@ -41,5 +42,8 @@ packages = ["src/vaultgraph"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q -m 'not integration'"
-markers = ["integration: needs Docker; starts a throwaway Neo4j (run with `make test-integration`)"]
+addopts = "-q -m 'not integration and not model'"
+markers = [
+    "integration: needs Docker; starts a throwaway Neo4j (run with `make test-integration`)",
+    "model: loads the real embedding model from resources/ (run with `uv run pytest -m model`)",
+]
