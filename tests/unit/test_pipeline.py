@@ -152,7 +152,7 @@ def test_report_times_each_step(vault_settings):
         "parse notes", "resolve links", "write notes.jsonl",
     ]
     assert all(v >= 0 for v in report.timings.values())
-    text = (vault_settings.output_dir / "run.md").read_text(encoding="utf-8")
+    text = (vault_settings.output_dir / "sync-run.md").read_text(encoding="utf-8")
     table = text.split("## Time\n\n", 1)[1].split("\n\n", 1)[0].splitlines()[2:]
     steps = [row.split("|")[1].strip() for row in table]
     assert steps == [*report.timings, "**total**"]
@@ -162,7 +162,7 @@ def test_report_times_each_step(vault_settings):
 
 def test_full_report_is_written_untruncated(vault_settings):
     _, report = pipeline.run(vault_settings, stored={})
-    text = (vault_settings.output_dir / "run.md").read_text(encoding="utf-8")
+    text = (vault_settings.output_dir / "sync-run.md").read_text(encoding="utf-8")
     assert text == report.markdown()
     assert text.startswith(f"# Sync run\n\nVault: `{vault_settings.vault.path}`\n")
     assert "… and" not in text
@@ -171,5 +171,5 @@ def test_full_report_is_written_untruncated(vault_settings):
     assert all(f"| {p} |" in text for p in report.links.dropped_targets)
     # The terminal output stays plain text and cuts long lists.
     assert report.lines(max_items=1) != report.lines(max_items=None)
-    assert "see run.md" in "\n".join(report.lines(max_items=1))
+    assert "see sync-run.md" in "\n".join(report.lines(max_items=1))
     assert "#evergreen/&lt;subtype&gt; tag" in text  # escaped, so Markdown viewers keep it

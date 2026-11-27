@@ -12,12 +12,12 @@ export VAULT NOTE Q
 
 CLI = uv run vaultgraph $(if $(VAULT),--vault "$$VAULT")
 
-.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline graph-health knowledge embed search test test-integration test-model golden
+.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline graph-health knowledge embed pipeline search test test-integration test-model golden
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-17s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo
-	@echo '  Optional: VAULT=<path> for config, parse, sync, graph-health, knowledge, embed, and search commands'
+	@echo '  Optional: VAULT=<path> for config, parse, sync, graph-health, knowledge, embed, pipeline, and search commands'
 	@echo '  After a model change: uv run vaultgraph embed --rebuild'
 
 setup: .env ## Install Python deps (with embeddings and GDS) and create .env if missing
@@ -67,6 +67,9 @@ knowledge: ## Write output/knowledge.md: knowledge features
 
 embed: ## Chunk and embed the notes changed since the last embed (run sync first)
 	$(CLI) embed
+
+pipeline: ## Full flow: sync, then embed the changed notes
+	$(CLI) pipeline
 
 search: ## Find the notes nearest to a query: make search Q="tham ái là gì"
 	$(if $(Q),,$(error usage: make search Q="<query>"))

@@ -167,6 +167,37 @@ def embed(
 
 
 @app.command()
+def pipeline(
+    full: bool = typer.Option(False, "--full", help="Sync with --full: re-parse every note and rebuild its edges"),
+    allow_deletes: bool = typer.Option(False, "--allow-deletes", help="Skip the guard against deleting many notes"),
+) -> None:
+    """Run the full flow: sync the vault into Neo4j, then embed the changed notes."""
+    from vaultgraph import flow
+    from vaultgraph.sync import runner as sync_runner
+
+    s = _load_settings()
+    with _neo4j(s):
+        try:
+            result = flow.run(s, lambda: _embedder(s), full=full, allow_deletes=allow_deletes, progress=_progress)
+        except sync_runner.DeleteGuardStop as e:
+            typer.echo(f"Delete guard: {e}.", err=True)
+            typer.echo("Nothing was written or embedded. Check the vault path, or pass --allow-deletes.", err=True)
+            raise typer.Exit(1)
+    typer.echo(f"Vault {s.vault.path}")
+    for line in result.sync.report.lines():
+        typer.echo(line)
+    typer.echo("")
+    if result.embed:
+        typer.echo(f"{result.embed.summary()}; wrote {result.embed.report_file}")
+    else:
+        typer.echo(f"Embed failed: {result.embed_error}", err=True)
+        typer.echo("The graph is synced; run `vaultgraph embed` once the problem is fixed.", err=True)
+    typer.echo(f"Wrote {result.report_file}")
+    if not result.ok:
+        raise typer.Exit(1)
+
+
+@app.command()
 def search(
     query: str = typer.Argument(..., help="What to look for, in any language"),
     limit: int = typer.Option(10, "--limit", min=1, help="Notes to show"),

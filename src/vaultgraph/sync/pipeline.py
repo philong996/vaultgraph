@@ -2,7 +2,7 @@
 `sync.runner`, so this module needs no Neo4j.
 
 Writes `output/notes.jsonl` as a debug artifact, the full report to
-`output/run.md` (with the time each step took), and returns the report.
+`output/sync-run.md` (with the time each step took), and returns the report.
 """
 
 from __future__ import annotations
@@ -152,7 +152,7 @@ def _block(out: list[str], title: str, counts: Counter, max_items: int | None = 
 
 def _more(out: list[str], total: int, shown: int) -> None:
     if total > shown:
-        out.append(f"  … and {total - shown} more (see run.md)")
+        out.append(f"  … and {total - shown} more (see sync-run.md)")
 
 
 def parse_file(f: VaultFile, settings: Settings) -> ParsedNote:
@@ -220,6 +220,6 @@ def run(
         for e in entries:
             fh.write(e.to_json_line() + "\n")
     report.output = out
-    report.report_file = out.parent / "run.md"
+    report.report_file = out.parent / "sync-run.md"
     report.write()
     return entries, report

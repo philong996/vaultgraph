@@ -22,6 +22,7 @@ from vaultgraph.embed.embedder import EmbedError, Embedder
 from vaultgraph.embed.store import NoteChunks
 from vaultgraph.graph import schema
 from vaultgraph.graph.client import GraphClient
+from vaultgraph.models.domain import ParsedNote
 from vaultgraph.models.lexical import Chunk
 from vaultgraph.sync.pipeline import parse_file
 from vaultgraph.vault.scanner import scan
@@ -111,7 +112,10 @@ def run(
     rebuild: bool = False,
     dry_run: bool = False,
     progress: Progress | None = None,
+    parsed: dict[str, ParsedNote] | None = None,
 ) -> EmbedReport:
+    """`parsed`: notes already parsed in this process (by `sync`, in `vaultgraph pipeline`),
+    by path. They are chunked as given; any other changed note is read from its file."""
     report = EmbedReport(dry_run=dry_run, rebuild=rebuild)
     report.model = {
         "backend": settings.embedding.backend,
@@ -129,7 +133,7 @@ def run(
         report.notes["unchanged"] = len(state) - len(changed)
 
         with report.timed("parse and chunk"):
-            notes = _chunk_notes(settings, changed, count_tokens, embedder.max_input_tokens, report)
+            notes = _chunk_notes(settings, changed, count_tokens, embedder.max_input_tokens, report, parsed or {})
 
         with report.timed("read stored vectors"):
             stored = {} if rebuild else store.stored_vectors(client, [n.path for n in notes])
@@ -186,18 +190,26 @@ def _chunk_notes(
     count_tokens: chunker.CountTokens,
     max_input_tokens: int,
     report: EmbedReport,
+    parsed: dict[str, ParsedNote],
 ) -> list[NoteChunks]:
     if not changed:
         return []
-    vault = settings.vault
-    files = {f.path: f for f in scan(vault.path, vault.include_folders, vault.exclude) if f.is_note}
+    files = {}
+    if any(s.path not in parsed for s in changed):  # only scan the vault when a file must be read
+        vault = settings.vault
+        files = {f.path: f for f in scan(vault.path, vault.include_folders, vault.exclude) if f.is_note}
     out: list[NoteChunks] = []
     for s in sorted(changed, key=lambda s: s.path):
-        f = files.get(s.path)
-        if f is None:
-            report.missing.append(s.path)
-            continue
-        note = parse_file(f, settings)
+        note = parsed.get(s.path)
+        if note is None:
+            f = files.get(s.path)
+            if f is None:
+                report.missing.append(s.path)
+                continue
+            note = parse_file(f, settings)
+            report.notes["read from file"] += 1
+        else:
+            report.notes["taken from sync"] += 1
         chunks = chunker.chunk(note, count_tokens, settings.chunking.max_chunk_tokens)
         for c in chunks:
             if c.tokens > max_input_tokens:

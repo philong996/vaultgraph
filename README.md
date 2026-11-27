@@ -62,7 +62,7 @@ Specified in `specs/02-stat-report/spec.md`.
 `sync` writes `output/notes.jsonl`: one line per note with `status`
 (`new`, `modified`, `unchanged`, `removed`), `rebuild`, and, for every note
 that was parsed, the full `note` record with resolved links. It also writes
-`output/run.md`: the same report as the terminal, as Markdown, with no
+`output/sync-run.md`: the same report as the terminal, as Markdown, with no
 list cut short.
 
 ## Chunks and embeddings (Phase 4)
@@ -76,7 +76,11 @@ uv run vaultgraph search "tham ái là gì"   # the nearest notes, in any langua
 uv run pytest -m model                     # smoke test with the real model
 ```
 
-`embed` is a separate step from `sync`: run `make sync`, then `make embed`.
+`embed` is a separate step from `sync`: run `make sync`, then `make embed`,
+or `make pipeline` (`vaultgraph pipeline`) for both in one run. The pipeline
+hands the notes sync just parsed to embed, skips embed when the delete guard
+stops sync, and writes `output/pipeline-run.md` with both steps; if embed
+fails, the graph stays synced and the next run catches up.
 `make search Q="..."` and `make test-model` wrap the other two; `--rebuild`
 and `--dry-run` stay CLI-only.
 
