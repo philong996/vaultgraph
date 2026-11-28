@@ -1,5 +1,6 @@
 import { useGraphHealth, useHealth } from "../../api/hooks";
 import { NoteLink } from "../../components/NoteLink";
+import { Panel } from "../../components/Panel";
 import { QueryState } from "../../components/QueryState";
 
 function Cells({ row }: { row: Record<string, unknown> }) {
@@ -20,6 +21,7 @@ export function Health() {
       <h1>Graph health</h1>
       <QueryState query={health}>
         {(h) => (
+          <Panel title="System" flush>
           <dl className="facts">
             <div><dt>Neo4j</dt><dd>{h.neo4j ? h.neo4j_uri : <span className="bad">{h.error}</span>}</dd></div>
             <div><dt>Vault</dt><dd>{h.vault}</dd></div>
@@ -27,19 +29,22 @@ export function Health() {
             <div><dt>Graph Data Science</dt><dd>{h.gds === null ? "unknown" : h.gds ? "installed" : "not installed"}</dd></div>
             <div><dt>Vector index</dt><dd>{h.vector_index ? `${h.chunks} chunks` : "none: run `vaultgraph embed`"}</dd></div>
           </dl>
+          </Panel>
         )}
       </QueryState>
       <QueryState query={gh}>
         {(g) => (
           <>
+            <Panel title="Totals" flush>
             <dl className="facts totals">
               <div><dt>Notes</dt><dd>{g.notes} <span className="muted">({g.empty_notes} empty)</span></dd></div>
               <div><dt>Edges</dt><dd>{g.edges}</dd></div>
               <div><dt>Unresolved targets</dt><dd>{g.unresolved_targets}</dd></div>
               <div><dt>Duplicate titles</dt><dd>{g.duplicate_titles.length}</dd></div>
             </dl>
-            <h2 className="sub">Checks</h2>
-            <ul className="checks">
+            </Panel>
+            <Panel title="Checks" count={g.checks.length} flush>
+            <ul className="checks rows">
               {g.checks.map((c) => (
                 <li key={c.name} className={c.passed ? "pass" : "fail"}>
                   <span className="check-mark" aria-hidden="true">{c.passed ? "✓" : "✕"}</span>
@@ -59,9 +64,9 @@ export function Health() {
                 </li>
               ))}
             </ul>
+            </Panel>
             <div className="columns three">
-              <div>
-                <h2 className="sub">Notes by type</h2>
+              <Panel title="Notes by type" flush>
                 <table>
                   <tbody>
                     {g.by_label.map((r) => (
@@ -69,9 +74,8 @@ export function Health() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-              <div>
-                <h2 className="sub">Notes by subtype</h2>
+              </Panel>
+              <Panel title="Notes by subtype" flush>
                 <table>
                   <tbody>
                     {g.by_subtype.map((r) => (
@@ -79,9 +83,8 @@ export function Health() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-              <div>
-                <h2 className="sub">Edges by type</h2>
+              </Panel>
+              <Panel title="Edges by type" flush>
                 <table>
                   <tbody>
                     {g.edges_by_type.map((r) => (
@@ -89,13 +92,13 @@ export function Health() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </Panel>
             </div>
-            <h2 className="sub">Duplicate titles</h2>
+            <Panel title="Duplicate titles" count={g.duplicate_titles.length} flush>
             {g.duplicate_titles.length === 0 ? (
-              <p className="muted">None: every title is unique.</p>
+              <p className="muted panel-pad">None: every title is unique.</p>
             ) : (
-              <ul>
+              <ul className="plain-list rows">
                 {g.duplicate_titles.map((d) => (
                   <li key={d.title_key} className="inline-list">
                     {d.paths.map((p) => <NoteLink key={p} path={p} />)}
@@ -103,6 +106,7 @@ export function Health() {
                 ))}
               </ul>
             )}
+            </Panel>
           </>
         )}
       </QueryState>

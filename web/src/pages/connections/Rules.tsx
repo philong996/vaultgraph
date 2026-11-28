@@ -3,6 +3,7 @@ import type { S } from "../../api/client";
 import { useRules } from "../../api/hooks";
 import { type Column, DataTable } from "../../components/DataTable";
 import { NoteLink } from "../../components/NoteLink";
+import { Panel } from "../../components/Panel";
 import { QueryState } from "../../components/QueryState";
 import { noteName } from "../../names";
 
@@ -43,17 +44,14 @@ export function Rules() {
         {(rules) => (
           <>
             {rules.map((rule) => (
-              <div key={rule.rule} className="rule">
-                <h2 className="sub">
-                  {rule.title} <span className="count">{rule.rows.length}</span>
-                </h2>
-                <p className="muted">{rule.pattern}, so A {rule.relation} C.</p>
+              <Panel key={rule.rule} title={rule.title} count={rule.rows.length} flush>
+                <p className="muted panel-pad panel-note">{rule.pattern}, so A {rule.relation} C.</p>
                 {rule.rows.length ? (
                   <DataTable id={rule.rule} rows={rule.rows} columns={columns} rowKey={(r) => `${r.a}|${r.c}`} />
                 ) : (
-                  <p className="muted empty">No candidates.</p>
+                  <p className="muted panel-pad">No candidates.</p>
                 )}
-              </div>
+              </Panel>
             ))}
           </>
         )}

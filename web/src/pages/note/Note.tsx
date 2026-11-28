@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
 import { useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote } from "../../api/hooks";
 import { NoteLink, type FromState } from "../../components/NoteLink";
+import { Panel } from "../../components/Panel";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { fold, noteName, obsidianUrl, relationName } from "../../names";
 
@@ -17,15 +18,14 @@ function Value({ v }: { v: unknown }) {
 
 function EdgeColumn({ title, groups, empty }: { title: string; groups: S["EdgeGroup"][]; empty: string }) {
   return (
-    <div className="edge-column" aria-label={title} role="region">
-      <h2 className="sub">{title}</h2>
-      {groups.length === 0 ? <p className="muted">{empty}</p> : null}
+    <Panel title={title} count={groups.reduce((n, g) => n + g.notes.length, 0)} flush>
+      {groups.length === 0 ? <p className="muted panel-pad">{empty}</p> : null}
       {groups.map((g) => (
         <div key={g.type} className="edge-group">
           <h3 className={g.type === "LINKS_TO" ? "edge-type plain" : "edge-type"}>
             {relationName(g.type)} <span className="count">{g.notes.length}</span>
           </h3>
-          <ul>
+          <ul className="rows">
             {g.notes.map((n) => (
               <li key={n.path}>
                 <NoteLink path={n.path} label={n.label} />
@@ -35,7 +35,7 @@ function EdgeColumn({ title, groups, empty }: { title: string; groups: S["EdgeGr
           </ul>
         </div>
       ))}
-    </div>
+    </Panel>
   );
 }
 
@@ -61,8 +61,7 @@ function HierarchyPanel({ path }: { path: string }) {
   }, [h.data, path]);
   if (!parents.length && !children.length) return null;
   return (
-    <section className="panel">
-      <h2 className="sub">Hierarchy</h2>
+    <Panel title="Hierarchy">
       {ancestors.length ? (
         <p className="inline-list path-chain">
           {ancestors.map((a) => <NoteLink key={a} path={a} showLabel={false} />)}
@@ -70,7 +69,7 @@ function HierarchyPanel({ path }: { path: string }) {
         </p>
       ) : null}
       {children.length ? (
-        <ul className="plain-list">
+        <ul className="plain-list rows">
           {children.map((c) => (
             <li key={`${c.child}-${c.relation}`}>
               <NoteLink path={c.child} showLabel={false} /> <span className="relation">{relationName(c.relation)}</span>
@@ -78,7 +77,7 @@ function HierarchyPanel({ path }: { path: string }) {
           ))}
         </ul>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 
@@ -87,9 +86,11 @@ function Neighbourhood({ path }: { path: string }) {
   const hops = params.get("hops") === "2" ? 2 : 1;
   const q = useNeighbourhood(path, hops);
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2 className="sub">Neighbourhood</h2>
+    <Panel
+      title="Neighbourhood"
+      flush
+      actions={
+        <>
         <div className="segmented" role="group" aria-label="Distance">
           {[1, 2].map((n) => (
             <button
@@ -115,11 +116,13 @@ function Neighbourhood({ path }: { path: string }) {
             {q.data.truncated ? "; cut to the best-connected notes" : ""}
           </span>
         ) : null}
-      </div>
+        </>
+      }
+    >
       <QueryState query={q}>
         {(g) =>
           g.nodes.length < 2 ? (
-            <p className="muted">This note has no edges to other notes.</p>
+            <p className="muted panel-pad">This note has no edges to other notes.</p>
           ) : (
             <Suspense fallback={<p className="muted loading">Drawing…</p>}>
               <GraphView graph={g} />
@@ -127,7 +130,7 @@ function Neighbourhood({ path }: { path: string }) {
           )
         }
       </QueryState>
-    </section>
+    </Panel>
   );
 }
 
@@ -167,6 +170,7 @@ export function Note() {
             </header>
 
             {n.aliases.length || n.tags.length || Object.keys(n.properties).length ? (
+              <Panel title="Properties" flush>
               <dl className="facts properties">
                 {n.aliases.length ? <div><dt>Aliases</dt><dd>{n.aliases.join(", ")}</dd></div> : null}
                 {n.tags.length ? <div><dt>Tags</dt><dd>{n.tags.join(", ")}</dd></div> : null}
@@ -174,6 +178,7 @@ export function Note() {
                   <div key={k}><dt>{k.replace(/_/g, " ")}</dt><dd><Value v={v} /></dd></div>
                 ))}
               </dl>
+              </Panel>
             ) : null}
 
             <div className="columns two">
@@ -182,9 +187,8 @@ export function Note() {
             </div>
 
             {n.unresolved_targets.length ? (
-              <section className="panel">
-                <h2 className="sub">Links to notes not written yet <span className="count">{n.unresolved_targets.length}</span></h2>
-                <ul className="plain-list">
+              <Panel title="Links to notes not written yet" count={n.unresolved_targets.length} flush>
+                <ul className="plain-list rows">
                   {n.unresolved_targets.map((t) => {
                     const c = wantedCount.get(fold(t));
                     return (
@@ -195,7 +199,7 @@ export function Note() {
                     );
                   })}
                 </ul>
-              </section>
+              </Panel>
             ) : null}
 
             <HierarchyPanel path={n.path} />

@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { useHierarchy } from "../../api/hooks";
 import { NoteLink } from "../../components/NoteLink";
+import { Panel } from "../../components/Panel";
 import { QueryState } from "../../components/QueryState";
 import { containsMatch, Tree } from "../../components/Tree";
 import { fold } from "../../names";
@@ -19,11 +20,11 @@ export function Hierarchy() {
           const roots = needle ? h.roots.filter((r) => containsMatch(r, needle)) : h.roots;
           return (
             <>
-              <h2 className="sub">{problems ? `Problems (${problems})` : "Problems"}</h2>
+              <Panel title="Problems" count={problems} flush>
               {problems === 0 ? (
-                <p className="muted">No cycles, and no note belongs to more than one parent.</p>
+                <p className="muted panel-pad">No cycles, and no note belongs to more than one parent.</p>
               ) : (
-                <ul className="problems">
+                <ul className="problems rows">
                   {h.cycles.map((c) => (
                     <li key={c.join("|")} className="problem">
                       <span className="problem-kind">Cycle</span>
@@ -47,8 +48,11 @@ export function Hierarchy() {
                   ))}
                 </ul>
               )}
-              <div className="table-controls">
-                <h2 className="sub">Trees</h2>
+              </Panel>
+              <Panel
+                title="Trees"
+                actions={
+                  <>
                 <input
                   type="search"
                   className="filter"
@@ -58,7 +62,9 @@ export function Hierarchy() {
                   onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })}
                 />
                 <span className="row-count">{needle ? `${roots.length} of ${h.roots.length} trees` : `${h.roots.length} trees`}</span>
-              </div>
+                  </>
+                }
+              >
               {roots.length === 0 ? (
                 <p className="muted empty">{h.roots.length ? "No tree contains that note." : "No belong-to or instance-of relations yet."}</p>
               ) : (
@@ -68,6 +74,7 @@ export function Hierarchy() {
                   ))}
                 </ul>
               )}
+              </Panel>
             </>
           );
         }}
