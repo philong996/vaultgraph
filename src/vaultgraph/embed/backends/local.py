@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -70,6 +71,22 @@ def _missing_weights(folder: Path) -> list[str]:
     return [f"weights ({', '.join(WEIGHT_FILES + WEIGHT_INDEXES)})"]
 
 
+def _thread_lock_for_tqdm() -> None:
+    """Give tqdm a plain thread lock before encode() first runs.
+
+    sentence-transformers wraps every encode() in tqdm's trange, even with the
+    progress bar off, and tqdm's default lock includes a multiprocessing
+    semaphore. Embedding runs in one process, so that semaphore is never needed;
+    and when a long-running process such as `vaultgraph serve` is stopped with
+    SIGTERM, the exit cleanup that would remove it doesn't run, and the resource
+    tracker warns about "leaked semaphore objects" (named /loky-..., since
+    joblib sets the name prefix).
+    """
+    from tqdm import tqdm
+
+    tqdm.set_lock(threading.RLock())
+
+
 class LocalBackend:
     def __init__(self, cfg: LocalBackendConfig, batch_size: int = 16):
         self.cfg = cfg
@@ -102,6 +119,7 @@ class LocalBackend:
             raise BackendUnavailable(f"{e.name} is not installed: run `uv sync --extra embed`") from e
 
         hf_logging.disable_progress_bar()
+        _thread_lock_for_tqdm()
         device = self.cfg.device
         if device == "auto":
             device = "mps" if torch.backends.mps.is_available() else "cpu"
