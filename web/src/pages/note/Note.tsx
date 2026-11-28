@@ -1,0 +1,208 @@
+import { Suspense, lazy, useMemo } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
+import type { S } from "../../api/client";
+import { useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote } from "../../api/hooks";
+import { NoteLink, type FromState } from "../../components/NoteLink";
+import { ErrorBox, QueryState } from "../../components/QueryState";
+import { fold, noteName, obsidianUrl, relationName } from "../../names";
+
+const GraphView = lazy(() => import("../../components/GraphView").then((m) => ({ default: m.GraphView })));
+
+function Value({ v }: { v: unknown }) {
+  if (Array.isArray(v)) return <>{v.join(", ")}</>;
+  const s = String(v);
+  if (/^https?:\/\//.test(s)) return <a href={s} target="_blank" rel="noreferrer">{s}</a>;
+  return <>{s}</>;
+}
+
+function EdgeColumn({ title, groups, empty }: { title: string; groups: S["EdgeGroup"][]; empty: string }) {
+  return (
+    <div className="edge-column" aria-label={title} role="region">
+      <h2 className="sub">{title}</h2>
+      {groups.length === 0 ? <p className="muted">{empty}</p> : null}
+      {groups.map((g) => (
+        <div key={g.type} className="edge-group">
+          <h3 className={g.type === "LINKS_TO" ? "edge-type plain" : "edge-type"}>
+            {relationName(g.type)} <span className="count">{g.notes.length}</span>
+          </h3>
+          <ul>
+            {g.notes.map((n) => (
+              <li key={n.path}>
+                <NoteLink path={n.path} label={n.label} />
+                {n.count && n.count > 1 ? <span className="muted"> ×{n.count}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HierarchyPanel({ path }: { path: string }) {
+  const h = useHierarchy(path);
+  const edges = h.data?.edges ?? [];
+  const parents = edges.filter((e) => e.child === path);
+  const children = edges.filter((e) => e.parent === path);
+  // Ancestors up to the root, along the first parent at each step.
+  const ancestors = useMemo(() => {
+    const up = new Map<string, string>();
+    for (const root of h.data?.roots ?? []) {
+      const walk = (n: S["TreeNode"]) => n.children.forEach((c) => (up.has(c.path) || up.set(c.path, n.path), walk(c)));
+      walk(root);
+    }
+    const chain: string[] = [];
+    let cur = up.get(path);
+    while (cur && !chain.includes(cur) && chain.length < 10) {
+      chain.unshift(cur);
+      cur = up.get(cur);
+    }
+    return chain;
+  }, [h.data, path]);
+  if (!parents.length && !children.length) return null;
+  return (
+    <section className="panel">
+      <h2 className="sub">Hierarchy</h2>
+      {ancestors.length ? (
+        <p className="inline-list path-chain">
+          {ancestors.map((a) => <NoteLink key={a} path={a} showLabel={false} />)}
+          <strong>{noteName(path)}</strong>
+        </p>
+      ) : null}
+      {children.length ? (
+        <ul className="plain-list">
+          {children.map((c) => (
+            <li key={`${c.child}-${c.relation}`}>
+              <NoteLink path={c.child} showLabel={false} /> <span className="relation">{relationName(c.relation)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function Neighbourhood({ path }: { path: string }) {
+  const [params, setParams] = useSearchParams();
+  const hops = params.get("hops") === "2" ? 2 : 1;
+  const q = useNeighbourhood(path, hops);
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2 className="sub">Neighbourhood</h2>
+        <div className="segmented" role="group" aria-label="Distance">
+          {[1, 2].map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={hops === n}
+              onClick={() =>
+                setParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  if (n === 2) next.set("hops", "2");
+                  else next.delete("hops");
+                  return next;
+                }, { replace: true })
+              }
+            >
+              {n === 1 ? "1 hop" : "2 hops"}
+            </button>
+          ))}
+        </div>
+        {q.data ? (
+          <span className="muted">
+            {q.data.nodes.length} notes, {q.data.edges.length} edges
+            {q.data.truncated ? "; cut to the best-connected notes" : ""}
+          </span>
+        ) : null}
+      </div>
+      <QueryState query={q}>
+        {(g) =>
+          g.nodes.length < 2 ? (
+            <p className="muted">This note has no edges to other notes.</p>
+          ) : (
+            <Suspense fallback={<p className="muted loading">Drawing…</p>}>
+              <GraphView graph={g} />
+            </Suspense>
+          )
+        }
+      </QueryState>
+    </section>
+  );
+}
+
+export function Note() {
+  const [params] = useSearchParams();
+  const path = params.get("path") ?? "";
+  const location = useLocation();
+  const from = (location.state as FromState | null)?.from;
+  const note = useNote(path);
+  const health = useHealth();
+  const wanted = useMostWanted();
+  const wantedCount = useMemo(() => new Map((wanted.data ?? []).map((w) => [fold(w.target), w.notes])), [wanted.data]);
+
+  if (!path) return <ErrorBox error={new Error("No note given: open a note from a table, search, or the go-to-note box.")} />;
+
+  return (
+    <div className="note-page">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        {from ? <Link to={from.to}>{from.label}</Link> : <Link to="/">Home</Link>}
+        <span aria-hidden="true"> › </span>
+        <span aria-current="page">{noteName(path)}</span>
+      </nav>
+      <QueryState query={note}>
+        {(n) => (
+          <>
+            <header className="note-head">
+              <h1>{n.title}</h1>
+              <p className="note-meta">
+                {n.label ? <span className={`badge label-${n.label.toLowerCase()}`}>{n.label}{n.subtype ? ` / ${n.subtype}` : ""}</span> : null}
+                <span>{n.word_count} words</span>
+                <span>{n.chunks} chunks</span>
+                {n.mtime ? <span>edited {new Date(n.mtime).toLocaleDateString()}</span> : null}
+                {health.data ? <a href={obsidianUrl(health.data.vault_name, n.path)}>Open in Obsidian</a> : null}
+              </p>
+              <p className="path">{n.path}</p>
+              {n.is_empty ? <p className="notice">This note has no content yet in its kept sections.</p> : null}
+            </header>
+
+            {n.aliases.length || n.tags.length || Object.keys(n.properties).length ? (
+              <dl className="facts properties">
+                {n.aliases.length ? <div><dt>Aliases</dt><dd>{n.aliases.join(", ")}</dd></div> : null}
+                {n.tags.length ? <div><dt>Tags</dt><dd>{n.tags.join(", ")}</dd></div> : null}
+                {Object.entries(n.properties).map(([k, v]) => (
+                  <div key={k}><dt>{k.replace(/_/g, " ")}</dt><dd><Value v={v} /></dd></div>
+                ))}
+              </dl>
+            ) : null}
+
+            <div className="columns two">
+              <EdgeColumn title="Out" groups={n.out_edges} empty="Links to no other note." />
+              <EdgeColumn title="In" groups={n.in_edges} empty="No note links here." />
+            </div>
+
+            {n.unresolved_targets.length ? (
+              <section className="panel">
+                <h2 className="sub">Links to notes not written yet <span className="count">{n.unresolved_targets.length}</span></h2>
+                <ul className="plain-list">
+                  {n.unresolved_targets.map((t) => {
+                    const c = wantedCount.get(fold(t));
+                    return (
+                      <li key={t}>
+                        <span className="wanted">{t}</span>
+                        {c && c > 1 ? <span className="muted"> wanted by {c} notes</span> : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+
+            <HierarchyPanel path={n.path} />
+            <Neighbourhood path={n.path} />
+          </>
+        )}
+      </QueryState>
+    </div>
+  );
+}

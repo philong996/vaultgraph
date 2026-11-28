@@ -12,6 +12,8 @@ dependencies = [
     "python-frontmatter>=1.1",
     "markdown-it-py>=3.0",
     "neo4j>=5.20",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
@@ -29,6 +31,7 @@ vaultgraph = "vaultgraph.cli:app"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.27",
     "pytest>=8.0",
     "testcontainers[neo4j]>=4.15.0",
 ]

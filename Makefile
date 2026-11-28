@@ -12,12 +12,12 @@ export VAULT NOTE Q
 
 CLI = uv run vaultgraph $(if $(VAULT),--vault "$$VAULT")
 
-.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline graph-health knowledge embed pipeline search test test-integration test-model golden
+.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline graph-health knowledge embed pipeline search serve-api serve-web test test-integration test-model golden
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-17s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo
-	@echo '  Optional: VAULT=<path> for config, parse, sync, graph-health, knowledge, embed, pipeline, and search commands'
+	@echo '  Optional: VAULT=<path> for config, parse, sync, graph-health, knowledge, embed, pipeline, search, and serve-api'
 	@echo '  After a model change: uv run vaultgraph embed --rebuild'
 
 setup: .env ## Install Python deps (with embeddings and GDS) and create .env if missing
@@ -74,6 +74,17 @@ pipeline: ## Full flow: sync, then embed the changed notes
 search: ## Find the notes nearest to a query: make search Q="tham ái là gì"
 	$(if $(Q),,$(error usage: make search Q="<query>"))
 	$(CLI) search "$$Q"
+
+serve-api: ## Run the backend API on http://127.0.0.1:8765 (docs at /docs)
+	$(CLI) serve
+
+serve-web: web/node_modules ## Run the web app on http://127.0.0.1:5173 (run serve-api in another terminal)
+	cd web && npm run dev
+
+# Installs the web app's packages the first time, and again when package.json changes.
+web/node_modules: web/package.json web/package-lock.json
+	cd web && npm install
+	@touch web/node_modules
 
 test: ## Run the unit tests
 	uv run pytest

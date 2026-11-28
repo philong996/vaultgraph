@@ -1,0 +1,127 @@
+import { type ReactNode, useMemo } from "react";
+import { useSearchParams } from "react-router";
+import { fold } from "../names";
+
+export interface Column<T> {
+  key: string;
+  label: string;
+  value: (row: T) => string | number | null | undefined; // for sorting and filtering
+  render?: (row: T) => ReactNode;
+  numeric?: boolean;
+  filterable?: boolean; // matched by the filter box; default: text columns
+  nowrap?: boolean; // short values such as a subtype
+}
+
+interface Props<T> {
+  rows: T[];
+  columns: Column<T>[];
+  rowKey: (row: T) => string;
+  id?: string; // prefix for the URL parameters, when a page has several tables
+  controls?: ReactNode; // toggles beside the filter box
+  empty?: string;
+  caption?: string;
+}
+
+// Every feature table: sort by a column, filter by text, a row count; sort and filter live in the URL.
+export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty = "Nothing here.", caption }: Props<T>) {
+  const [params, setParams] = useSearchParams();
+  const p = (name: string) => (id ? `${id}.${name}` : name);
+  const sort = params.get(p("sort")) ?? "";
+  const dir = params.get(p("dir")) === "desc" ? "desc" : "asc";
+  const q = params.get(p("q")) ?? "";
+
+  const update = (changes: Record<string, string | null>) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(changes)) {
+          if (v === null || v === "") next.delete(p(k));
+          else next.set(p(k), v);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const shown = useMemo(() => {
+    const needle = fold(q.trim());
+    const filterCols = columns.filter((c) => c.filterable ?? !c.numeric);
+    let out = needle
+      ? rows.filter((r) => filterCols.some((c) => fold(String(c.value(r) ?? "")).includes(needle)))
+      : rows.slice();
+    const col = columns.find((c) => c.key === sort);
+    if (col) {
+      out = out.sort((a, b) => {
+        const va = col.value(a);
+        const vb = col.value(b);
+        const cmp =
+          typeof va === "number" && typeof vb === "number"
+            ? va - vb
+            : String(va ?? "").localeCompare(String(vb ?? ""), undefined, { sensitivity: "base", numeric: true });
+        return dir === "desc" ? -cmp : cmp;
+      });
+    }
+    return out;
+  }, [rows, columns, q, sort, dir]);
+
+  const toggleSort = (key: string, numeric?: boolean) => {
+    if (sort !== key) update({ sort: key, dir: numeric ? "desc" : "asc" });
+    else update({ dir: dir === "asc" ? "desc" : "asc" });
+  };
+
+  return (
+    <div className="data-table">
+      <div className="table-controls">
+        <input
+          type="search"
+          className="filter"
+          placeholder="Filter"
+          aria-label="Filter rows"
+          value={q}
+          onChange={(e) => update({ q: e.target.value })}
+        />
+        {controls}
+        <span className="row-count" aria-live="polite">
+          {shown.length === rows.length ? `${rows.length} rows` : `${shown.length} of ${rows.length}`}
+        </span>
+      </div>
+      {shown.length === 0 ? (
+        <p className="muted empty">{rows.length === 0 ? empty : "No rows match the filter."}</p>
+      ) : (
+        <table>
+          {caption ? <caption className="visually-hidden">{caption}</caption> : null}
+          <thead>
+            <tr>
+              {columns.map((c) => (
+                <th
+                  key={c.key}
+                  className={c.numeric ? "num" : undefined}
+                  aria-sort={sort === c.key ? (dir === "asc" ? "ascending" : "descending") : "none"}
+                >
+                  <button type="button" onClick={() => toggleSort(c.key, c.numeric)}>
+                    {c.label}
+                    <span className="sort-mark" aria-hidden="true">
+                      {sort === c.key ? (dir === "asc" ? "▲" : "▼") : ""}
+                    </span>
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={rowKey(r)}>
+                {columns.map((c) => (
+                  <td key={c.key} className={[c.numeric ? "num" : "", c.nowrap ? "nowrap" : ""].join(" ").trim() || undefined}>
+                    {c.render ? c.render(r) : (c.value(r) ?? "")}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

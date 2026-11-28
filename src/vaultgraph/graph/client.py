@@ -21,7 +21,9 @@ def load_query(name: str, base: Path = QUERIES_DIR) -> str:
 
 
 class GraphClient:
-    def __init__(self, settings: Neo4jSettings):
+    def __init__(self, settings: Neo4jSettings, **driver_options: Any):
+        """`driver_options` go to the driver, e.g. short timeouts for the API, which
+        should answer "Neo4j is down" at once instead of retrying for 30 s."""
         self.settings = settings
         self._driver: Driver = GraphDatabase.driver(
             settings.uri,
@@ -29,6 +31,7 @@ class GraphClient:
             # Hints such as "relationship type HAS_CHAPTER does not exist" are expected
             # (no note uses it yet) and would only clutter the command output.
             notifications_min_severity=NotificationMinimumSeverity.OFF,
+            **driver_options,
         )
 
     def close(self) -> None:

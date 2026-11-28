@@ -1,7 +1,9 @@
 # vaultgraph
 
 GraphRAG over an Obsidian vault, with Neo4j holding the graph and the vectors.
-Specs live in `specs/`; the phases are in `specs/01-project-plan.md`.
+Design documents live in `docs/` (the phases in `docs/project-plan.md`, the
+components in `docs/architecture.md`, the browser UI in `docs/ui-design.md`);
+build specs for each piece of work live in `specs/`.
 
 ## Setup (Phase 0)
 
@@ -90,6 +92,41 @@ The model runs locally from `resources/embedding_models/qwen3-embedding-0.6b/`
 Apple Silicon (PyTorch has no macOS x86_64 wheels). `embed` re-embeds only
 chunks whose text changed, writes `output/embed-run.md`, and stops if the
 stored vectors come from another model or dimension until `--rebuild`.
+
+## Web UI
+
+Two processes on two ports, so run them in two terminals:
+
+```sh
+make serve-api                # backend API on http://127.0.0.1:8765 (docs at /docs)
+make serve-web                # web app on http://127.0.0.1:5173, hot reload; needs Node 24
+```
+
+`make serve-web` runs `npm install` in `web/` the first time and whenever
+`package.json` changes, then `npm run dev`.
+
+For the built app, use `npm run build && npm run preview` in `web/` instead
+of `npm run dev`; it serves `web/dist/` on the same port. The app finds the
+API through `VITE_API_URL` in `web/.env`, and the API accepts browser requests
+only from the origins in `api.cors_origins` in `config.yaml`, so changing
+either port means changing both. Both servers listen on `127.0.0.1` only, and
+the API is read-only: it never runs `sync` or writes to the vault or Neo4j.
+
+The app has five sections (Home, Gaps, Structure, Connections, Search) with
+the features as tabs, a page per note with its edges and a graph of its
+neighbourhood, and a graph health page behind the status dot. Vector search
+loads the embedding model on its first use (needs `--extra embed`).
+
+```sh
+cd web
+npm test                      # Vitest + React Testing Library, mocked API
+npm run typecheck             # tsc against the types generated from the API
+npm run gen:api               # after changing an API response model
+```
+
+`web/openapi.json` and `web/src/api/schema.ts` are generated from the API's
+response models and committed; `make test` fails when they are out of date.
+Specified in `specs/04-web-ui/spec.md`.
 
 ## Test fixtures
 

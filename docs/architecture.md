@@ -1,13 +1,13 @@
 # Architecture and code structure
 
-The components, data flow, and repository layout for the project. It builds on `01-project-plan.md` (phases) and `02-graph-design.md` (Neo4j schema). Phases 0–3 are built: the parser, sync into Neo4j, and the graph health and knowledge reports (`01-graph-build/spec.md`, `02-stat-report/spec.md`). Phase 4 has its first part: chunks, embeddings, and `vaultgraph search` (`03-embedding-chunks/spec.md`). Later components appear here so their place is known; their folders are created when their work starts.
+The components, data flow, and repository layout for the project. It builds on `01-project-plan.md` (phases) and `02-graph-design.md` (Neo4j schema). Phases 0–3 are built: the parser, sync into Neo4j, and the graph health and knowledge reports (`01-graph-build/spec.md`, `02-stat-report/spec.md`). Phase 4 has its first part: chunks, embeddings, and `vaultgraph search` (`03-embedding-chunks/spec.md`). The backend API and the web app are built (`04-web-ui/spec.md`, design in `ui-design.md`). Later components appear here so their place is known; their folders are created when their work starts.
 
 The results reach people and other programs through three interfaces over the same code:
 
 | Interface | For | Built |
 | --- | --- | --- |
 | **CLI** (`vaultgraph`) | Running sync and writing reports, e.g. `output/graph-health.md` and `output/knowledge.md` | Yes |
-| **Backend API** (`vaultgraph serve`) + **React web app** | Browsing and interacting with the results in a browser | Planned |
+| **Backend API** (`vaultgraph serve`) + **React web app** (`web/`) | Browsing and interacting with the results in a browser; two processes on two ports | Yes |
 | **MCP server** (`vaultgraph mcp`) | Chat applications (Claude Desktop, other MCP clients) asking about the vault | Planned |
 
 ## Principles
@@ -18,7 +18,7 @@ The results reach people and other programs through three interfaces over the sa
 5. **Models and LLMs sit behind interfaces.** The embedder and the LLM client are small Python `Protocol`s, so changing the embedding runtime later, or switching between a local and an API LLM, touches one module.
 6. **Configuration over code.** The folders, exclusions, relation vocabulary, frontmatter edges, instruction strings, and the API port live in `config.yaml`. Secrets and the vault path live in `.env`.
 7. **Every run is idempotent.** Running `sync` twice in a row changes nothing the second time.
-8. **Local only.** The API listens on `127.0.0.1`, and the MCP server talks over stdio to a chat application on the same machine. Neither has authentication, so neither is exposed to a network.
+8. **Local only.** The API and the web app's server listen on `127.0.0.1`, and the MCP server talks over stdio to a chat application on the same machine. Neither has authentication, so neither is exposed to a network.
 
 ## Components
 
@@ -34,8 +34,8 @@ The results reach people and other programs through three interfaces over the sa
 | `graph` | Neo4j driver, schema setup, loader (`MERGE` by `path`, delete removed notes, rebuild a note's outgoing edges), named query runner | `queries/`, `schema/` | Neo4j | 2 |
 | `reports` | Feature functions over the graph (graph health in `reports/graph_health.py`; most-wanted notes, orphans, reading gap, open questions, hierarchy, rule candidates in `reports/knowledge.py`), and the two reports `output/graph-health.md` and `output/knowledge.md` | `graph`, `analytics` | `output/` | 2–3 |
 | `analytics` | GDS algorithms. Today: PageRank on a temporary in-memory graph, streamed, nothing written. Later: Leiden, betweenness, participation coefficient | `graph` | Neo4j properties (Phase 5) | 3, 5 |
-| `api` | HTTP JSON API over the feature functions, and the static files of the built web app | feature functions | | UI |
-| `web` | React web app: browse and filter the results, explore the hierarchy and a note's neighbourhood; later search, Q&A, and the suggestion review queue | `api` | | UI |
+| `api` | HTTP JSON API over the feature functions, on its own port; serves no HTML | feature functions | | UI |
+| `web` | React web app on its own port: browse and filter the results, explore the hierarchy and a note's neighbourhood, search; later Q&A and the suggestion review queue | `api` | | UI |
 | `mcp` | MCP server: the feature functions as tools for chat applications | feature functions | | UI, grows with 4–7 |
 | `embed` | Chunker, token counter, embedder interface and backends, chunk store, `search_chunks` | records, `graph` | `:Chunk` nodes, `Note.chunked_hash` | 4 |
 | `suggestions` | Vector, rule, and LLM candidate generators, and the `:Suggestion` store | `graph`, `embed`, `llm` | `:Suggestion` nodes | 4, 7 |
@@ -92,8 +92,10 @@ The shared layer of principle 4. Each function takes a `GraphClient` and plain p
 | `hubs` (`analytics/hubs.py`) | PageRank rows, or "GDS missing" | CLI, API, MCP |
 | `hierarchy` | Trees, cycles, notes with several parents; optionally around one note | CLI, API, MCP |
 | `rule_candidates` | Candidate relations with the line to paste | CLI, API, MCP |
-| `note` (new) | One note: properties, edges in and out by type, unresolved targets | API, MCP |
-| `neighbourhood` (new) | Notes and edges within N hops of a note, for the graph view | API |
+| `note` (`notes.py`) | One note: properties, edges in and out by type, unresolved targets | API, MCP |
+| `neighbourhood` (`notes.py`) | Notes and edges within 1–2 hops of a note, for the graph view | API |
+| `find_notes` (`notes.py`) | Notes by part of their title, for the go-to-note box | API, MCP |
+| `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | CLI, API, MCP |
 
 The reports are two commands, `vaultgraph graph-health` and `vaultgraph knowledge`, so each stays readable on its own (split from the single `vaultgraph stats` and `output/stats.md` on 2026-11-26):
 
@@ -107,8 +109,10 @@ The reports are two commands, `vaultgraph graph-health` and `vaultgraph knowledg
 - **Framework:** FastAPI on uvicorn. Responses are Pydantic models, so the OpenAPI schema is generated from the same records the feature functions return, and the web app's TypeScript types are generated from that schema.
 - **Read-only** until the Phase 7 review queue. Every endpoint is a `GET` that calls one feature function.
 - **One Neo4j driver** for the process, opened at startup and closed at shutdown; the driver is thread-safe.
-- **Serves the web app:** the built React files from `web/dist/` at `/`, the JSON at `/api/`. Same origin, so no CORS headers are needed. In development, Vite's dev server proxies `/api` to the backend.
-- **Local only:** listens on `127.0.0.1:<api.port>` (default `8765` in `config.yaml`), and rejects requests whose `Host` header isn't `127.0.0.1` or `localhost` with that port, against DNS rebinding.
+- **Its own port:** the JSON at `http://127.0.0.1:<api.port>/api/` (default `8765`), Swagger UI at `/docs`. It serves no HTML; the web app runs on its own server (`127.0.0.1:5173`) and calls the API directly.
+- **CORS:** only the origins in `api.cors_origins` (the web app's server) may call it from a browser, and only with `GET`. Error responses carry the CORS headers too, so the app can show their messages.
+- **Local only:** listens on `127.0.0.1`, and rejects requests whose `Host` header isn't `127.0.0.1` or `localhost` with that port, against DNS rebinding.
+- **Fails fast:** a Neo4j that is down doesn't stop the start; `/api/health` reports it, and every other endpoint answers `503` within seconds (short driver timeouts).
 - **Errors:** `503` with a message when Neo4j is unavailable, `404` for an unknown note, `422` for bad parameters (FastAPI's default).
 
 The endpoints fall into a few general groups. Exact paths, parameters, and response shapes are left to the API spec.
@@ -128,24 +132,24 @@ The endpoints fall into a few general groups. Exact paths, parameters, and respo
 The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't start a write.
 
 ## Web app
-`web/`, a React app in TypeScript, built with Vite.
+`web/`, a React app in TypeScript, built with Vite, on its own port (`npm run dev`, or `npm run preview` for the built app). It finds the API through `VITE_API_URL` in `web/.env`.
 
 - **Data:** TanStack Query, over a small client generated from the API's OpenAPI schema (`openapi-typescript`), so a renamed field is a type error in the web app.
-- **Pages:**
+- **Pages:** five sections in a top bar, each with at most four tabs, so the feature list never grows into a long sidebar. New features become tabs in an existing section (`ui-design.md`, Navigation).
 
-| Page | Shows | Phase |
+| Section | Tabs now | Later |
 | --- | --- | --- |
-| Overview | Totals, checks, the count of each knowledge feature, last sync | UI |
-| Most-wanted, Orphans, Reading gap, Open questions, Hubs, Rules | Sortable, filterable tables; a row opens the note page | UI |
-| Hierarchy | Collapsible trees; cycles and notes with several parents highlighted | UI |
-| Note | Properties, typed edges in and out, unresolved links, and a graph of its neighbourhood | UI |
-| Search, Ask | Search results and answers with citations | 4, 6 |
-| Suggestions | The review queue: accept or reject candidate relations | 4, 7 |
-| Topics | Clusters and the topic map | 5 |
+| Home | One page: health strip, a card per section, a search box | Weekly report card (5+) |
+| Gaps | Most-wanted, Orphans, Reading gap, Open questions | |
+| Structure | Hubs, Hierarchy | Topics, Bridges (5) |
+| Connections | Rule candidates | Suggestions and the review queue (4, 7) |
+| Search | One page: by meaning or by words | Ask (6) |
+
+  Outside the top bar: the Note page (properties, typed edges in and out, unresolved links, hierarchy, a graph of its neighbourhood), reached from every note name, and Graph health, reached from the status dot.
 
 - **Graph view:** Cytoscape.js for the neighbourhood and hierarchy graphs.
 - **Notes are shown by file name**, as in `knowledge.md`; the full path is in the note page.
-- **Build:** `npm run build` writes `web/dist/`, which `vaultgraph serve` serves. Node 24 is the required runtime.
+- **Build:** `npm run build` writes `web/dist/`, which `npm run preview` serves on the app's port. Node 24 is the required runtime.
 
 ## MCP server
 `src/vaultgraph/mcp/`, started by `vaultgraph mcp` over stdio, with the official Python MCP SDK (`mcp`).
@@ -176,7 +180,7 @@ obsidian_knowledge_base/
 ├── specs/                      # project documents
 ├── pyproject.toml              # P0: uv project, `vaultgraph` CLI entry point
 ├── docker-compose.yml          # P0: Neo4j 5 + APOC + GDS
-├── config.yaml                 # P0: folders, exclusions, vocabulary, frontmatter edges; UI: api.port
+├── config.yaml                 # P0: folders, exclusions, vocabulary, frontmatter edges; UI: api.port, api.cors_origins
 ├── .env.example                # P0: Neo4j credentials, vault path
 ├── Makefile                    # P0: shortcuts for the main workflows
 ├── schema/
@@ -193,7 +197,7 @@ obsidian_knowledge_base/
 │   ├── hubs/                   # P3: GDS check, project, PageRank stream, drop
 │   ├── rules/                  # P3: inference rules, return candidates only
 │   ├── embed/                  # P4: chunk state and writes, vector index, search
-│   └── notes/                  # UI: one note, its neighbourhood
+│   └── notes/                  # UI: one note, its neighbourhood, find by title
 ├── src/vaultgraph/
 │   ├── config.py               # P0: typed settings from config.yaml + .env
 │   ├── cli.py                  # P0: `vaultgraph` commands
@@ -229,10 +233,14 @@ obsidian_knowledge_base/
 │   │   └── knowledge.py        # most-wanted, orphans, reading gap, open questions, hierarchy, rules; render knowledge.md
 │   ├── analytics/              # P3: PageRank; P5: Leiden, bridges
 │   │   └── hubs.py
+│   ├── notes.py                # UI: note(), neighbourhood(), find_notes()
 │   ├── api/                    # UI: FastAPI app
-│   │   ├── app.py              # app factory, lifespan (driver), Host check, static web/dist
+│   │   ├── app.py              # app factory, lifespan (driver), Host check, CORS, error handlers
+│   │   ├── deps.py             # shared state: settings, client, lazy embedder
+│   │   ├── server.py           # the app uvicorn runs for `vaultgraph serve`
+│   │   ├── openapi.py          # print the OpenAPI schema for web/
 │   │   ├── models.py           # response models (shared with the OpenAPI schema)
-│   │   └── routes/             # one module per area: health, graph health, knowledge, notes; later search, suggestions, topics, ask
+│   │   └── routes/             # one module per area: health, graph health, knowledge, notes, search; later suggestions, topics, ask
 │   ├── mcp/                    # UI: MCP server
 │   │   └── server.py           # tools over the feature functions, stdio transport
 │   ├── embed/                  # P4: chunking + embeddings
@@ -248,13 +256,16 @@ obsidian_knowledge_base/
 │   ├── qa/                     # P6: local Q&A with citations
 │   └── writeback/              # P7: accepted suggestions → vault
 ├── web/                        # UI: React app (TypeScript, Vite)
-│   ├── package.json
-│   ├── vite.config.ts          # dev server, /api proxy to the backend
+│   ├── package.json            # dev, build, preview, test, typecheck, gen:api
+│   ├── vite.config.ts          # dev and preview servers on 127.0.0.1:5173
+│   ├── .env                    # VITE_API_URL: where the app finds the API
+│   ├── openapi.json            # generated from the API, committed
 │   ├── src/
-│   │   ├── api/                # generated OpenAPI types + typed client
-│   │   ├── pages/              # Overview, feature tables, Hierarchy, Note; later Search, Ask, Suggestions, Topics
-│   │   └── components/         # tables, trees, graph view
-│   └── dist/                   # gitignored: build output served by `vaultgraph serve`
+│   │   ├── api/                # generated OpenAPI types (schema.ts), typed client, one hook per endpoint
+│   │   ├── sections.ts         # the five sections and their tabs
+│   │   ├── pages/              # one folder per section (home, gaps, structure, connections, search), plus note, health
+│   │   └── components/         # layout, tables, trees, graph view, note links
+│   └── dist/                   # gitignored: build output served by `npm run preview`
 ├── tests/
 │   ├── fixtures/vault/         # P1: real sample notes
 │   ├── expected/               # P1: expected ParsedNotes
@@ -273,7 +284,7 @@ obsidian_knowledge_base/
 | `vaultgraph sync` | Run the sync pipeline and load Neo4j. `--full` ignores `mtime` and rebuilds every note; `--dry-run` writes only `output/`; `--offline` doesn't read Neo4j; `--allow-deletes` skips the delete guard. | 1–2 |
 | `vaultgraph graph-health` | Write `output/graph-health.md`: counts by label, subtype, and edge type, the four checks, duplicate titles, last sync | 2 |
 | `vaultgraph knowledge` | Write `output/knowledge.md`: the Phase 3 knowledge features | 3 |
-| `vaultgraph serve` | Run the backend API and serve the built web app on `127.0.0.1` | UI |
+| `vaultgraph serve` | Run the backend API on `127.0.0.1:<api.port>`; `--port`, `--reload`. The web app runs on its own port | UI |
 | `vaultgraph mcp` | Run the MCP server over stdio, for a chat application to start | UI |
 | `vaultgraph embed` | Chunk and embed new or changed notes, write `output/embed-run.md`. `--full` re-chunks every note; `--rebuild` drops the index and all chunks first; `--dry-run` writes nothing. | 4 |
 | `vaultgraph pipeline` | The full flow: `sync`, then `embed`, in one run; notes sync parsed go to embed as they are. Writes `output/pipeline-run.md`. `--full`, `--allow-deletes` as for `sync`. | 4 |
@@ -282,7 +293,7 @@ obsidian_knowledge_base/
 | `vaultgraph cluster` | Run Leiden, name topics, write the topic map | 5 |
 | `vaultgraph ask "<question>"` | Local Q&A | 6 |
 
-Makefile: `make graph-health` and `make knowledge` run the two report commands, and `make serve` runs the API with the built web app. The web app's own development commands (`npm run dev`, `npm run build`) run in `web/`, and the MCP server is started by the chat application, so neither gets a Makefile target.
+Makefile: `make graph-health` and `make knowledge` run the two report commands, `make serve-api` runs the API, and `make serve-web` runs the web app's dev server (installing its packages first when needed). The web app's other commands (`npm run build`, `npm run preview`, `npm test`, `npm run gen:api`) run in `web/`, and the MCP server is started by the chat application, so neither gets a Makefile target.
 
 ## Libraries
 

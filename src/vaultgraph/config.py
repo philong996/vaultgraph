@@ -122,6 +122,14 @@ class EmbeddingConfig(BaseModel):
     local: LocalBackendConfig = Field(default_factory=LocalBackendConfig)
 
 
+class ApiConfig(BaseModel):
+    """`vaultgraph serve`. The host is always 127.0.0.1 (specs/04-web-ui/spec.md, Ports)."""
+
+    port: int = Field(8765, gt=0, lt=65536)
+    # Origins the browser may call the API from: the web app's own server.
+    cors_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
+
+
 class Neo4jSettings(BaseSettings):
     """Read from the environment / .env."""
 
@@ -141,6 +149,7 @@ class Settings(BaseModel):
     relations: RelationsConfig = Field(default_factory=RelationsConfig)
     chunking: ChunkingConfig = Field(default_factory=ChunkingConfig)
     embedding: EmbeddingConfig = Field(default_factory=EmbeddingConfig)
+    api: ApiConfig = Field(default_factory=ApiConfig)
     output_dir: Path = Path("output")
     neo4j: Neo4jSettings = Field(default_factory=Neo4jSettings)
 

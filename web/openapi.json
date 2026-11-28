@@ -1,0 +1,1686 @@
+{
+  "components": {
+    "schemas": {
+      "Check": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "passed",
+          "rows"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
+      "ChunkHit": {
+        "description": "One `search` result: the best-scoring chunk of a note.",
+        "properties": {
+          "heading_path": {
+            "title": "Heading Path",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uid",
+          "heading_path",
+          "text",
+          "score"
+        ],
+        "title": "ChunkHit",
+        "type": "object"
+      },
+      "DuplicateTitle": {
+        "properties": {
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "title_key": {
+            "title": "Title Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_key",
+          "paths"
+        ],
+        "title": "DuplicateTitle",
+        "type": "object"
+      },
+      "EdgeCount": {
+        "properties": {
+          "edges": {
+            "title": "Edges",
+            "type": "integer"
+          },
+          "link_count": {
+            "title": "Link Count",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "edges",
+          "link_count"
+        ],
+        "title": "EdgeCount",
+        "type": "object"
+      },
+      "EdgeGroup": {
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "notes"
+        ],
+        "title": "EdgeGroup",
+        "type": "object"
+      },
+      "EdgeNote": {
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title"
+        ],
+        "title": "EdgeNote",
+        "type": "object"
+      },
+      "GraphEdge": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "type",
+          "target"
+        ],
+        "title": "GraphEdge",
+        "type": "object"
+      },
+      "GraphHealth": {
+        "properties": {
+          "by_label": {
+            "items": {
+              "$ref": "#/components/schemas/LabelCount"
+            },
+            "title": "By Label",
+            "type": "array"
+          },
+          "by_subtype": {
+            "items": {
+              "$ref": "#/components/schemas/SubtypeCount"
+            },
+            "title": "By Subtype",
+            "type": "array"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "duplicate_titles": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateTitle"
+            },
+            "title": "Duplicate Titles",
+            "type": "array"
+          },
+          "edges": {
+            "title": "Edges",
+            "type": "integer"
+          },
+          "edges_by_type": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeCount"
+            },
+            "title": "Edges By Type",
+            "type": "array"
+          },
+          "empty_notes": {
+            "title": "Empty Notes",
+            "type": "integer"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "unresolved_targets": {
+            "title": "Unresolved Targets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "last_synced_at",
+          "notes",
+          "empty_notes",
+          "edges",
+          "unresolved_targets",
+          "by_label",
+          "by_subtype",
+          "edges_by_type",
+          "checks",
+          "duplicate_titles"
+        ],
+        "title": "GraphHealth",
+        "type": "object"
+      },
+      "GraphNode": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "ring": {
+            "title": "Ring",
+            "type": "integer"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "ring"
+        ],
+        "title": "GraphNode",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "chunks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunks"
+          },
+          "embedder_loaded": {
+            "default": false,
+            "title": "Embedder Loaded",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "gds": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gds"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "neo4j": {
+            "title": "Neo4J",
+            "type": "boolean"
+          },
+          "neo4j_uri": {
+            "title": "Neo4J Uri",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "vault": {
+            "title": "Vault",
+            "type": "string"
+          },
+          "vault_name": {
+            "title": "Vault Name",
+            "type": "string"
+          },
+          "vector_index": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vector Index"
+          }
+        },
+        "required": [
+          "neo4j",
+          "neo4j_uri",
+          "vault",
+          "vault_name"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Hierarchy": {
+        "properties": {
+          "cycles": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Cycles",
+            "type": "array"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/HierarchyEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "roots": {
+            "items": {
+              "$ref": "#/components/schemas/TreeNode"
+            },
+            "title": "Roots",
+            "type": "array"
+          },
+          "several_parents": {
+            "items": {
+              "$ref": "#/components/schemas/SeveralParents"
+            },
+            "title": "Several Parents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roots",
+          "cycles",
+          "several_parents",
+          "edges"
+        ],
+        "title": "Hierarchy",
+        "type": "object"
+      },
+      "HierarchyEdge": {
+        "properties": {
+          "child": {
+            "title": "Child",
+            "type": "string"
+          },
+          "parent": {
+            "title": "Parent",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "child",
+          "relation",
+          "parent"
+        ],
+        "title": "HierarchyEdge",
+        "type": "object"
+      },
+      "HubRow": {
+        "properties": {
+          "in_links": {
+            "title": "In Links",
+            "type": "integer"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rank",
+          "path",
+          "label",
+          "score",
+          "in_links"
+        ],
+        "title": "HubRow",
+        "type": "object"
+      },
+      "Hubs": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/HubRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "Hubs",
+        "type": "object"
+      },
+      "KnowledgeSummary": {
+        "description": "The counts at the top of knowledge.md, with the non-empty counts the tabs show first.",
+        "properties": {
+          "hierarchy_edges": {
+            "title": "Hierarchy Edges",
+            "type": "integer"
+          },
+          "hierarchy_problems": {
+            "title": "Hierarchy Problems",
+            "type": "integer"
+          },
+          "hierarchy_roots": {
+            "title": "Hierarchy Roots",
+            "type": "integer"
+          },
+          "hubs": {
+            "title": "Hubs",
+            "type": "integer"
+          },
+          "hubs_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hubs Error"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "most_wanted": {
+            "title": "Most Wanted",
+            "type": "integer"
+          },
+          "open_questions": {
+            "title": "Open Questions",
+            "type": "integer"
+          },
+          "orphans": {
+            "title": "Orphans",
+            "type": "integer"
+          },
+          "orphans_empty": {
+            "title": "Orphans Empty",
+            "type": "integer"
+          },
+          "reading_gap": {
+            "title": "Reading Gap",
+            "type": "integer"
+          },
+          "reading_gap_not_started": {
+            "title": "Reading Gap Not Started",
+            "type": "integer"
+          },
+          "rule_candidates": {
+            "title": "Rule Candidates",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "last_synced_at",
+          "most_wanted",
+          "orphans",
+          "orphans_empty",
+          "reading_gap",
+          "reading_gap_not_started",
+          "open_questions",
+          "hubs",
+          "hubs_error",
+          "hierarchy_edges",
+          "hierarchy_roots",
+          "hierarchy_problems",
+          "rule_candidates"
+        ],
+        "title": "KnowledgeSummary",
+        "type": "object"
+      },
+      "LabelCount": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "notes"
+        ],
+        "title": "LabelCount",
+        "type": "object"
+      },
+      "MostWantedRow": {
+        "properties": {
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "notes",
+          "sources"
+        ],
+        "title": "MostWantedRow",
+        "type": "object"
+      },
+      "Neighbourhood": {
+        "properties": {
+          "center": {
+            "title": "Center",
+            "type": "string"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "center",
+          "nodes",
+          "edges"
+        ],
+        "title": "Neighbourhood",
+        "type": "object"
+      },
+      "NoteDetail": {
+        "properties": {
+          "aliases": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "chunks": {
+            "default": 0,
+            "title": "Chunks",
+            "type": "integer"
+          },
+          "in_edges": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EdgeGroup"
+            },
+            "title": "In Edges",
+            "type": "array"
+          },
+          "is_empty": {
+            "default": false,
+            "title": "Is Empty",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "mtime": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mtime"
+          },
+          "out_edges": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EdgeGroup"
+            },
+            "title": "Out Edges",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Properties",
+            "type": "object"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unresolved_targets": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved Targets",
+            "type": "array"
+          },
+          "word_count": {
+            "default": 0,
+            "title": "Word Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "title"
+        ],
+        "title": "NoteDetail",
+        "type": "object"
+      },
+      "NoteRef": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title"
+        ],
+        "title": "NoteRef",
+        "type": "object"
+      },
+      "OpenQuestionRow": {
+        "properties": {
+          "links": {
+            "title": "Links",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "links",
+          "words"
+        ],
+        "title": "OpenQuestionRow",
+        "type": "object"
+      },
+      "OrphanRow": {
+        "properties": {
+          "empty": {
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "words": {
+            "title": "Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "label",
+          "subtype",
+          "words",
+          "empty"
+        ],
+        "title": "OrphanRow",
+        "type": "object"
+      },
+      "ReadingGapRow": {
+        "properties": {
+          "empty": {
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "words": {
+            "title": "Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "subtype",
+          "status",
+          "words",
+          "empty"
+        ],
+        "title": "ReadingGapRow",
+        "type": "object"
+      },
+      "Rule": {
+        "properties": {
+          "pattern": {
+            "title": "Pattern",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "title",
+          "pattern",
+          "relation",
+          "rows"
+        ],
+        "title": "Rule",
+        "type": "object"
+      },
+      "RuleRow": {
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "c": {
+            "title": "C",
+            "type": "string"
+          },
+          "suggest": {
+            "title": "Suggest",
+            "type": "string"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "c",
+          "suggest"
+        ],
+        "title": "RuleRow",
+        "type": "object"
+      },
+      "SeveralParents": {
+        "properties": {
+          "parents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parents",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "parents"
+        ],
+        "title": "SeveralParents",
+        "type": "object"
+      },
+      "SubtypeCount": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "subtype": {
+            "title": "Subtype",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "subtype",
+          "notes"
+        ],
+        "title": "SubtypeCount",
+        "type": "object"
+      },
+      "TreeNode": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/TreeNode"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation"
+          }
+        },
+        "required": [
+          "path",
+          "relation",
+          "children"
+        ],
+        "title": "TreeNode",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "summary": "Read-only API over the Obsidian vault graph",
+    "title": "vaultgraph",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/graph-health": {
+      "get": {
+        "operationId": "get_graph_health_api_graph_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Graph Health"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/knowledge/hierarchy": {
+      "get": {
+        "operationId": "hierarchy_api_knowledge_hierarchy_get",
+        "parameters": [
+          {
+            "description": "Only the trees that contain this note",
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the trees that contain this note",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hierarchy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hierarchy"
+      }
+    },
+    "/api/knowledge/hubs": {
+      "get": {
+        "operationId": "hubs_api_knowledge_hubs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hubs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hubs"
+      }
+    },
+    "/api/knowledge/most-wanted": {
+      "get": {
+        "operationId": "most_wanted_api_knowledge_most_wanted_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MostWantedRow"
+                  },
+                  "title": "Response Most Wanted Api Knowledge Most Wanted Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Most Wanted"
+      }
+    },
+    "/api/knowledge/open-questions": {
+      "get": {
+        "operationId": "open_questions_api_knowledge_open_questions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OpenQuestionRow"
+                  },
+                  "title": "Response Open Questions Api Knowledge Open Questions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Open Questions"
+      }
+    },
+    "/api/knowledge/orphans": {
+      "get": {
+        "operationId": "orphans_api_knowledge_orphans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrphanRow"
+                  },
+                  "title": "Response Orphans Api Knowledge Orphans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Orphans"
+      }
+    },
+    "/api/knowledge/reading-gap": {
+      "get": {
+        "operationId": "reading_gap_api_knowledge_reading_gap_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReadingGapRow"
+                  },
+                  "title": "Response Reading Gap Api Knowledge Reading Gap Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reading Gap"
+      }
+    },
+    "/api/knowledge/rules": {
+      "get": {
+        "operationId": "rules_api_knowledge_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Rule"
+                  },
+                  "title": "Response Rules Api Knowledge Rules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rules"
+      }
+    },
+    "/api/knowledge/summary": {
+      "get": {
+        "operationId": "summary_api_knowledge_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Summary"
+      }
+    },
+    "/api/neighbourhood": {
+      "get": {
+        "operationId": "neighbourhood_api_neighbourhood_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hops",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 2,
+              "minimum": 1,
+              "title": "Hops",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 150,
+              "maximum": 500,
+              "minimum": 10,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Neighbourhood"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Neighbourhood"
+      }
+    },
+    "/api/note": {
+      "get": {
+        "operationId": "get_note_api_note_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path",
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Note"
+      }
+    },
+    "/api/notes": {
+      "get": {
+        "operationId": "find_notes_api_notes_get",
+        "parameters": [
+          {
+            "description": "Part of a note title, any case",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Part of a note title, any case",
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteRef"
+                  },
+                  "title": "Response Find Notes Api Notes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find Notes"
+      }
+    },
+    "/api/search": {
+      "get": {
+        "operationId": "search_api_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "vector",
+              "enum": [
+                "vector",
+                "text"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChunkHit"
+                  },
+                  "title": "Response Search Api Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search"
+      }
+    }
+  }
+}

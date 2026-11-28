@@ -65,4 +65,13 @@ embedding:
     device: auto                  # auto (mps if available, else cpu), mps, or cpu
     dtype: float32                # float32 or float16
 
+# Backend API for the web app (specs/04-web-ui/spec.md). Listens on 127.0.0.1 only.
+api:
+  port: 8765
+  # Origins the browser may call the API from: the web app's server
+  # (web/vite.config.ts). Change both together.
+  cors_origins:
+    - http://127.0.0.1:5173
+    - http://localhost:5173
+
 output_dir: output

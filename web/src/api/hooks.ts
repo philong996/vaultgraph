@@ -1,0 +1,64 @@
+// One query hook per endpoint. Keys follow the route and its parameters.
+import { useQuery } from "@tanstack/react-query";
+import { getJson, type S } from "./client";
+
+export const useHealth = () => useQuery({ queryKey: ["health"], queryFn: () => getJson<S["Health"]>("/health") });
+
+export const useGraphHealth = () =>
+  useQuery({ queryKey: ["graph-health"], queryFn: () => getJson<S["GraphHealth"]>("/graph-health") });
+
+export const useSummary = () =>
+  useQuery({ queryKey: ["knowledge", "summary"], queryFn: () => getJson<S["KnowledgeSummary"]>("/knowledge/summary") });
+
+export const useMostWanted = () =>
+  useQuery({ queryKey: ["knowledge", "most-wanted"], queryFn: () => getJson<S["MostWantedRow"][]>("/knowledge/most-wanted") });
+
+export const useOrphans = () =>
+  useQuery({ queryKey: ["knowledge", "orphans"], queryFn: () => getJson<S["OrphanRow"][]>("/knowledge/orphans") });
+
+export const useReadingGap = () =>
+  useQuery({ queryKey: ["knowledge", "reading-gap"], queryFn: () => getJson<S["ReadingGapRow"][]>("/knowledge/reading-gap") });
+
+export const useOpenQuestions = () =>
+  useQuery({
+    queryKey: ["knowledge", "open-questions"],
+    queryFn: () => getJson<S["OpenQuestionRow"][]>("/knowledge/open-questions"),
+  });
+
+export const useHubs = (limit = 50) =>
+  useQuery({ queryKey: ["knowledge", "hubs", limit], queryFn: () => getJson<S["Hubs"]>("/knowledge/hubs", { limit }) });
+
+export const useHierarchy = (path?: string) =>
+  useQuery({
+    queryKey: ["knowledge", "hierarchy", path ?? null],
+    queryFn: () => getJson<S["Hierarchy"]>("/knowledge/hierarchy", { path }),
+  });
+
+export const useRules = () =>
+  useQuery({ queryKey: ["knowledge", "rules"], queryFn: () => getJson<S["Rule"][]>("/knowledge/rules") });
+
+export const useFindNotes = (q: string) =>
+  useQuery({
+    queryKey: ["notes", q],
+    queryFn: () => getJson<S["NoteRef"][]>("/notes", { q, limit: 12 }),
+    enabled: q.trim().length > 0,
+  });
+
+export const useNote = (path: string) =>
+  useQuery({ queryKey: ["note", path], queryFn: () => getJson<S["NoteDetail"]>("/note", { path }), enabled: !!path });
+
+export const useNeighbourhood = (path: string, hops: number) =>
+  useQuery({
+    queryKey: ["neighbourhood", path, hops],
+    queryFn: () => getJson<S["Neighbourhood"]>("/neighbourhood", { path, hops }),
+    enabled: !!path,
+  });
+
+export type SearchMode = "vector" | "text";
+
+export const useSearch = (q: string, mode: SearchMode) =>
+  useQuery({
+    queryKey: ["search", q, mode],
+    queryFn: () => getJson<S["ChunkHit"][]>("/search", { q, mode, limit: 20 }),
+    enabled: q.trim().length > 0,
+  });

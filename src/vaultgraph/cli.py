@@ -221,6 +221,28 @@ def search(
         typer.echo(f"       {snippet}")
 
 
+@app.command()
+def serve(
+    port: int | None = typer.Option(None, "--port", help="Port on 127.0.0.1; default api.port in config.yaml"),
+    reload: bool = typer.Option(False, "--reload", help="Restart when the code changes, for backend development"),
+) -> None:
+    """Run the backend API for the web app on 127.0.0.1. The web app runs on its own port (web/)."""
+    import uvicorn
+
+    s = _load_settings()
+    port = port or s.api.port
+    web = s.api.cors_origins[0] if s.api.cors_origins else None
+    typer.echo(f"API on http://127.0.0.1:{port}/api (docs: http://127.0.0.1:{port}/docs)")
+    if web:
+        typer.echo(f"Web app: {web}  (run `make serve-web` in another terminal)")
+    if port != s.api.port:
+        os.environ["VAULTGRAPH_API_PORT"] = str(port)
+    uvicorn.run(
+        "vaultgraph.api.server:app", factory=True, host="127.0.0.1", port=port, reload=reload,
+        reload_dirs=[str(Path(__file__).parent)] if reload else None,
+    )
+
+
 def _embedder(s: Settings):
     from vaultgraph.embed.backends import make_embedder
     from vaultgraph.embed.tokens import TokenCounter

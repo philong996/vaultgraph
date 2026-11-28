@@ -1,4 +1,6 @@
 .env
+# web/.env holds only the local API address (VITE_API_URL), no secrets.
+!web/.env
 .venv/
 __pycache__/
 *.pyc

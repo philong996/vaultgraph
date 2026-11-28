@@ -1,6 +1,6 @@
 # UI design: backend API and web app
 
-How the browser UI reaches the vault graph: the backend API, the React web app, and how both grow with each phase in `project-plan.md`. It builds on `architecture.md` (principles, components, libraries) and `graph-design.md` (the Neo4j schema). The first build is specified in `specs/04-web-ui/spec.md`; this document is the design that build and every later one follow.
+How the browser UI reaches the vault graph: the backend API, the React web app, and how both grow with each phase in `project-plan.md`. It builds on `architecture.md` (principles, components, libraries) and `graph-design.md` (the Neo4j schema). The first build is specified in `specs/04-web-ui/spec.md` and is built (2026-11-28); this document is the design that build and every later one follow.
 
 ## Goals
 - **Browse what the pipeline already computes** without reading Markdown reports: graph health, the knowledge features, the hierarchy, a note and its neighbourhood, search.
@@ -17,20 +17,29 @@ How the browser UI reaches the vault graph: the backend API, the React web app, 
 
 ```mermaid
 flowchart LR
-    subgraph Browser
+    subgraph Web["web app · 127.0.0.1:5173"]
         P[pages] --> H[hooks: TanStack Query]
         H --> C[typed client<br/>generated from OpenAPI]
     end
-    C -->|GET /api/*| A[FastAPI routes]
+    subgraph Api["API · 127.0.0.1:8765"]
+        A[FastAPI routes]
+    end
+    C -->|GET /api/*, CORS| A
     A --> F[feature functions<br/>reports, analytics, notes, embed.search,<br/>later suggestions, topics, qa]
     F --> G[graph client] --> N[(Neo4j)]
     F --> E[embedder, lazy] 
     F -.Phase 5+.-> L[LLM client]
     A -.Phase 7: POST accept.-> W[writeback] -.-> V[(vault)]
-    A -->|/| S[static web/dist]
 ```
 
-One process (`vaultgraph serve`) serves both the JSON at `/api/` and the built app at `/`, on `127.0.0.1`. The app talks only to the API; the API talks only to feature functions; feature functions talk to Neo4j only through `graph`.
+**Two processes on two ports.** `vaultgraph serve` (`make serve-api`) runs the JSON API on `127.0.0.1:8765`; the web app runs on its own server on `127.0.0.1:5173` (`make serve-web`, which runs `npm run dev`, or `npm run preview` for the built `web/dist/`) and calls the API directly at `VITE_API_URL`. The API serves no HTML, and allows browser requests only from the app's origins (`api.cors_origins`). Each side starts, restarts, and is developed on its own. The app talks only to the API; the API talks only to feature functions; feature functions talk to Neo4j only through `graph`.
+
+| Process | Address | Started by | Configured in |
+| --- | --- | --- | --- |
+| Backend API | `http://127.0.0.1:8765` (Swagger UI at `/docs`) | `make serve-api` | `config.yaml`: `api.port`, `api.cors_origins` |
+| Web app | `http://127.0.0.1:5173` | `make serve-web`, or `npm run preview` in `web/` for the build | `web/vite.config.ts` (port), `web/.env` (`VITE_API_URL`) |
+
+Changing either port means changing both files. Both servers use fixed ports (`strictPort`), so a busy port is an error rather than a silent move that CORS would then reject.
 
 ## Design rules
 1. **No feature logic in routes or pages.** A route parses parameters, calls one feature function, and returns its result as a response model. A page fetches, then lays out. Sorting and filtering of a loaded table are presentation and may live in the app.
@@ -39,7 +48,7 @@ One process (`vaultgraph serve`) serves both the JSON at `/api/` and the built a
 4. **Paths in data, names on screen.** The API returns vault-relative paths; the app shows file names without `.md` and the full path only on the note page.
 5. **One schema, both sides.** Pydantic response models define the OpenAPI schema; the app's TypeScript types are generated from it and committed. A changed field without regenerated types fails a test.
 6. **Degrade, don't fail.** A missing piece (Neo4j down, GDS missing, no vector index, no LLM configured, no topics yet) is a clear message where its data would be, and the rest of the app keeps working.
-7. **Local only.** Listen on `127.0.0.1`, check the `Host` header, and from Phase 7 also the `Origin` header on writes.
+7. **Local only.** Both servers listen on `127.0.0.1`. The API checks the `Host` header, allows CORS only for the app's origins, and from Phase 7 also checks the `Origin` header on writes.
 
 ## Backend
 
@@ -113,7 +122,7 @@ The review queue is the only writer. Its endpoints:
 | `POST /api/suggestions/{uid}/edit-accept` | Accept with a different relation from the vocabulary. |
 
 Safeguards:
-- **Origin check** on every non-`GET` request: the `Origin` must be the app's own origin. With the `Host` check this blocks a page on another site from posting to the local server.
+- **CORS and an Origin check** on every non-`GET` request: `POST` joins `allow_methods` only for these endpoints, and the `Origin` must be one of `api.cors_origins`. With the `Host` check this blocks a page on another site from posting to the local server.
 - **A custom header** (`X-Vaultgraph: 1`) required on writes, which a cross-site form can't send.
 - **Writes go through `writeback` only.** Routes never open vault files; `writeback` writes one line, keeps the file's line endings, and refuses paths outside the included folders.
 - **A dry-run setting** (`api.writeback: false` in `config.yaml`, the default until the queue has been tested on a copy of the vault) makes accept return what it would write without writing it.
@@ -123,17 +132,21 @@ Safeguards:
 ### Layout
 ```
 web/
-├── package.json        # dev, build, test, typecheck, gen:api
-├── vite.config.ts      # dev proxy: /api → http://127.0.0.1:<api.port>, changeOrigin for the Host check
+├── package.json        # dev, build, preview, test, typecheck, gen:api
+├── vite.config.ts      # dev and preview servers on 127.0.0.1:5173, strictPort; Vitest
+├── .env                # VITE_API_URL=http://127.0.0.1:8765
 ├── openapi.json        # committed schema
 └── src/
-    ├── main.tsx        # router, QueryClient, theme
+    ├── main.tsx        # router, QueryClient, fonts
+    ├── App.tsx         # routes: sections and their tabs, note, health
+    ├── sections.ts     # the five sections, their questions, tabs, and tab counts
+    ├── names.ts        # file names, relation names, obsidian:// URLs, NFC case-folding
     ├── api/
     │   ├── schema.ts   # generated by openapi-typescript
-    │   ├── client.ts   # typed fetch helpers, error shape
+    │   ├── client.ts   # typed fetch helpers, error shape, "API not running" message
     │   └── hooks.ts    # one hook per endpoint: useOrphans(), useNote(path), useSearch(q, mode), …
     ├── components/     # shared building blocks (below)
-    ├── pages/          # one folder per area, matching the API routers
+    ├── pages/          # one folder per section: home/, gaps/, structure/, connections/, search/; plus note/, health/
     └── styles.css      # CSS variables, light and dark themes
 ```
 
@@ -142,41 +155,59 @@ These carry most of the app; a new feature page is mostly a composition of them.
 
 | Component | Does | First used |
 | --- | --- | --- |
-| `Layout` | Header (go-to-note box, status dot, refresh), sidebar with counts | now |
+| `Layout` | Top bar (five sections, go-to-note box, status dot, refresh) and the current section's tab bar with counts | now |
 | `NoteLink` | File name, label badge, link to the note page, "open in Obsidian" (`obsidian://open?vault=…&file=…`) | now |
 | `DataTable` | Sort by column, text filter, row count, toggles; state in the URL so a view can be bookmarked | now |
 | `Tree` | Collapsible nested list with a relation marker per child | now (hierarchy) |
 | `GraphView` | Cytoscape.js over a `Graph` model: colors by label, typed edges labeled, click opens a note, truncated notice | now (neighbourhood) |
-| `ChunkCard` | A chunk's note, heading path, excerpt with highlights, score | now (search) |
-| `Unavailable` / `ErrorBox` | The API's message and, where it applies, the command that fixes it | now |
+| Search hit (in `pages/search/`) | A chunk's note, heading path, excerpt with highlights, score; becomes a shared `ChunkCard` when Ask needs it | now (search) |
+| `QueryState` / `ErrorBox` | Loading, or the API's message and, where it applies, the command that fixes it | now |
+| `Toggle` | A checkbox kept in the URL, e.g. "show empty notes" | now |
 | `ReviewCard` | Both notes, the proposed relation, confidence, method, evidence from both sides, accept / edit / reject | Phase 7 (read-only in Phase 4) |
 | `AnswerView` | Streamed answer with inline wikilink citations, sources panel | Phase 6 |
 
 ### Data
 - **TanStack Query** for every request. Keys follow the endpoint and parameters (`['note', path]`). `staleTime` is 5 minutes; the header's Refresh button invalidates everything after a CLI run.
+- **A request that can't reach the API** shows "The API is not running at <VITE_API_URL>: run `make serve-api`" where the data would be.
 - **No client state store.** Page state that matters (filters, sort, search query, selected tab) lives in the URL; the rest is component state.
 - **Writes (Phase 7)** are TanStack mutations that update the suggestion in the cache, then invalidate the queue counts. A `409` shows the stale notice and removes the card.
 
 ### Navigation
+**Five sections in a top bar, at most four tabs in each.** A flat list of feature pages grows into a long sidebar that reads as a list of queries. Grouped by the job they do (`feature-map.md`), each section answers one question, and its tabs are the ways of answering it.
 
-| Area | Routes | Phase |
-| --- | --- | --- |
-| Overview | `/` | now |
-| Knowledge | `/most-wanted`, `/orphans`, `/reading-gap`, `/open-questions`, `/hubs`, `/rules`, `/hierarchy` | now |
-| Notes | `/note?path=` | now, grows each phase |
-| Search | `/search?q=&mode=` | now |
-| Paths | `/path?from=&to=` | when `explain_path` is built |
-| Suggestions | `/suggestions?status=&method=&relation=` | 4 (list), 7 (review) |
-| Topics | `/topics`, `/topic?uid=` | 5 |
-| Ask | `/ask?q=` | 6 |
-| Report | `/report` | 5+ (weekly knowledge report) |
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ vaultgraph  Home  Gaps  Structure  Connections  Search   [go to note…] ● ⟳ │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Most-wanted 796 │ Orphans 156 │ Reading gap 156 │ Open questions 20         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                              (tab content)                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
 
-The sidebar shows only areas whose data exists: Topics appears once a Leiden run has written topics, Suggestions once any exist. `/api/health` reports which are available.
+| Section | Question | Tabs now | Tabs later |
+| --- | --- | --- | --- |
+| **Home** `/` | Is the graph healthy, and what needs attention? | One page: health strip, a card per section, search box | "This week" card from the weekly report (5+) |
+| **Gaps** `/gaps/…` | Where is my knowledge thin? | Most-wanted, Orphans, Reading gap, Open questions | |
+| **Structure** `/structure/…` | What is the shape of my knowledge? | Hubs, Hierarchy | Topics (with the topic map as a view), Bridges (5) |
+| **Connections** `/connections/…` | Which relations are missing? | Rule candidates | Suggestions before it (4), with accept and reject (7); contradictions and analogies are filters on Suggestions, not tabs |
+| **Search** `/search` | Where do my notes talk about this? | One page: Meaning or Words | Search and Ask as two tabs (6) |
+
+Outside the top bar, reached by links: **Note** (`/note?path=`, from every note name, the go-to-note box, and search results), **Graph health** (`/health`, from the status dot and the Home health strip), and later **Path** (`/path?from=&to=`, from the note page).
+
+Rules:
+- **A section route without a tab** redirects to its first tab. A section with one page shows no tab bar.
+- **Tab labels carry their count**, the non-empty count where a tab hides empty notes by default, so the number matches what the tab shows first.
+- **The tab, its sort, its filter, and its toggles are in the URL**, so a filtered view can be bookmarked and Back works.
+- **New features become tabs, not sections.** A sixth section, or a fifth tab in one, means regrouping first, in the phase's spec.
+- **Tabs appear when their data exists:** Topics once a Leiden run has written topics, Suggestions once any exist. `/api/health` reports which are available.
+- **The note page's breadcrumb** names the section and tab the note was opened from ("Gaps › Orphans"), so the way back is one click.
 
 ### Visual design
-- **Dense and calm.** This is a working tool over ~1200 notes: tables, small type, little decoration. One accent color; label colors (Evergreen, Literature, Reference, Artifact) are the only other colors, and the same everywhere: badges, graph nodes, topic charts.
+- **Dense and calm.** This is a working tool over ~1200 notes: tables, small type, little decoration, no shadows or card grids. One accent, a deep moss (`#2E6A58` light, `#7FC1AA` dark), on a pale lichen-grey page; label colors (Evergreen green, Literature ink blue, Reference ochre, Artifact plum) are the only other colors, and the same everywhere: dots beside note names, badges, graph nodes, later topic charts.
+- **One bold element:** each section's question, set large on Home, with its tab counts under it. Everything else stays quiet.
 - **Light and dark** through CSS variables and `prefers-color-scheme`.
-- **Text in both languages.** Note names are Vietnamese and English; fonts must cover Vietnamese diacritics, and filters compare NFC, case-folded text, as `title_key` does.
+- **Text in both languages.** Note names are Vietnamese and English. The one typeface is Be Vietnam Pro (bundled through `@fontsource`, no network at run time), drawn for Vietnamese diacritics, with tabular numbers. Filters compare NFC, case-folded text, as `title_key` does.
 - No component library. Plain CSS keeps the bundle small and the app easy to restyle.
 
 ## The note page as the hub
@@ -201,13 +232,13 @@ Each panel is its own component and its own request, so a slow or unavailable on
 
 | Phase | Backend | Frontend |
 | --- | --- | --- |
-| **UI (now)** | Health, graph health, knowledge summary and features, note, neighbourhood, find notes, search (vector and text) | Overview, feature tables, Hierarchy, Note, Search |
-| **Any time** | `GET /api/path?from=&to=`: shortest typed path (query in `graph-design.md`) as a `Graph` | Path page: two go-to-note boxes and the path drawn left to right; a "how is this related to…" box on the note page |
-| **4: missing links** | `GET /api/note/similar?path=`; `GET /api/suggestions` with filters and paging; the recall@k evaluation as `GET /api/eval/latest` | Similar notes panel; Suggestions page, read-only; an evaluation card on the Overview |
-| **5: clusters** | `GET /api/topics`, `GET /api/topic?uid=` (members, summary, depth score, bridge notes), `GET /api/topics/map` as a `Graph` of topics | Topics page: the topic map in `GraphView` sized by member count, a table of topics with depth scores; topic page with members, bridges, and links to neighbouring topics; topic badge on notes |
-| **6: Q&A** | `GET /api/ask` and `GET /api/ask/stream` (SSE), with the golden-question set at `GET /api/eval/qa` | Ask page with `AnswerView`; sources as `ChunkCard`s; Ask panel on the note page |
-| **7: agents** | Review writes (above); typed-relation inference, contradictions, analogies as more suggestion `method`s; global Q&A as an Ask mode | Review queue: keyboard-first (`a` accept, `r` reject, `e` edit relation, `j`/`k` next/previous), filters by method, relation, confidence; contradictions and analogies as filtered views of the queue |
-| **5+: report** | `GET /api/report`: the weekly knowledge report's sections (new topics, top gaps, stubs to write, bridge opportunities, next actions) | Report page; next actions link to the note, the most-wanted entry, or the suggestion they refer to |
+| **UI (built)** | Health, graph health, knowledge summary and features, note, neighbourhood, find notes, search (vector and text) | Home; Gaps, Structure, Connections tabs; Search; Note; Graph health |
+| **Any time** | `GET /api/path?from=&to=`: shortest typed path (query in `graph-design.md`) as a `Graph` | Path page (outside the top bar): two go-to-note boxes and the path drawn left to right; a "how is this related to…" box on the note page |
+| **4: missing links** | `GET /api/note/similar?path=`; `GET /api/suggestions` with filters and paging; the recall@k evaluation as `GET /api/eval/latest` | Similar notes panel; Connections › Suggestions tab, read-only; the evaluation on Graph health |
+| **5: clusters** | `GET /api/topics`, `GET /api/topic?uid=` (members, summary, depth score, bridge notes), `GET /api/topics/map` as a `Graph` of topics | Structure › Topics tab: the topic map in `GraphView` sized by member count, a table of topics with depth scores; Structure › Bridges tab; topic page with members, bridges, and links to neighbouring topics; topic badge on notes |
+| **6: Q&A** | `GET /api/ask` and `GET /api/ask/stream` (SSE), with the golden-question set at `GET /api/eval/qa` | Search › Ask tab with `AnswerView`; sources as `ChunkCard`s; Ask panel on the note page |
+| **7: agents** | Review writes (above); typed-relation inference, contradictions, analogies as more suggestion `method`s; global Q&A as an Ask mode | Connections › Suggestions becomes the review queue: keyboard-first (`a` accept, `r` reject, `e` edit relation, `j`/`k` next/previous), filters by method, relation, confidence; contradictions and analogies as filtered views of the queue |
+| **5+: report** | `GET /api/report`: the weekly knowledge report's sections (new topics, top gaps, stubs to write, bridge opportunities, next actions) | A "This week" card on Home; next actions link to the note, the most-wanted entry, or the suggestion they refer to |
 
 The MCP server (`architecture.md`) wraps the same feature functions; nothing in this document is specific to the browser except the pages.
 
@@ -217,19 +248,19 @@ The MCP server (`architecture.md`) wraps the same feature functions; nothing in 
 3. **Route:** a `GET` in `api/routes/<area>.py` that calls the function; parameters with bounds (`limit: int = Query(20, ge=1, le=200)`). Integration-test status and shape with `TestClient` on the throwaway Neo4j.
 4. **Types:** `npm run gen:api` in `web/`; commit `openapi.json` and `schema.ts`.
 5. **Hook:** one function in `api/hooks.ts`.
-6. **UI:** a page under `pages/<area>/` or a panel on the note page, built from the shared components; a Vitest test against a mocked response.
-7. **Navigation:** a sidebar entry or a link from an existing page, shown only when `/api/health` says the data exists.
+6. **UI:** a tab page under `pages/<section>/` or a panel on the note page, built from the shared components; a Vitest test against a mocked response.
+7. **Navigation:** a tab in an existing section (`sections.ts` and `App.tsx`), with its count if the summary has one, shown only when `/api/health` says the data exists.
 8. **Docs:** the endpoint and page in the phase's spec; this document only when a convention changes.
 
 ## Testing
 | Layer | How |
 | --- | --- |
 | Feature functions | Unit tests on rows; integration tests on the fixture vault |
-| API | `TestClient` against the throwaway Neo4j: status, shape, `404`/`422`/`503`, `Host` (and from Phase 7 `Origin`) checks |
+| API | `TestClient` without Neo4j: `Host` check, CORS for the app's origin only, `503` with CORS headers, GET-only routes. `TestClient` against the throwaway Neo4j: every endpoint's status and shape, `404`, Vietnamese title lookup, both search modes. From Phase 7, the `Origin` check on writes |
 | Schema drift | A unit test compares `create_app().openapi()` with `web/openapi.json`; `tsc --noEmit` checks the app against `schema.ts` |
 | App | Vitest and React Testing Library on mocked responses typed from `schema.ts` |
 | Writes (Phase 7) | `writeback` on a temporary copy of the fixture vault: the written line, a stale `409`, the dry-run setting, a path outside the included folders refused |
-| By hand | The Overview counts against `graph-health.md` and `knowledge.md` after each sync change |
+| By hand | The Home and Graph health counts against `graph-health.md` and `knowledge.md` after each sync change |
 
 ## Open questions
 - **Typed records first?** Moving the feature functions to Pydantic models before the MCP server would give the CLI, API, and MCP one set of records; the first UI build can validate dict rows in the API instead.

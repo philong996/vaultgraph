@@ -1,17 +1,36 @@
-"""Vector search over chunks: a feature function, reused later by the API and MCP `search`."""
+"""Search over chunks: by meaning (vector index) and by words (full-text index).
+
+Feature functions for `vaultgraph search`, the API, and later the MCP `search`.
+"""
 
 from __future__ import annotations
+
+import re
 
 from vaultgraph.embed import store
 from vaultgraph.embed.embedder import EmbedError, Embedder
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.models.lexical import ChunkHit
+from vaultgraph.text import nfc
 
 CANDIDATES_PER_RESULT = 5  # chunks asked of the index per note returned
+
+# Lucene query syntax: escaped so a query is searched as words, e.g. `C++ (book)`.
+LUCENE_SPECIAL = re.compile(r'([+\-!(){}\[\]^"~*?:\\/&|])')
 
 
 class NoIndex(EmbedError):
     """Nothing to search yet."""
+
+
+def best_per_note(rows: list[dict], limit: int) -> list[ChunkHit]:
+    """The best-scoring chunk of each note, the `limit` best notes."""
+    best: dict[str, ChunkHit] = {}
+    for r in rows:
+        hit = ChunkHit(**r)
+        if r["path"] not in best or hit.score > best[r["path"]].score:
+            best[r["path"]] = hit
+    return sorted(best.values(), key=lambda h: -h.score)[:limit]
 
 
 def search_chunks(client: GraphClient, embedder: Embedder, query: str, limit: int = 10) -> list[ChunkHit]:
@@ -21,8 +40,19 @@ def search_chunks(client: GraphClient, embedder: Embedder, query: str, limit: in
     store.check_model(client, embedder.model_id, embedder.dimensions)
     vector = embedder.embed_query(query)
     rows = client.run_named("embed/search", k=limit * CANDIDATES_PER_RESULT, vector=vector)
-    best: dict[str, ChunkHit] = {}
-    for r in rows:  # ordered by score, so the first chunk of a note is its best
-        if r["path"] not in best:
-            best[r["path"]] = ChunkHit(**r)
-    return sorted(best.values(), key=lambda h: -h.score)[:limit]
+    return best_per_note(rows, limit)
+
+
+def lucene_query(text: str) -> str:
+    """Escape Lucene syntax, and lower-case so AND / OR / NOT are words, not operators
+    (the index's analyzer lower-cases anyway)."""
+    return LUCENE_SPECIAL.sub(r"\\\1", nfc(text).strip().lower())
+
+
+def search_text(client: GraphClient, query: str, limit: int = 10) -> list[ChunkHit]:
+    """The best-matching chunk of each of the `limit` notes whose chunks contain the query's words."""
+    q = lucene_query(query)
+    if not q:
+        return []
+    rows = client.run_named("embed/search_text", query=q, k=limit * CANDIDATES_PER_RESULT)
+    return best_per_note(rows, limit)
