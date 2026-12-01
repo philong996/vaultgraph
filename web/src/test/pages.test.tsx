@@ -58,14 +58,14 @@ describe("note page", () => {
 
 describe("search page", () => {
   it("shows the API's 503 message instead of an empty list", async () => {
-    renderApp("/search?q=craving", {
+    renderApp("/recall/search?q=craving", {
       "/search": () => new Response(JSON.stringify({ detail: "no chunk_embedding index yet: run `vaultgraph embed` first" }), { status: 503 }),
     });
     expect(await screen.findByText("no chunk_embedding index yet: run `vaultgraph embed` first")).toBeInTheDocument();
   });
 
   it("highlights the query words in Words mode", async () => {
-    renderApp("/search?q=phin&mode=text", {
+    renderApp("/recall/search?q=phin&mode=text", {
       "/search": [{ path: "Evergreen/Cà phê.md", uid: "c:0", heading_path: "Notes", text: "Brewed with a phin filter.", score: 1.2 }],
     });
     expect(await screen.findByText("phin", { selector: "mark" })).toBeInTheDocument();

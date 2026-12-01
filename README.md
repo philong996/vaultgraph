@@ -112,9 +112,10 @@ only from the origins in `api.cors_origins` in `config.yaml`, so changing
 either port means changing both. Both servers listen on `127.0.0.1` only, and
 the API is read-only: it never runs `sync` or writes to the vault or Neo4j.
 
-The app has five sections (Home, Gaps, Structure, Connections, Search) with
-the features as tabs, a page per note with its edges and a graph of its
-neighbourhood, and a graph health page behind the status dot. Vector search
+The app's sections are the groups of `docs/feature-map.md` (Home, then
+Connect, Understand, Evaluate, Recall), with each built feature as a tab. It
+also has a page per note with its edges and a graph of its neighbourhood, and
+a graph health page behind the status dot. Vector search
 loads the embedding model on its first use (needs `--extra embed`).
 
 ```sh

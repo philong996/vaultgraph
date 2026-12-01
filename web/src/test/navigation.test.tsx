@@ -6,30 +6,34 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("navigation", () => {
   it("redirects a section route without a tab to its first tab", async () => {
-    renderApp("/gaps", { "/knowledge/most-wanted": [] });
-    expect(await screen.findByTestId("where")).toHaveTextContent("/gaps/most-wanted");
+    renderApp("/evaluate", { "/knowledge/reading-gap": [] });
+    expect(await screen.findByTestId("where")).toHaveTextContent("/evaluate/read-vs-written");
+  });
+
+  it("sends the routes from before the feature-map groups to their new place, keeping the query", async () => {
+    renderApp("/gaps/orphans?q=ada", { "/knowledge/orphans": orphans });
+    expect(await screen.findByTestId("where")).toHaveTextContent("/evaluate/orphans?q=ada");
   });
 
   it("shows the tab counts, non-empty where the tab hides empty notes", async () => {
-    renderApp("/gaps/orphans", { "/knowledge/orphans": orphans });
-    const tabs = await screen.findByRole("navigation", { name: "Gaps pages" });
-    expect(await within(tabs).findByRole("link", { name: /Most-wanted\s*796/ })).toBeInTheDocument();
-    expect(within(tabs).getByRole("link", { name: /Orphans\s*156/ })).toBeInTheDocument();
-    expect(within(tabs).getByRole("link", { name: /Reading gap\s*156/ })).toBeInTheDocument();
-    expect(within(tabs).getByRole("link", { name: /Open questions\s*20/ })).toBeInTheDocument();
+    renderApp("/evaluate/orphans", { "/knowledge/orphans": orphans });
+    const tabs = await screen.findByRole("navigation", { name: "Evaluate pages" });
+    const links = await within(tabs).findAllByRole("link");
+    // The feature map's order (docs/feature-map.md, Evaluate).
+    expect(links.map((a) => a.textContent)).toEqual(["Read vs. written156", "Most-wanted796", "Orphans156", "Open questions20"]);
   });
 
   it("shows no tab bar for a section with one page", async () => {
-    renderApp("/connections/rules", { "/knowledge/rules": [] });
+    renderApp("/connect/logical-inference", { "/knowledge/rules": [] });
     await screen.findByText(/Nothing is written/);
-    expect(screen.queryByRole("navigation", { name: "Connections pages" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Connect pages" })).not.toBeInTheDocument();
   });
 
-  it("has five sections in the top bar, the current one marked", async () => {
-    renderApp("/structure/hubs", { "/knowledge/hubs": { rows: [], error: null } });
+  it("has the feature map's groups in the top bar, in its order, the current one marked", async () => {
+    renderApp("/understand/hubs", { "/knowledge/hubs": { rows: [], error: null } });
     const nav = screen.getByRole("navigation", { name: "Sections" });
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Gaps", "Structure", "Connections", "Search"]);
-    expect(within(nav).getByRole("link", { name: "Structure" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Connect", "Understand", "Evaluate", "Recall"]);
+    expect(within(nav).getByRole("link", { name: "Understand" })).toHaveAttribute("aria-current", "page");
   });
 
   it("shows the API-down message on every page", async () => {
@@ -40,7 +44,7 @@ describe("navigation", () => {
     const { AppRoutes } = await import("../App");
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter initialEntries={["/gaps/orphans"]}>
+        <MemoryRouter initialEntries={["/evaluate/orphans"]}>
           <AppRoutes />
         </MemoryRouter>
       </QueryClientProvider>,

@@ -11,7 +11,7 @@ const names = () =>
 describe("feature tables", () => {
   it("hides empty orphans until the toggle is on, and keeps it in the URL", async () => {
     const user = userEvent.setup();
-    renderApp("/gaps/orphans", { "/knowledge/orphans": orphans });
+    renderApp("/evaluate/orphans", { "/knowledge/orphans": orphans });
     expect(await screen.findByText("3 rows")).toBeInTheDocument();
     expect(screen.queryByText("Empty")).not.toBeInTheDocument();
     await user.click(screen.getByLabelText("Show empty notes (1)"));
@@ -21,7 +21,7 @@ describe("feature tables", () => {
 
   it("sorts by a column and keeps the sort in the URL", async () => {
     const user = userEvent.setup();
-    renderApp("/gaps/orphans", { "/knowledge/orphans": orphans });
+    renderApp("/evaluate/orphans", { "/knowledge/orphans": orphans });
     await screen.findByText("3 rows");
     await user.click(screen.getByRole("button", { name: /Note/ }));
     expect(names()).toEqual(["Ada Tran", "Bốn mùa trong năm", "Cà phê"]);
@@ -33,7 +33,7 @@ describe("feature tables", () => {
 
   it("filters by note name, ignoring case, and shows the row count", async () => {
     const user = userEvent.setup();
-    renderApp("/gaps/orphans", { "/knowledge/orphans": orphans });
+    renderApp("/evaluate/orphans", { "/knowledge/orphans": orphans });
     await screen.findByText("3 rows");
     await user.type(screen.getByLabelText("Filter rows"), "CÀ");
     expect(names()).toEqual(["Cà phê"]);
@@ -42,7 +42,7 @@ describe("feature tables", () => {
   });
 
   it("restores the filter from the URL", async () => {
-    renderApp("/gaps/orphans?q=ada", { "/knowledge/orphans": orphans });
+    renderApp("/evaluate/orphans?q=ada", { "/knowledge/orphans": orphans });
     expect(await screen.findByText("1 of 3")).toBeInTheDocument();
     expect(screen.getByLabelText("Filter rows")).toHaveValue("ada");
   });

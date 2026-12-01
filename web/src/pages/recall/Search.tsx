@@ -60,7 +60,7 @@ export function Search() {
           set({ q: text.trim() });
         }}
       >
-        <label htmlFor="search-q" className="question">Where do my notes talk about this?</label>
+        <label htmlFor="search-q" className="question">What do my notes say about this?</label>
         <div className="search-row">
           <input id="search-q" type="search" value={text} onChange={(e) => setText(e.target.value)} autoFocus placeholder="Ask in Vietnamese or English" />
           <button type="submit">Search</button>

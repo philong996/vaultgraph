@@ -135,15 +135,16 @@ The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't
 `web/`, a React app in TypeScript, built with Vite, on its own port (`npm run dev`, or `npm run preview` for the built app). It finds the API through `VITE_API_URL` in `web/.env`.
 
 - **Data:** TanStack Query, over a small client generated from the API's OpenAPI schema (`openapi-typescript`), so a renamed field is a type error in the web app.
-- **Pages:** five sections in a top bar, each with at most four tabs, so the feature list never grows into a long sidebar. New features become tabs in an existing section (`ui-design.md`, Navigation).
+- **Pages:** the top bar is the feature map: after Home, one section per group of `feature-map.md` in its order, and one tab per feature, named as there (`ui-design.md`, Navigation).
 
 | Section | Tabs now | Later |
 | --- | --- | --- |
-| Home | One page: health strip, a card per section, a search box | Weekly report card (5+) |
-| Gaps | Most-wanted, Orphans, Reading gap, Open questions | |
-| Structure | Hubs, Hierarchy | Topics, Bridges (5) |
-| Connections | Rule candidates | Suggestions and the review queue (4, 7) |
-| Search | One page: by meaning or by words | Ask (6) |
+| Home | One page: health strip, a card per section, the Recall search box | "This week" card (5+) |
+| Connect | Logical inference | Missing links (4); Typed relations, Cross-domain analogies, Contradictions (7) |
+| Understand | Hub notes, Hierarchy | Topics with the topic map, Bridge notes (5) |
+| Evaluate | Read vs. written, Most-wanted, Orphans, Open questions | Topic depth (5), Self-quiz (7) |
+| Recall | Search, by meaning or by words | Local Q&A (6), Relationship explanation, Global Q&A, Position summary, Timeline |
+| Act | Appears with its first feature | Review queue (7), Weekly report (5+), Next actions, Bridge note drafts |
 
   Outside the top bar: the Note page (properties, typed edges in and out, unresolved links, hierarchy, a graph of its neighbourhood), reached from every note name, and Graph health, reached from the status dot.
 
@@ -262,8 +263,8 @@ obsidian_knowledge_base/
 │   ├── openapi.json            # generated from the API, committed
 │   ├── src/
 │   │   ├── api/                # generated OpenAPI types (schema.ts), typed client, one hook per endpoint
-│   │   ├── sections.ts         # the five sections and their tabs
-│   │   ├── pages/              # one folder per section (home, gaps, structure, connections, search), plus note, health
+│   │   ├── sections.ts         # the sections (the feature map's groups) and their tabs
+│   │   ├── pages/              # one folder per section (home, connect, understand, evaluate, recall), plus note, health
 │   │   └── components/         # layout, tables, trees, graph view, note links
 │   └── dist/                   # gitignored: build output served by `npm run preview`
 ├── tests/

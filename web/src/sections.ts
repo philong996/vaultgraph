@@ -1,4 +1,6 @@
-// The five sections of the top bar and their tabs (specs/04-web-ui/spec.md, Navigation).
+// The sections of the top bar and their tabs, grouped by the job they do as in
+// docs/feature-map.md: Connect, Understand, Evaluate, Recall, and later Act.
+// Each tab is one feature, named as the feature map names it.
 import type { S } from "./api/client";
 
 type Summary = S["KnowledgeSummary"];
@@ -21,36 +23,61 @@ export interface Section {
 export const SECTIONS: Section[] = [
   { id: "home", label: "Home", path: "/", question: "Is the graph healthy, and what needs attention?", tabs: [] },
   {
-    id: "gaps",
-    label: "Gaps",
-    path: "/gaps",
-    question: "Where is my knowledge thin?",
-    tabs: [
-      { id: "most-wanted", label: "Most-wanted", count: (s) => s.most_wanted },
-      { id: "orphans", label: "Orphans", count: (s) => s.orphans - s.orphans_empty },
-      { id: "reading-gap", label: "Reading gap", count: (s) => s.reading_gap - s.reading_gap_not_started },
-      { id: "open-questions", label: "Open questions", count: (s) => s.open_questions },
-    ],
+    id: "connect",
+    label: "Connect",
+    path: "/connect",
+    question: "Which relationships are not written yet?",
+    tabs: [{ id: "logical-inference", label: "Logical inference", count: (s) => s.rule_candidates }],
   },
   {
-    id: "structure",
-    label: "Structure",
-    path: "/structure",
+    id: "understand",
+    label: "Understand",
+    path: "/understand",
     question: "What is the shape of my knowledge?",
     tabs: [
-      { id: "hubs", label: "Hubs", count: (s) => s.hubs },
+      { id: "hubs", label: "Hub notes", count: (s) => s.hubs },
       { id: "hierarchy", label: "Hierarchy", count: (s) => s.hierarchy_roots },
     ],
   },
   {
-    id: "connections",
-    label: "Connections",
-    path: "/connections",
-    question: "Which relations are missing?",
-    tabs: [{ id: "rules", label: "Rule candidates", count: (s) => s.rule_candidates }],
+    id: "evaluate",
+    label: "Evaluate",
+    path: "/evaluate",
+    question: "Where is my knowledge strong or weak?",
+    tabs: [
+      { id: "read-vs-written", label: "Read vs. written", count: (s) => s.reading_gap - s.reading_gap_not_started },
+      { id: "most-wanted", label: "Most-wanted", count: (s) => s.most_wanted },
+      { id: "orphans", label: "Orphans", count: (s) => s.orphans - s.orphans_empty },
+      { id: "open-questions", label: "Open questions", count: (s) => s.open_questions },
+    ],
   },
-  { id: "search", label: "Search", path: "/search", question: "Where do my notes talk about this?", tabs: [] },
+  {
+    id: "recall",
+    label: "Recall",
+    path: "/recall",
+    question: "What do my notes say about this?",
+    tabs: [{ id: "search", label: "Search" }],
+  },
 ];
+
+// Routes from before the sections followed the feature map, kept so bookmarks still work.
+export const MOVED: Record<string, string> = {
+  "/gaps": "/evaluate/read-vs-written",
+  "/gaps/most-wanted": "/evaluate/most-wanted",
+  "/gaps/orphans": "/evaluate/orphans",
+  "/gaps/reading-gap": "/evaluate/read-vs-written",
+  "/gaps/open-questions": "/evaluate/open-questions",
+  "/structure": "/understand/hubs",
+  "/structure/hubs": "/understand/hubs",
+  "/structure/hierarchy": "/understand/hierarchy",
+  "/connections": "/connect/logical-inference",
+  "/connections/rules": "/connect/logical-inference",
+  "/search": "/recall/search",
+};
+
+export function firstTab(section: Section): string {
+  return section.tabs.length ? `${section.path}/${section.tabs[0].id}` : section.path;
+}
 
 export function sectionOf(pathname: string): Section | undefined {
   if (pathname === "/") return SECTIONS[0];
@@ -61,10 +88,10 @@ export function tabOf(section: Section, pathname: string): Tab | undefined {
   return section.tabs.find((t) => pathname === `${section.path}/${t.id}`);
 }
 
-// "Gaps › Orphans" for the note page's breadcrumb.
+// "Evaluate › Orphans" for the note page's breadcrumb.
 export function placeLabel(pathname: string): string | undefined {
   const section = sectionOf(pathname);
   if (!section) return undefined;
   const tab = tabOf(section, pathname);
-  return tab ? `${section.label} › ${tab.label}` : section.label;
+  return tab && section.tabs.length > 1 ? `${section.label} › ${tab.label}` : section.label;
 }

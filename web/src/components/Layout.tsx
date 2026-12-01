@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useHealth, useSummary } from "../api/hooks";
-import { SECTIONS, sectionOf } from "../sections";
+import { firstTab, SECTIONS, sectionOf } from "../sections";
 import { GoToNote } from "./GoToNote";
 
 function StatusDot() {
@@ -57,7 +57,7 @@ export function Layout() {
           {SECTIONS.map((s) => (
             <NavLink
               key={s.id}
-              to={s.tabs.length ? `${s.path}/${s.tabs[0].id}` : s.path}
+              to={firstTab(s)}
               className={() => `section${current?.id === s.id ? " active" : ""}`}
               aria-current={current?.id === s.id ? "page" : undefined}
             >

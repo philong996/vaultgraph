@@ -1,22 +1,24 @@
-import { Navigate, Route, Routes, useParams } from "react-router";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router";
 import { Layout } from "./components/Layout";
-import { MostWanted } from "./pages/gaps/MostWanted";
-import { OpenQuestions } from "./pages/gaps/OpenQuestions";
-import { Orphans } from "./pages/gaps/Orphans";
-import { ReadingGap } from "./pages/gaps/ReadingGap";
+import { Rules } from "./pages/connect/Rules";
+import { MostWanted } from "./pages/evaluate/MostWanted";
+import { OpenQuestions } from "./pages/evaluate/OpenQuestions";
+import { Orphans } from "./pages/evaluate/Orphans";
+import { ReadingGap } from "./pages/evaluate/ReadingGap";
 import { Health } from "./pages/health/Health";
 import { Home } from "./pages/home/Home";
-import { Rules } from "./pages/connections/Rules";
 import { Note } from "./pages/note/Note";
-import { Search } from "./pages/search/Search";
-import { Hierarchy } from "./pages/structure/Hierarchy";
-import { Hubs } from "./pages/structure/Hubs";
-import { SECTIONS } from "./sections";
+import { Search } from "./pages/recall/Search";
+import { Hierarchy } from "./pages/understand/Hierarchy";
+import { Hubs } from "./pages/understand/Hubs";
+import { firstTab, MOVED, SECTIONS } from "./sections";
 
+// Section -> tab -> page, in the feature map's groups (docs/feature-map.md).
 const PAGES: Record<string, Record<string, () => React.JSX.Element>> = {
-  gaps: { "most-wanted": MostWanted, orphans: Orphans, "reading-gap": ReadingGap, "open-questions": OpenQuestions },
-  structure: { hubs: Hubs, hierarchy: Hierarchy },
-  connections: { rules: Rules },
+  connect: { "logical-inference": Rules },
+  understand: { hubs: Hubs, hierarchy: Hierarchy },
+  evaluate: { "read-vs-written": ReadingGap, "most-wanted": MostWanted, orphans: Orphans, "open-questions": OpenQuestions },
+  recall: { search: Search },
 };
 
 // A section route: its tab's page, or a redirect to the first tab.
@@ -24,8 +26,14 @@ function SectionPage({ section }: { section: string }) {
   const { tab } = useParams();
   const s = SECTIONS.find((x) => x.id === section)!;
   const Page = tab ? PAGES[section][tab] : undefined;
-  if (!Page) return <Navigate to={`${s.path}/${s.tabs[0].id}`} replace />;
+  if (!Page) return <Navigate to={firstTab(s)} replace />;
   return <Page />;
+}
+
+// An old route: to its new place, with its query (filters, sort, search) kept.
+function Moved({ to }: { to: string }) {
+  const { search } = useLocation();
+  return <Navigate to={to + search} replace />;
 }
 
 function NotFound() {
@@ -48,7 +56,9 @@ export function AppRoutes() {
             <Route path=":tab" element={<SectionPage section={id} />} />
           </Route>
         ))}
-        <Route path="search" element={<Search />} />
+        {Object.entries(MOVED).map(([from, to]) => (
+          <Route key={from} path={from} element={<Moved to={to} />} />
+        ))}
         <Route path="note" element={<Note />} />
         <Route path="health" element={<Health />} />
         <Route path="*" element={<NotFound />} />

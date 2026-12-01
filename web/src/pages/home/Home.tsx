@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { useGraphHealth, useHealth, useHubs, useMostWanted, useRules, useSummary } from "../../api/hooks";
 import { NoteLink } from "../../components/NoteLink";
 import { ErrorBox } from "../../components/QueryState";
-import { SECTIONS, type Section } from "../../sections";
+import { firstTab, SECTIONS, type Section } from "../../sections";
 import type { ReactNode } from "react";
 
 function HealthStrip() {
@@ -37,7 +37,7 @@ function SectionCard({ section, preview }: { section: Section; preview: ReactNod
   return (
     <article className="section-card">
       <h2 className="question">
-        <Link to={`${section.path}/${section.tabs[0].id}`}>{section.question}</Link>
+        <Link to={firstTab(section)}>{section.question}</Link>
       </h2>
       <ul className="card-tabs">
         {section.tabs.map((t) => (
@@ -66,7 +66,7 @@ function Top3<T>({ title, rows, render }: { title: string; rows?: T[]; render: (
 }
 
 export function Home() {
-  const [gaps, structure, connections] = SECTIONS.slice(1, 4);
+  const [connect, understand, evaluate, recall] = SECTIONS.slice(1, 5);
   const wanted = useMostWanted();
   const hubs = useHubs(50);
   const rules = useRules();
@@ -78,21 +78,21 @@ export function Home() {
       <HealthStrip />
       <div className="cards">
         <SectionCard
-          section={gaps}
+          section={connect}
           preview={
             <Top3
-              title="Most linked notes not written yet"
-              rows={wanted.data}
+              title="Lines to paste"
+              rows={candidates}
               render={(r) => (
-                <li key={r.target}>
-                  <span className="wanted">{r.target}</span> <span className="muted">{r.notes} links</span>
+                <li key={`${r.a}|${r.c}`}>
+                  <NoteLink path={r.a} showLabel={false} /> <code>{r.suggest}</code>
                 </li>
               )}
             />
           }
         />
         <SectionCard
-          section={structure}
+          section={understand}
           preview={
             <Top3
               title="Top hubs"
@@ -106,14 +106,14 @@ export function Home() {
           }
         />
         <SectionCard
-          section={connections}
+          section={evaluate}
           preview={
             <Top3
-              title="Lines to paste"
-              rows={candidates}
+              title="Most linked notes not written yet"
+              rows={wanted.data}
               render={(r) => (
-                <li key={`${r.a}|${r.c}`}>
-                  <NoteLink path={r.a} showLabel={false} /> <code>{r.suggest}</code>
+                <li key={r.target}>
+                  <span className="wanted">{r.target}</span> <span className="muted">{r.notes} links</span>
                 </li>
               )}
             />
@@ -125,10 +125,10 @@ export function Home() {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
+          if (q.trim()) navigate(`${firstTab(recall)}?q=${encodeURIComponent(q.trim())}`);
         }}
       >
-        <label htmlFor="home-q" className="question">Where do my notes talk about this?</label>
+        <label htmlFor="home-q" className="question">{recall.question}</label>
         <div className="search-row">
           <input id="home-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="tham ái là gì, data lineage, …" />
           <button type="submit">Search</button>
