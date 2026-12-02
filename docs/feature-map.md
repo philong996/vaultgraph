@@ -36,6 +36,12 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 - **Hub notes**
 	- Question: What are my core ideas?
 	- Technique: Graph (PageRank, degree centrality)
+- **Hub synthesis**
+	- Question: What does the knowledge around this hub say, and how is it organized?
+	- Technique: Graph (the notes within 2–3 hops of a hub, with the typed path from each one to the hub) + LLM groups them into themes and writes a structured outline
+		- Each theme has a name, a short synthesis, and its notes as wikilinks, each with its role toward the hub (part of, example of, cause, consequence, contrast, source)
+		- Every claim cites the notes it comes from; notes the LLM can't place are listed as unplaced, not dropped
+	- Note: a multi-hop graph view gets too dense to read once a hub has dozens of neighbours; this outline replaces the picture
 - **Topic map**
 	- Question: How do my topics relate to each other?
 	- Technique: Graph (collapse each cluster to one node, keep the edges between clusters)
