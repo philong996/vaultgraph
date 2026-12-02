@@ -98,6 +98,10 @@ def test_hubs_rank_and_leave_no_gds_graph(small, db):
     assert scores == sorted(scores, reverse=True)
     by = {r["path"].rsplit("/", 1)[-1][:-3]: r for r in result.rows}
     assert by["Root"]["in_links"] == 4 and by["Root"]["score"] > by["Lonely"]["score"]
+    # Leaf and Inst reach Root through Mid; Cause reaches Final through Effect.
+    assert (by["Root"]["reach_2"], by["Root"]["reach_3"]) == (6, 6)
+    assert (by["Final"]["in_links"], by["Final"]["reach_2"]) == (1, 2)
+    assert by["Cyc A"]["reach_3"] == 1  # a cycle does not count the note itself
     assert len(result.rows) == len(NOTES)
     assert db.execute_query("CALL gds.graph.list() YIELD graphName RETURN count(*) AS c").records[0]["c"] == 0
 

@@ -251,8 +251,9 @@ def render(k: Knowledge, now: datetime | None = None) -> str:
     if k.hubs.error:
         out.append(f"{k.hubs.error}.")
     else:
-        out += [f"Top {len(k.hubs.rows)} by PageRank over `LINKS_TO`, weighted by link count.", ""]
-        out += md.table(k.hubs.rows, ["rank", "path", "label", "score", "in_links"])
+        out += [f"Top {len(k.hubs.rows)} by PageRank over `LINKS_TO`, weighted by link count. "
+                "The hop columns count the distinct notes that link here within 2 and 3 hops.", ""]
+        out += md.table(k.hubs.rows, ["rank", "path", "label", "score", "in_links", "reach_2", "reach_3"])
 
     out += ["", f"## {SECTIONS['hierarchy']}", "", "`belong-to` and `instance-of` relations.", "", "### Problems", ""]
     problems = [f"- Cycle: {' → '.join(md.name(p) for p in c)} → {md.name(c[0])}" for c in k.hierarchy.cycles]

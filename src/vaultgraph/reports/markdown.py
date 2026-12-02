@@ -12,7 +12,8 @@ Rows = list[dict[str, Any]]
 # Columns whose values are note paths, shown as file names.
 PATH_COLUMNS = {"path", "source", "target", "a", "b", "c"}
 
-HEADERS = {"path": "note", "a": "note A", "b": "via B", "suggest": "add to A", "in_links": "incoming links"}
+HEADERS = {"path": "note", "a": "note A", "b": "via B", "suggest": "add to A", "in_links": "incoming links",
+           "reach_2": "within 2 hops", "reach_3": "within 3 hops"}
 
 
 def name(path: str) -> str:

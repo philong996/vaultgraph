@@ -87,7 +87,7 @@ def sample(**kw) -> Knowledge:
         ],
         open_questions=[{"path": "Evergreen/Why.md", "links": 3, "words": 12}],
         hubs=Hubs([{"rank": 1, "path": "Evergreen/Data Architecture.md", "label": "Evergreen", "score": 5.34567,
-                    "in_links": 31}]),
+                    "in_links": 31, "reach_2": 36, "reach_3": 36}]),
         hierarchy=build_hierarchy([e("Mid", "Root"), e("A", "P1"), e("A", "P2")]),
         rules={"belong_chain": [{"a": "Evergreen/Leaf.md", "b": "Evergreen/Mid.md", "c": "Evergreen/Plant Biology.md",
                                  "suggest": suggestion("belong_chain", "Evergreen/Plant Biology.md")}]},

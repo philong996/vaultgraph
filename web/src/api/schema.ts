@@ -417,6 +417,10 @@ export interface components {
             path: string;
             /** Rank */
             rank: number;
+            /** Reach 2 */
+            reach_2: number;
+            /** Reach 3 */
+            reach_3: number;
             /** Score */
             score: number;
         };

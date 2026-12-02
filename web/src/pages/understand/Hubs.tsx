@@ -13,13 +13,15 @@ const columns: Column<Row>[] = [
   { key: "label", label: "Type", value: (r) => r.label, nowrap: true },
   { key: "score", label: "PageRank", value: (r) => r.score, render: (r) => r.score.toFixed(3), numeric: true },
   { key: "in_links", label: "Incoming links", value: (r) => r.in_links, numeric: true },
+  { key: "reach_2", label: "Within 2 hops", value: (r) => r.reach_2, numeric: true },
+  { key: "reach_3", label: "Within 3 hops", value: (r) => r.reach_3, numeric: true },
 ];
 
 export function Hubs() {
   const q = useHubs(50);
   return (
     <section>
-      <p className="lede">Your core ideas: the top 50 notes by PageRank over links, weighted by how often each link is written.</p>
+      <p className="lede">Your core ideas: the top 50 notes by PageRank over links, weighted by how often each link is written. The hop columns count the distinct notes that reach each one through a chain of up to 2 or 3 links.</p>
       <QueryState query={q}>
         {(h) =>
           h.error ? (

@@ -140,6 +140,8 @@ class HubRow(BaseModel):
     label: str | None
     score: float
     in_links: int
+    reach_2: int  # distinct notes linking here within 2 hops
+    reach_3: int  # ... within 3 hops
 
 
 class Hubs(BaseModel):

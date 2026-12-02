@@ -525,6 +525,14 @@
             "title": "Rank",
             "type": "integer"
           },
+          "reach_2": {
+            "title": "Reach 2",
+            "type": "integer"
+          },
+          "reach_3": {
+            "title": "Reach 3",
+            "type": "integer"
+          },
           "score": {
             "title": "Score",
             "type": "number"
@@ -535,7 +543,9 @@
           "path",
           "label",
           "score",
-          "in_links"
+          "in_links",
+          "reach_2",
+          "reach_3"
         ],
         "title": "HubRow",
         "type": "object"
