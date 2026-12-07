@@ -44,6 +44,9 @@ export const useFindNotes = (q: string) =>
     enabled: q.trim().length > 0,
   });
 
+export const useNoteList = () =>
+  useQuery({ queryKey: ["notes", "all"], queryFn: () => getJson<S["NoteRow"][]>("/notes/all") });
+
 export const useNote = (path: string) =>
   useQuery({ queryKey: ["note", path], queryFn: () => getJson<S["NoteDetail"]>("/note", { path }), enabled: !!path });
 

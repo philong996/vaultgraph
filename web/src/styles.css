@@ -595,6 +595,44 @@ button[type="submit"],
   margin-left: auto;
 }
 
+/* The notes list's filters: one labelled select each, set ones marked. */
+.note-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.note-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.note-filter select {
+  font: inherit;
+  font-size: var(--step-0);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--frame);
+  border-radius: var(--radius);
+  padding: 0.25rem 0.4rem;
+  max-width: 14rem;
+}
+
+.note-filter.on span {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.note-filter.on select {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .toggle {
   display: inline-flex;
   align-items: center;

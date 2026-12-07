@@ -13,10 +13,10 @@ from typing import Any
 from pydantic import BaseModel
 
 from vaultgraph.models.lexical import ChunkHit
-from vaultgraph.notes import EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef
+from vaultgraph.notes import EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef, NoteRow
 
 __all__ = [
-    "ChunkHit", "EdgeGroup", "EdgeNote", "GraphEdge", "GraphNode", "Neighbourhood", "NoteDetail", "NoteRef",
+    "ChunkHit", "EdgeGroup", "EdgeNote", "GraphEdge", "GraphNode", "Neighbourhood", "NoteDetail", "NoteRef", "NoteRow",
 ]
 
 

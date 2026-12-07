@@ -225,6 +225,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All Notes
+         * @description Every note with its type, size, and links, for the notes list's filters.
+         */
+        get: operations["all_notes_api_notes_all_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -563,6 +583,62 @@ export interface components {
             subtype?: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * NoteRow
+         * @description One row of the notes list: what a note is and how connected it is.
+         */
+        NoteRow: {
+            /**
+             * Chunks
+             * @default 0
+             */
+            chunks: number;
+            /**
+             * Empty
+             * @default false
+             */
+            empty: boolean;
+            /** Label */
+            label?: string | null;
+            /**
+             * Links In
+             * @default 0
+             */
+            links_in: number;
+            /**
+             * Links Out
+             * @default 0
+             */
+            links_out: number;
+            /** Mtime */
+            mtime?: string | null;
+            /** Path */
+            path: string;
+            /** Subtype */
+            subtype?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Title */
+            title: string;
+            /**
+             * Typed
+             * @default 0
+             */
+            typed: number;
+            /**
+             * Unresolved
+             * @default 0
+             */
+            unresolved: number;
+            /**
+             * Words
+             * @default 0
+             */
+            words: number;
         };
         /** OpenQuestionRow */
         OpenQuestionRow: {
@@ -988,6 +1064,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    all_notes_api_notes_all_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteRow"][];
                 };
             };
         };

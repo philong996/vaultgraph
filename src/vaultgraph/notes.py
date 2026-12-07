@@ -1,7 +1,8 @@
 """One note and its surroundings: feature functions for the note page and the go-to-note box.
 
 `note()` returns a note's properties and edges, `neighbourhood()` the notes and
-edges within one or two hops for the graph view, `find_notes()` notes by title.
+edges within one or two hops for the graph view, `find_notes()` notes by title,
+`note_list()` every note with the facts the notes list filters on.
 The breadth-first expansion and the edge grouping are pure, so they can be
 tested without Neo4j. See specs/04-web-ui/spec.md, New feature functions.
 """
@@ -60,6 +61,24 @@ class NoteDetail(BaseModel):
     properties: dict[str, Any] = {}
     out_edges: list[EdgeGroup] = []
     in_edges: list[EdgeGroup] = []
+    chunks: int = 0
+
+
+class NoteRow(BaseModel):
+    """One row of the notes list: what a note is and how connected it is."""
+
+    path: str
+    title: str
+    label: str | None = None
+    subtype: str | None = None
+    tags: list[str] = []
+    words: int = 0
+    empty: bool = False
+    mtime: datetime | None = None
+    links_in: int = 0  # distinct notes with an edge to this one
+    links_out: int = 0  # distinct notes this one has an edge to
+    typed: int = 0  # edges other than LINKS_TO, either direction
+    unresolved: int = 0  # links to notes that do not exist
     chunks: int = 0
 
 
@@ -171,3 +190,8 @@ def find_notes(client: GraphClient, query: str, limit: int = 20) -> list[NoteRef
     if not q:
         return []
     return [NoteRef(**r) for r in client.run_named("notes/find", q=q, limit=limit)]
+
+
+def note_list(client: GraphClient) -> list[NoteRow]:
+    """Every note, by path. Returned whole (about 1200 rows): the app filters and sorts."""
+    return [NoteRow(**{k: native(v) for k, v in r.items()}) for r in client.run_named("notes/list")]

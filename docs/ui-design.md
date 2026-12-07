@@ -198,7 +198,7 @@ The feature map's MCP tools are not a page; they are the MCP server (`architectu
 
 **Graph health** (`/health`) sits in the top bar between Home and Connect, as one page with no tabs; the status dot and the Home health strip link to it too. It is not a feature map group: it checks the graph every feature reads. The vector index's chunk count is listed under Totals, beside notes and edges.
 
-Outside the top bar, reached by links: **Note** (`/note?path=`, from every note name, the go-to-note box, and search results).
+Outside the top bar, reached by links: **Note** (`/note?path=`, from every note name, the go-to-note box, and search results), and **Notes** (`/notes?…`, from the Graph health metrics: the note total, empty notes, the vector index, each type and subtype). Notes lists every note (`GET /api/notes/all`) with its type, subtype, words, notes linked in and out, typed edges, unresolved links, chunks, and modified date. Its filters (type, subtype, tag, and yes/no for empty, linked, typed relations, unresolved links, embedded) live in the URL and are defined once in `web/src/noteFilters.ts`, so any page can link to a slice with `notesUrl()`; a new filter is one entry there. `linked=no` is the same set as Evaluate › Orphans.
 
 Rules:
 - **A section route without a tab** redirects to its first tab. A section with one tab shows no tab bar.

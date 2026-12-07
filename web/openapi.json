@@ -897,6 +897,102 @@
         "title": "NoteRef",
         "type": "object"
       },
+      "NoteRow": {
+        "description": "One row of the notes list: what a note is and how connected it is.",
+        "properties": {
+          "chunks": {
+            "default": 0,
+            "title": "Chunks",
+            "type": "integer"
+          },
+          "empty": {
+            "default": false,
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "links_in": {
+            "default": 0,
+            "title": "Links In",
+            "type": "integer"
+          },
+          "links_out": {
+            "default": 0,
+            "title": "Links Out",
+            "type": "integer"
+          },
+          "mtime": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mtime"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "typed": {
+            "default": 0,
+            "title": "Typed",
+            "type": "integer"
+          },
+          "unresolved": {
+            "default": 0,
+            "title": "Unresolved",
+            "type": "integer"
+          },
+          "words": {
+            "default": 0,
+            "title": "Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "title"
+        ],
+        "title": "NoteRow",
+        "type": "object"
+      },
       "OpenQuestionRow": {
         "properties": {
           "links": {
@@ -1620,6 +1716,29 @@
           }
         },
         "summary": "Find Notes"
+      }
+    },
+    "/api/notes/all": {
+      "get": {
+        "description": "Every note with its type, size, and links, for the notes list's filters.",
+        "operationId": "all_notes_api_notes_all_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteRow"
+                  },
+                  "title": "Response All Notes Api Notes All Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "All Notes"
       }
     },
     "/api/search": {

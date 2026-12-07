@@ -1,4 +1,4 @@
-"""One note, its neighbourhood, and notes by title. The note is a query parameter,
+"""One note, its neighbourhood, notes by title, and every note for the notes list. The note is a query parameter,
 since vault paths hold `/`, spaces, and Vietnamese characters."""
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from vaultgraph import notes as note_features
 from vaultgraph.api.deps import client
-from vaultgraph.api.models import Neighbourhood, NoteDetail, NoteRef
+from vaultgraph.api.models import Neighbourhood, NoteDetail, NoteRef, NoteRow
 from vaultgraph.graph.client import GraphClient
 
 router = APIRouter()
@@ -20,6 +20,12 @@ def find_notes(
     g: GraphClient = Depends(client),
 ) -> list[NoteRef]:
     return note_features.find_notes(g, q, limit)
+
+
+@router.get("/notes/all", response_model=list[NoteRow])
+def all_notes(g: GraphClient = Depends(client)) -> list[NoteRow]:
+    """Every note with its type, size, and links, for the notes list's filters."""
+    return note_features.note_list(g)
 
 
 @router.get("/note", response_model=NoteDetail)

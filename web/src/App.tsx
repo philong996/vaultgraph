@@ -8,6 +8,7 @@ import { ReadingGap } from "./pages/evaluate/ReadingGap";
 import { Health } from "./pages/health/Health";
 import { Home } from "./pages/home/Home";
 import { Note } from "./pages/note/Note";
+import { Notes } from "./pages/notes/Notes";
 import { Search } from "./pages/recall/Search";
 import { Hierarchy } from "./pages/understand/Hierarchy";
 import { Hubs } from "./pages/understand/Hubs";
@@ -60,6 +61,7 @@ export function AppRoutes() {
           <Route key={from} path={from} element={<Moved to={to} />} />
         ))}
         <Route path="note" element={<Note />} />
+        <Route path="notes" element={<Notes />} />
         <Route path="health" element={<Health />} />
         <Route path="*" element={<NotFound />} />
       </Route>

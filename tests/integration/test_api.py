@@ -115,6 +115,21 @@ def test_note_properties_of_literature(api):
     assert n["label"] == "Literature" and "title_key" not in n["properties"]
 
 
+def test_note_list_counts_and_matches_graph_health(api):
+    rows = get(api, "/notes/all")
+    health = get(api, "/graph-health")
+    assert len(rows) == health["notes"] and sum(r["empty"] for r in rows) == health["empty_notes"]
+    by_label = {r["label"]: r["notes"] for r in health["by_label"]}
+    assert {lbl: sum(r["label"] == lbl for r in rows) for lbl in by_label} == by_label
+    mid = next(r for r in rows if r["path"] == "Evergreen/Mid.md")
+    # Leaf and Inst link to Mid with a typed relation and a LINKS_TO each: counted once per note.
+    assert mid["links_in"] == 2 and mid["links_out"] == 1
+    assert mid["typed"] == 3 and mid["chunks"] == 1
+    # The notes with no link either way are the orphans.
+    unlinked = {r["path"] for r in rows if r["links_in"] + r["links_out"] == 0}
+    assert unlinked == {r["path"] for r in get(api, "/knowledge/orphans")}
+
+
 def test_unknown_note_is_404(api):
     for path in ("/note", "/neighbourhood"):
         r = api.get(f"/api{path}", params={"path": "Evergreen/Nope.md"})

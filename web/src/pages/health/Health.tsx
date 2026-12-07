@@ -1,7 +1,9 @@
+import { Link } from "react-router";
 import { useGraphHealth, useHealth } from "../../api/hooks";
 import { NoteLink } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
 import { QueryState } from "../../components/QueryState";
+import { notesUrl } from "../../noteFilters";
 
 function Cells({ row }: { row: Record<string, unknown> }) {
   return (
@@ -36,12 +38,12 @@ export function Health() {
           <>
             <Panel title="Totals" flush>
             <dl className="facts totals">
-              <div><dt>Notes</dt><dd>{g.notes} <span className="muted">({g.empty_notes} empty)</span></dd></div>
+              <div><dt>Notes</dt><dd><Link to={notesUrl()}>{g.notes}</Link> <Link to={notesUrl({ empty: "yes" })} className="muted">({g.empty_notes} empty)</Link></dd></div>
               <div><dt>Edges</dt><dd>{g.edges}</dd></div>
-              <div><dt>Unresolved targets</dt><dd>{g.unresolved_targets}</dd></div>
+              <div><dt>Unresolved targets</dt><dd><Link to="/evaluate/most-wanted">{g.unresolved_targets}</Link></dd></div>
               <div><dt>Duplicate titles</dt><dd>{g.duplicate_titles.length}</dd></div>
               {health.data ? (
-                <div><dt>Vector index</dt><dd>{health.data.vector_index ? `${health.data.chunks} chunks` : "none: run `vaultgraph embed`"}</dd></div>
+                <div><dt>Vector index</dt><dd>{health.data.vector_index ? <Link to={notesUrl({ embedded: "yes" })}>{health.data.chunks} chunks</Link> : "none: run `vaultgraph embed`"}</dd></div>
               ) : null}
             </dl>
             </Panel>
@@ -72,7 +74,7 @@ export function Health() {
                 <table>
                   <tbody>
                     {g.by_label.map((r) => (
-                      <tr key={r.label}><td><span className={`label-mark label-${r.label.toLowerCase()}`} aria-hidden="true" />{r.label}</td><td className="num">{r.notes}</td></tr>
+                      <tr key={r.label}><td><span className={`label-mark label-${r.label.toLowerCase()}`} aria-hidden="true" /><Link to={notesUrl({ label: r.label })}>{r.label}</Link></td><td className="num"><Link to={notesUrl({ label: r.label })}>{r.notes}</Link></td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -81,7 +83,7 @@ export function Health() {
                 <table>
                   <tbody>
                     {g.by_subtype.map((r) => (
-                      <tr key={`${r.label}/${r.subtype}`}><td>{r.label}</td><td>{r.subtype}</td><td className="num">{r.notes}</td></tr>
+                      <tr key={`${r.label}/${r.subtype}`}><td>{r.label}</td><td><Link to={notesUrl({ label: r.label, subtype: r.subtype })}>{r.subtype}</Link></td><td className="num"><Link to={notesUrl({ label: r.label, subtype: r.subtype })}>{r.notes}</Link></td></tr>
                     ))}
                   </tbody>
                 </table>
