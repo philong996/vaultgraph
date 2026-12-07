@@ -513,7 +513,7 @@ export interface components {
         };
         /**
          * KnowledgeSummary
-         * @description The counts at the top of knowledge.md, with the non-empty counts the tabs show first.
+         * @description A count for each knowledge feature, with the non-empty counts the tabs show first.
          */
         KnowledgeSummary: {
             /** Hierarchy Edges */

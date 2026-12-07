@@ -1,12 +1,12 @@
 # Architecture and code structure
 
-The components, data flow, and repository layout for the project. It builds on `01-project-plan.md` (phases) and `02-graph-design.md` (Neo4j schema). Phases 0–3 are built: the parser, sync into Neo4j, and the graph health and knowledge reports (`01-graph-build/spec.md`, `02-stat-report/spec.md`). Phase 4 has its first part: chunks, embeddings, and `vaultgraph search` (`03-embedding-chunks/spec.md`). The backend API and the web app are built (`04-web-ui/spec.md`, design in `ui-design.md`). Later components appear here so their place is known; their folders are created when their work starts.
+The components, data flow, and repository layout for the project. It builds on `01-project-plan.md` (phases) and `02-graph-design.md` (Neo4j schema). Phases 0–3 are built: the parser, sync into Neo4j, and the graph health and knowledge features. Phase 4 has its first part: chunks, embeddings, and search. The backend API and the web app are built (`04-web-ui/spec.md`, design in `ui-design.md`). Later components appear here so their place is known; their folders are created when their work starts.
 
 The results reach people and other programs through three interfaces over the same code:
 
 | Interface | For | Built |
 | --- | --- | --- |
-| **CLI** (`vaultgraph`) | Running sync and writing reports, e.g. `output/graph-health.md` and `output/knowledge.md` | Yes |
+| **CLI** (`vaultgraph`) | Ingestion only: parse the vault, sync it into Neo4j, embed. Results are read in the web app, not the CLI | Yes |
 | **Backend API** (`vaultgraph serve`) + **React web app** (`web/`) | Browsing and interacting with the results in a browser; two processes on two ports | Yes |
 | **MCP server** (`vaultgraph mcp`) | Chat applications (Claude Desktop, other MCP clients) asking about the vault | Planned |
 
@@ -32,7 +32,7 @@ The results reach people and other programs through three interfaces over the sa
 | `sync.pipeline` | Run scan → detect changes → parse → resolve, and write `output/notes.jsonl` and the sync run report `output/sync-run.md` as debug artifacts | all of the above | `output/` | 1 |
 | `sync.runner` | One `sync`: read Neo4j state → pipeline → delete guard → schema → load | `sync.pipeline`, `graph` | Neo4j | 2 |
 | `graph` | Neo4j driver, schema setup, loader (`MERGE` by `path`, delete removed notes, rebuild a note's outgoing edges), named query runner | `queries/` (with `queries/schema.cypher`) | Neo4j | 2 |
-| `reports` | Feature functions over the graph (graph health in `reports/graph_health.py`; most-wanted notes, orphans, reading gap, open questions, hierarchy, rule candidates in `reports/knowledge.py`), and the two reports `output/graph-health.md` and `output/knowledge.md` | `graph`, `analytics` | `output/` | 2–3 |
+| `reports` | Feature functions over the graph (graph health in `reports/graph_health.py`; most-wanted notes, orphans, reading gap, open questions, hierarchy, rule candidates in `reports/knowledge.py`) | `graph`, `analytics` | | 2–3 |
 | `analytics` | GDS algorithms. Today: PageRank on a temporary in-memory graph, streamed, nothing written. Later: Leiden, betweenness, participation coefficient | `graph` | Neo4j properties (Phase 5) | 3, 5 |
 | `api` | HTTP JSON API over the feature functions, on its own port; serves no HTML | feature functions | | UI |
 | `web` | React web app on its own port: browse and filter the results, explore the hierarchy and a note's neighbourhood, search; later Q&A and the suggestion review queue | `api` | | UI |
@@ -60,7 +60,6 @@ flowchart LR
     L --> N
     R -.debug.-> J[output/notes.jsonl]
     N --> F[feature functions<br/>reports, analytics, later qa, suggestions]
-    F --> RP[cli: graph-health.md, knowledge.md]
     F --> API[api] --> WEB[React web app]
     F --> MCP[mcp] --> CHAT[chat applications]
     N --> E[embed] --> N
@@ -95,13 +94,12 @@ The shared layer of principle 4. Each function takes a `GraphClient` and plain p
 | `note` (`notes.py`) | One note: properties, edges in and out by type, unresolved targets | API, MCP |
 | `neighbourhood` (`notes.py`) | Notes and edges within 1–2 hops of a note, for the graph view | API |
 | `find_notes` (`notes.py`) | Notes by part of their title, for the go-to-note box | API, MCP |
-| `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | CLI, API, MCP |
+| `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | API, MCP |
 
-The reports are two commands, `vaultgraph graph-health` and `vaultgraph knowledge`, so each stays readable on its own (split from the single `vaultgraph stats` and `output/stats.md` on 2026-11-26):
+The features have no CLI command or Markdown file: a table in a file was hard to read, so the API and the web app show them (the CLI's Markdown reports were removed on 2026-12-07):
 
-- `reports/graph_health.py` collects and renders `output/graph-health.md`.
-- `reports/knowledge.py` has one function per feature (`most_wanted()`, `orphans()`, `reading_gap()`, `open_questions()`, `hierarchy()`, `rule_candidates()`; hubs are `analytics.hubs.rank()`), and its `collect()` calls them to render `output/knowledge.md`.
-- `reports/markdown.py` holds what both renderers share: file names, anchors, tables, the report header.
+- `reports/graph_health.py` collects graph health.
+- `reports/knowledge.py` has one function per feature (`most_wanted()`, `orphans()`, `reading_gap()`, `open_questions()`, `hierarchy()`, `rule_candidates()`; hubs are `analytics.hubs.rank()`), and its `collect()` calls them.
 
 ## Backend API
 `src/vaultgraph/api/`, started by `vaultgraph serve`. The full UI design, backend and web app, now and per phase, is in `ui-design.md`.
@@ -120,8 +118,8 @@ The endpoints fall into a few general groups. Exact paths, parameters, and respo
 | Group | Covers | Phase |
 | --- | --- | --- |
 | Health | System status: whether Neo4j and GDS are reachable, the vault path, the last sync | UI |
-| Graph health | The content of `graph-health.md`: counts by label, subtype, and edge type, the four checks, duplicate titles | UI |
-| Knowledge stats | A summary count for each knowledge feature, as at the top of `knowledge.md`; the rows come from the feature endpoints | UI |
+| Graph health | Counts by label, subtype, and edge type, the four checks, duplicate titles | UI |
+| Knowledge stats | A summary count for each knowledge feature; the rows come from the feature endpoints | UI |
 | Knowledge features | One read endpoint per feature function (most-wanted, orphans, reading gap, open questions, hubs, hierarchy, rule candidates), with that function's parameters as query parameters | UI |
 | Notes | One note with its edges, and its neighbourhood for the graph view | UI |
 | Search | Vector and full-text search over chunks | 4 |
@@ -149,7 +147,7 @@ The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't
   Outside the top bar: the Note page (properties, typed edges in and out, unresolved links, hierarchy, a graph of its neighbourhood), reached from every note name, and Graph health, reached from the status dot.
 
 - **Graph view:** Cytoscape.js for the neighbourhood and hierarchy graphs.
-- **Notes are shown by file name**, as in `knowledge.md`; the full path is in the note page.
+- **Notes are shown by file name**; the full path is in the note page.
 - **Build:** `npm run build` writes `web/dist/`, which `npm run preview` serves on the app's port. Node 24 is the required runtime.
 
 ## MCP server
@@ -228,10 +226,9 @@ obsidian_knowledge_base/
 │   │   ├── schema.py           # apply schema.cypher
 │   │   ├── rows.py             # parsed notes → node and edge rows (no Neo4j)
 │   │   └── loader.py           # MERGE notes, rebuild edges, delete removed
-│   ├── reports/                # P2–3: feature functions and the Markdown reports
-│   │   ├── markdown.py         # shared: file names, anchors, tables, header
-│   │   ├── graph_health.py     # graph health, render graph-health.md
-│   │   └── knowledge.py        # most-wanted, orphans, reading gap, open questions, hierarchy, rules; render knowledge.md
+│   ├── reports/                # P2–3: feature functions over the graph
+│   │   ├── graph_health.py     # counts, checks, duplicate titles
+│   │   └── knowledge.py        # most-wanted, orphans, reading gap, open questions, hierarchy, rules
 │   ├── analytics/              # P3: PageRank; P5: Leiden, bridges
 │   │   └── hubs.py
 │   ├── notes.py                # UI: note(), neighbourhood(), find_notes()
@@ -272,7 +269,7 @@ obsidian_knowledge_base/
 │   ├── expected/               # P1: expected ParsedNotes
 │   ├── unit/                   # parser, resolver, rows, report rendering (no Neo4j)
 │   └── integration/            # sync, features, API, MCP on a throwaway Neo4j
-└── output/                     # gitignored: notes.jsonl, sync-run.md, graph-health.md, knowledge.md, embed-run.md, pipeline-run.md
+└── output/                     # gitignored: notes.jsonl, sync-run.md, embed-run.md, pipeline-run.md
 ```
 
 ## CLI commands
@@ -283,18 +280,15 @@ obsidian_knowledge_base/
 | `vaultgraph parse <file>` | Print the `ParsedNote` for one note, for debugging the parser | 1 |
 | `vaultgraph schema` | Apply constraints and indexes | 2 |
 | `vaultgraph sync` | Run the sync pipeline and load Neo4j. `--full` ignores `mtime` and rebuilds every note; `--dry-run` writes only `output/`; `--offline` doesn't read Neo4j; `--allow-deletes` skips the delete guard. | 1–2 |
-| `vaultgraph graph-health` | Write `output/graph-health.md`: counts by label, subtype, and edge type, the four checks, duplicate titles, last sync | 2 |
-| `vaultgraph knowledge` | Write `output/knowledge.md`: the Phase 3 knowledge features | 3 |
 | `vaultgraph serve` | Run the backend API on `127.0.0.1:<api.port>`; `--port`, `--reload`. The web app runs on its own port | UI |
 | `vaultgraph mcp` | Run the MCP server over stdio, for a chat application to start | UI |
 | `vaultgraph embed` | Chunk and embed new or changed notes, write `output/embed-run.md`. `--full` re-chunks every note; `--rebuild` drops the index and all chunks first; `--dry-run` writes nothing. | 4 |
 | `vaultgraph pipeline` | The full flow: `sync`, then `embed`, in one run; notes sync parsed go to embed as they are. Writes `output/pipeline-run.md`. `--full`, `--allow-deletes` as for `sync`. | 4 |
-| `vaultgraph search "<query>"` | The notes whose chunks are nearest to the query | 4 |
 | `vaultgraph suggest` | Generate missing link and rule suggestions | 4 |
 | `vaultgraph cluster` | Run Leiden, name topics, write the topic map | 5 |
 | `vaultgraph ask "<question>"` | Local Q&A | 6 |
 
-Makefile: `make graph-health` and `make knowledge` run the two report commands, `make serve-api` runs the API, and `make serve-web` runs the web app's dev server (installing its packages first when needed). The web app's other commands (`npm run build`, `npm run preview`, `npm test`, `npm run gen:api`) run in `web/`, and the MCP server is started by the chat application, so neither gets a Makefile target.
+Makefile: `make sync`, `make embed`, and `make pipeline` run ingestion, `make serve-api` runs the API, and `make serve-web` runs the web app's dev server (installing its packages first when needed). The web app's other commands (`npm run build`, `npm run preview`, `npm test`, `npm run gen:api`) run in `web/`, and the MCP server is started by the chat application, so neither gets a Makefile target.
 
 ## Libraries
 
@@ -318,4 +312,4 @@ Makefile: `make graph-health` and `make knowledge` run the two report commands, 
 - **API tests** use FastAPI's `TestClient` on the same throwaway Neo4j: each endpoint's status and JSON shape, the `Host` check, `503` when Neo4j is down.
 - **MCP tests** call the server's tools in-process through the SDK's client, against the same throwaway Neo4j, and check each tool's result and its default limit.
 - **Web app tests** render pages with Vitest and React Testing Library against mocked API responses typed from the OpenAPI schema; `tsc --noEmit` catches API drift.
-- **Real-vault check:** after each parser change, run `vaultgraph sync --full` on the real vault and read `graph-health.md`. Large shifts in counts point to a parsing bug.
+- **Real-vault check:** after each parser change, run `vaultgraph sync --full` on the real vault and read the Graph health page. Large shifts in counts point to a parsing bug.

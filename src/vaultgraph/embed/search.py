@@ -1,6 +1,6 @@
 """Search over chunks: by meaning (vector index) and by words (full-text index).
 
-Feature functions for `vaultgraph search`, the API, and later the MCP `search`.
+Feature functions for the API's search, and later the MCP `search`.
 """
 
 from __future__ import annotations

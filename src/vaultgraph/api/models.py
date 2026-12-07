@@ -90,7 +90,7 @@ class GraphHealth(BaseModel):
 
 
 class KnowledgeSummary(BaseModel):
-    """The counts at the top of knowledge.md, with the non-empty counts the tabs show first."""
+    """A count for each knowledge feature, with the non-empty counts the tabs show first."""
 
     last_synced_at: datetime | None
     most_wanted: int

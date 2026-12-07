@@ -1,1 +1,1 @@
-"""Markdown reports built from Neo4j."""
+"""Feature functions over the graph: graph health and the knowledge features."""

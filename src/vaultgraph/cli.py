@@ -117,36 +117,6 @@ def sync(
         typer.echo(line)
 
 
-@app.command("graph-health")
-def graph_health() -> None:
-    """Write output/graph-health.md: graph counts, checks, and duplicate titles."""
-    from vaultgraph.graph.client import GraphClient
-    from vaultgraph.reports import graph_health as health_report
-
-    s = _load_settings()
-    with _neo4j(s), GraphClient(s.neo4j) as g:
-        result = health_report.collect(g, s)
-    path = health_report.write(result, s.output_dir / "graph-health.md")
-    typer.echo(f"Wrote {path}")
-    for title, rows in result.failed_checks.items():
-        typer.echo(f"Check failed: {title} ({rows} rows)", err=True)
-    if result.failed_checks:
-        raise typer.Exit(1)
-
-
-@app.command()
-def knowledge() -> None:
-    """Write output/knowledge.md: the Phase 3 knowledge features."""
-    from vaultgraph.graph.client import GraphClient
-    from vaultgraph.reports import knowledge as knowledge_report
-
-    s = _load_settings()
-    with _neo4j(s), GraphClient(s.neo4j) as g:
-        result = knowledge_report.collect(g, s)
-    path = knowledge_report.write(result, s.output_dir / "knowledge.md")
-    typer.echo(f"Wrote {path}")
-
-
 @app.command()
 def embed(
     full: bool = typer.Option(False, "--full", help="Chunk every note again; unchanged chunk text keeps its vector"),
@@ -195,30 +165,6 @@ def pipeline(
     typer.echo(f"Wrote {result.report_file}")
     if not result.ok:
         raise typer.Exit(1)
-
-
-@app.command()
-def search(
-    query: str = typer.Argument(..., help="What to look for, in any language"),
-    limit: int = typer.Option(10, "--limit", min=1, help="Notes to show"),
-) -> None:
-    """Find the notes whose chunks are nearest to QUERY."""
-    from vaultgraph.embed.search import search_chunks
-    from vaultgraph.graph.client import GraphClient
-    from vaultgraph.reports.markdown import name
-
-    s = _load_settings()
-    with _neo4j(s), _embed_errors(), GraphClient(s.neo4j) as g:
-        embedder, _ = _embedder(s)
-        hits = search_chunks(g, embedder, query, limit)
-    if not hits:
-        typer.echo("No results.")
-    for h in hits:
-        snippet = " ".join(h.text.split())
-        snippet = snippet if len(snippet) <= 100 else snippet[:99] + "…"
-        where = f" > {h.heading_path}" if h.heading_path else ""
-        typer.echo(f"{h.score:.3f}  {name(h.path)}{where}")
-        typer.echo(f"       {snippet}")
 
 
 @app.command()

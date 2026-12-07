@@ -1,4 +1,4 @@
-"""The knowledge features of knowledge.md: a summary, and one endpoint per feature."""
+"""The knowledge features: a summary, and one endpoint per feature."""
 
 from __future__ import annotations
 

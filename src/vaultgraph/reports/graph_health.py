@@ -1,21 +1,19 @@
-"""Graph health report: counts, checks, and duplicate titles, as `output/graph-health.md`.
+"""Graph health: counts, checks, and duplicate titles, shown by the API and the web app.
 
 Queries live in `queries/graph_health/`; a check passes when it returns no rows. The
-knowledge features are a separate report, in `reports/knowledge.py`. The
-results are only written to the file. See specs/02-stat-report/spec.md.
+knowledge features are in `reports/knowledge.py`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from vaultgraph.config import Settings
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.graph.rows import LINKS_TO
-from vaultgraph.reports import markdown as md
 from vaultgraph.text import relation_type
 
 Rows = list[dict[str, Any]]
@@ -77,50 +75,3 @@ def collect(client: GraphClient, settings: Settings) -> GraphHealth:
     s.checks = {name: q(name, **params.get(name, {})) for name in CHECKS}
     return s
 
-
-# --- Markdown ------------------------------------------------------------------
-
-
-def render(s: GraphHealth, now: datetime | None = None) -> str:
-    now = now or datetime.now(timezone.utc)
-    edges_total = sum(r["edges"] for r in s.edges)
-    passed = sum(not rows for rows in s.checks.values())
-
-    out = [
-        *md.header("Graph health", s.vault, s.last_synced_at, now),
-        "",
-        "## Summary",
-        "",
-        f"- Notes: {s.totals.get('notes', 0)} ({s.totals.get('empty_notes', 0)} empty)",
-        f"- Edges: {edges_total}",
-        f"- Distinct unresolved targets: {s.unresolved_distinct}",
-        f"- Checks: {passed} of {len(s.checks)} passed",
-        f"- Duplicate titles: {len(s.duplicate_titles)}",
-        "",
-        "## Notes by label",
-        "",
-        *md.table(s.by_label),
-        "",
-        "## Notes by label and subtype",
-        "",
-        *md.table(s.by_subtype),
-        "",
-        "## Edges by type",
-        "",
-        "`link_count` is the sum of `count` (only `LINKS_TO` has it).",
-        "",
-        *md.table(s.edges),
-        "",
-        "## Checks",
-        "",
-        "Each should be empty.",
-    ]
-    for check, title in CHECKS.items():
-        rows = s.checks.get(check, [])
-        out += ["", f"### {'PASS' if not rows else 'FAIL'}: {title}", "", *md.table(rows)]
-    out += ["", f"## Duplicate titles ({len(s.duplicate_titles)})", "", *md.table(s.duplicate_titles, full_paths=True)]
-    return "\n".join(out) + "\n"
-
-
-def write(s: GraphHealth, path: Path) -> Path:
-    return md.write(render(s), path)

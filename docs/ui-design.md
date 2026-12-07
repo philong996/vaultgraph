@@ -266,7 +266,7 @@ The MCP server (`architecture.md`) wraps the same feature functions; nothing in 
 | Schema drift | A unit test compares `create_app().openapi()` with `web/openapi.json`; `tsc --noEmit` checks the app against `schema.ts` |
 | App | Vitest and React Testing Library on mocked responses typed from `schema.ts` |
 | Writes (Phase 7) | `writeback` on a temporary copy of the fixture vault: the written line, a stale `409`, the dry-run setting, a path outside the included folders refused |
-| By hand | The Home and Graph health counts against `graph-health.md` and `knowledge.md` after each sync change |
+| By hand | The Home and Graph health counts against the sync report (`output/sync-run.md`) and a Cypher count in Neo4j after each sync change |
 
 ## Open questions
 - **Typed records first?** Moving the feature functions to Pydantic models before the MCP server would give the CLI, API, and MCP one set of records; the first UI build can validate dict rows in the API instead.

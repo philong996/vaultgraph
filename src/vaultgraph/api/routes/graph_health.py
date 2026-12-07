@@ -1,4 +1,4 @@
-"""The content of graph-health.md."""
+"""Graph health: counts, checks, and duplicate titles."""
 
 from __future__ import annotations
 

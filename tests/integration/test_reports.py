@@ -1,4 +1,4 @@
-"""Knowledge features on a small vault built to hit each one (specs/02-stat-report/spec.md)."""
+"""Graph health and the knowledge features on a small vault built to hit each one."""
 
 from __future__ import annotations
 
@@ -120,16 +120,8 @@ def test_failed_ranking_still_drops_the_gds_graph(small, db):
     assert db.execute_query("CALL gds.graph.list() YIELD graphName RETURN count(*) AS c").records[0]["c"] == 0
 
 
-def test_both_reports_render_on_the_small_vault(small, tmp_path):
+def test_graph_health_passes_and_agrees_with_knowledge(small):
     s, g = small
     health = graph_health.collect(g, s)
     assert health.failed_checks == {}
-    text = graph_health.write(health, tmp_path / "graph-health.md").read_text(encoding="utf-8")
-    assert "### PASS: Self-loops" in text and "## Orphans" not in text
-
-    k = knowledge.collect(g, s)
-    assert k.last_synced_at == health.last_synced_at
-    text = knowledge.write(k, tmp_path / "knowledge.md").read_text(encoding="utf-8")
-    assert "- Cycle: Cyc A.md → Cyc B.md → Cyc A.md" in text
-    assert "| Inst.md | Mid.md | `(belong-to:: [[Root]])` |" in text
-    assert "## Checks" not in text
+    assert knowledge.collect(g, s).last_synced_at == health.last_synced_at

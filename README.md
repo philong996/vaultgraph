@@ -36,8 +36,6 @@ uv run pytest
 make up                       # start Neo4j
 make sync-dry-run             # read Neo4j and the vault, write output/, change nothing
 make sync                     # load the changes into Neo4j, in one transaction
-make graph-health             # output/graph-health.md: counts and consistency checks
-make knowledge                # output/knowledge.md: the knowledge features
 make test-integration         # needs Docker: syncs the fixture vault into a throwaway Neo4j
 ```
 
@@ -47,19 +45,10 @@ than 20% of the stored ones (a wrong or empty vault path). Pass
 to Neo4j and how long each step took. The build is specified in
 `specs/01-graph-build/spec.md`.
 
-## Reports (Phases 2–3)
+## Run output
 
-`make graph-health` writes `output/graph-health.md`: counts by label, subtype,
-and edge type, the four consistency checks, and duplicate titles. It prints
-only the file path, plus any failed check (exit code 1).
-
-`make knowledge` writes `output/knowledge.md` with the knowledge features:
-most-wanted notes with the notes that link to them, orphans, the reading gap
-(Literature notes with no linked Evergreen note), open questions, hub notes
-(PageRank via GDS, using a temporary in-memory graph), the
-`belong-to`/`instance-of` hierarchy with its cycles, and rule candidates with
-the line to paste into the note. Neither report writes to Neo4j or the vault.
-Specified in `specs/02-stat-report/spec.md`.
+The CLI only ingests: it parses the vault, loads Neo4j, and embeds. Graph
+health, the knowledge features, and search are read in the web app (see Web UI).
 
 `sync` writes `output/notes.jsonl`: one line per note with `status`
 (`new`, `modified`, `unchanged`, `removed`), `rebuild`, and, for every note
@@ -74,7 +63,6 @@ uv sync --extra embed --extra analytics   # torch, sentence-transformers, tokeni
 uv run vaultgraph sync                     # embed reads the notes Neo4j holds
 uv run vaultgraph embed --dry-run          # chunks and tokens that would be embedded
 uv run vaultgraph embed                    # chunk and embed new or changed notes
-uv run vaultgraph search "tham ái là gì"   # the nearest notes, in any language
 uv run pytest -m model                     # smoke test with the real model
 ```
 
@@ -83,7 +71,7 @@ or `make pipeline` (`vaultgraph pipeline`) for both in one run. The pipeline
 hands the notes sync just parsed to embed, skips embed when the delete guard
 stops sync, and writes `output/pipeline-run.md` with both steps; if embed
 fails, the graph stays synced and the next run catches up.
-`make search Q="..."` and `make test-model` wrap the other two; `--rebuild`
+`make test-model` wraps the smoke test; `--rebuild`
 and `--dry-run` stay CLI-only.
 
 The model runs locally from `resources/embedding_models/qwen3-embedding-0.6b/`
