@@ -31,7 +31,7 @@ The results reach people and other programs through three interfaces over the sa
 | `sync.resolver` | Build the title index from the file list, resolve link targets to note paths, collect `unresolved_targets`, and count dropped links | records, scanner | | 1 |
 | `sync.pipeline` | Run scan → detect changes → parse → resolve, and write `output/notes.jsonl` and the sync run report `output/sync-run.md` as debug artifacts | all of the above | `output/` | 1 |
 | `sync.runner` | One `sync`: read Neo4j state → pipeline → delete guard → schema → load | `sync.pipeline`, `graph` | Neo4j | 2 |
-| `graph` | Neo4j driver, schema setup, loader (`MERGE` by `path`, delete removed notes, rebuild a note's outgoing edges), named query runner | `queries/`, `schema/` | Neo4j | 2 |
+| `graph` | Neo4j driver, schema setup, loader (`MERGE` by `path`, delete removed notes, rebuild a note's outgoing edges), named query runner | `queries/` (with `queries/schema.cypher`) | Neo4j | 2 |
 | `reports` | Feature functions over the graph (graph health in `reports/graph_health.py`; most-wanted notes, orphans, reading gap, open questions, hierarchy, rule candidates in `reports/knowledge.py`), and the two reports `output/graph-health.md` and `output/knowledge.md` | `graph`, `analytics` | `output/` | 2–3 |
 | `analytics` | GDS algorithms. Today: PageRank on a temporary in-memory graph, streamed, nothing written. Later: Leiden, betweenness, participation coefficient | `graph` | Neo4j properties (Phase 5) | 3, 5 |
 | `api` | HTTP JSON API over the feature functions, on its own port; serves no HTML | feature functions | | UI |
