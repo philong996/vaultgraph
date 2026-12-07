@@ -1,4 +1,4 @@
-"""Apply `schema/schema.cypher`: constraints and indexes, all `IF NOT EXISTS`."""
+"""Apply `queries/schema.cypher`: constraints and indexes, all `IF NOT EXISTS`."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 from vaultgraph.config import PROJECT_ROOT
 from vaultgraph.graph.client import GraphClient
 
-SCHEMA_FILE = PROJECT_ROOT / "schema" / "schema.cypher"
+SCHEMA_FILE = PROJECT_ROOT / "queries" / "schema.cypher"
 
 
 def statements(path: Path = SCHEMA_FILE) -> list[str]:

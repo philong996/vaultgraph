@@ -184,9 +184,8 @@ obsidian_knowledge_base/
 ├── config.yaml                 # P0: folders, exclusions, vocabulary, frontmatter edges; UI: api.port, api.cors_origins
 ├── .env.example                # P0: Neo4j credentials, vault path
 ├── Makefile                    # P0: shortcuts for the main workflows
-├── schema/
-│   └── schema.cypher           # P2: constraints and indexes; P4: chunk constraint and full-text index
 ├── queries/                    # named Cypher, one per file
+│   ├── schema.cypher           # P2: constraints and indexes; P4: chunk constraint and full-text index (applied whole)
 │   ├── note_state.cypher       # P1: sync state read by change detection
 │   ├── load/                   # P2: loader queries
 │   ├── graph_health/           # P2: graph health

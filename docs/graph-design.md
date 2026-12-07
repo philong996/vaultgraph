@@ -253,7 +253,7 @@ A candidate domain edge waiting for review. This is the data behind the suggesti
 Edges: `(:Suggestion)-[:FROM]->(:Note)` and `(:Suggestion)-[:TO]->(:Note)`. Rejected suggestions are kept, because they tune the confidence threshold and stop the same pair from being suggested again.
 
 ## Constraints and indexes
-The full set, by graph. Each phase creates only its own part when it starts; in particular the vector indexes wait for Phase 4, because their dimension can't be changed later. `chunk_embedding` is created by `vaultgraph embed` with `embedding.dimensions` from `config.yaml`; the rest are in `schema/schema.cypher`.
+The full set, by graph. Each phase creates only its own part when it starts; in particular the vector indexes wait for Phase 4, because their dimension can't be changed later. `chunk_embedding` is created by `vaultgraph embed` with `embedding.dimensions` from `config.yaml`; the rest are in `queries/schema.cypher`.
 
 ```cypher
 // Domain graph

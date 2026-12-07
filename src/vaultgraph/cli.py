@@ -81,7 +81,7 @@ def parse(
 
 @app.command()
 def schema() -> None:
-    """Apply the constraints and indexes in schema/schema.cypher."""
+    """Apply the constraints and indexes in queries/schema.cypher."""
     from vaultgraph.graph import schema as graph_schema
     from vaultgraph.graph.client import GraphClient
 
