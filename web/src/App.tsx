@@ -7,6 +7,7 @@ import { Orphans } from "./pages/evaluate/Orphans";
 import { ReadingGap } from "./pages/evaluate/ReadingGap";
 import { Health } from "./pages/health/Health";
 import { Home } from "./pages/home/Home";
+import { Edges } from "./pages/edges/Edges";
 import { Note } from "./pages/note/Note";
 import { Notes } from "./pages/notes/Notes";
 import { Search } from "./pages/recall/Search";
@@ -62,6 +63,7 @@ export function AppRoutes() {
         ))}
         <Route path="note" element={<Note />} />
         <Route path="notes" element={<Notes />} />
+        <Route path="edges" element={<Edges />} />
         <Route path="health" element={<Health />} />
         <Route path="*" element={<NotFound />} />
       </Route>

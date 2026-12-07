@@ -94,6 +94,7 @@ export function tabOf(section: Section, pathname: string): Tab | undefined {
 // "Evaluate › Orphans" for the note page's breadcrumb.
 export function placeLabel(pathname: string): string | undefined {
   if (pathname === "/notes") return "Notes";
+  if (pathname === "/edges") return "Edges";
   const section = sectionOf(pathname);
   if (!section) return undefined;
   const tab = tabOf(section, pathname);

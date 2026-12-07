@@ -595,8 +595,45 @@ button[type="submit"],
   margin-left: auto;
 }
 
-/* The notes list's filters: one labelled select each, set ones marked. */
-.note-filters {
+/* The Edges page's relation column: plain links quieter than typed relations. */
+.relation-name.kind-link {
+  color: var(--muted);
+}
+
+/* A note filter, set by a link: the note's name with a button that removes it. */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: end;
+  padding: 0.25rem 0.3rem 0.25rem 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  font-size: var(--step-0);
+}
+
+.filter-chip-label {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: var(--step--1);
+}
+
+.filter-chip button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 0.25rem;
+  font: inherit;
+}
+
+.filter-chip button:hover {
+  color: var(--ink);
+}
+
+/* A list page's filters (Notes, Edges): one labelled select each, set ones marked. */
+.filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -604,7 +641,7 @@ button[type="submit"],
   margin-bottom: 0.9rem;
 }
 
-.note-filter {
+.filter-field {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -612,7 +649,7 @@ button[type="submit"],
   color: var(--muted);
 }
 
-.note-filter select {
+.filter-field select {
   font: inherit;
   font-size: var(--step-0);
   color: var(--ink);
@@ -623,12 +660,12 @@ button[type="submit"],
   max-width: 14rem;
 }
 
-.note-filter.on span {
+.filter-field.on span {
   color: var(--accent);
   font-weight: 600;
 }
 
-.note-filter.on select {
+.filter-field.on select {
   border-color: var(--accent);
   background: var(--accent-soft);
 }

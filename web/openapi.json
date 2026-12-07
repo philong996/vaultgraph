@@ -172,6 +172,145 @@
         "title": "EdgeNote",
         "type": "object"
       },
+      "EdgeRow": {
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "kind": {
+            "enum": [
+              "link",
+              "relation",
+              "frontmatter"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "body",
+              "frontmatter",
+              "both"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "sections": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Label"
+          },
+          "source_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Subtype"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "target_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Label"
+          },
+          "target_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Subtype"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "typed_pair": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typed Pair"
+          }
+        },
+        "required": [
+          "source",
+          "type",
+          "target",
+          "kind",
+          "origin"
+        ],
+        "title": "EdgeRow",
+        "type": "object"
+      },
       "GraphEdge": {
         "properties": {
           "source": {
@@ -1300,6 +1439,29 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/edges/all": {
+      "get": {
+        "description": "Every edge between two notes, with both notes and the edge's properties.",
+        "operationId": "all_edges_api_edges_all_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EdgeRow"
+                  },
+                  "title": "Response All Edges Api Edges All Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "All Edges"
+      }
+    },
     "/api/graph-health": {
       "get": {
         "operationId": "get_graph_health_api_graph_health_get",

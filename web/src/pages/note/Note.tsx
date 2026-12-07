@@ -5,6 +5,7 @@ import { useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote } fro
 import { NoteLink, type FromState } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
 import { ErrorBox, QueryState } from "../../components/QueryState";
+import { edgesUrl } from "../../edgeFilters";
 import { fold, noteName, obsidianUrl, relationName } from "../../names";
 
 const GraphView = lazy(() => import("../../components/GraphView").then((m) => ({ default: m.GraphView })));
@@ -16,9 +17,16 @@ function Value({ v }: { v: unknown }) {
   return <>{s}</>;
 }
 
-function EdgeColumn({ title, groups, empty }: { title: string; groups: S["EdgeGroup"][]; empty: string }) {
+// `all`: the Edges page with this note's edges on this side, as a table.
+function EdgeColumn({ title, groups, empty, all }: { title: string; groups: S["EdgeGroup"][]; empty: string; all: string }) {
+  const total = groups.reduce((n, g) => n + g.notes.length, 0);
   return (
-    <Panel title={title} count={groups.reduce((n, g) => n + g.notes.length, 0)} flush>
+    <Panel
+      title={title}
+      count={total}
+      actions={total ? <Link to={all}>All {total} {title.toLowerCase()}</Link> : undefined}
+      flush
+    >
       {groups.length === 0 ? <p className="muted panel-pad">{empty}</p> : null}
       {groups.map((g) => (
         <div key={g.type} className="edge-group">
@@ -182,8 +190,8 @@ export function Note() {
             ) : null}
 
             <div className="columns two">
-              <EdgeColumn title="Out" groups={n.out_edges} empty="Links to no other note." />
-              <EdgeColumn title="In" groups={n.in_edges} empty="No note links here." />
+              <EdgeColumn title="Out" groups={n.out_edges} empty="Links to no other note." all={edgesUrl({ from: n.path })} />
+              <EdgeColumn title="In" groups={n.in_edges} empty="No note links here." all={edgesUrl({ to: n.path })} />
             </div>
 
             {n.unresolved_targets.length ? (

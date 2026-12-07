@@ -16,7 +16,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from vaultgraph.api.deps import DRIVER_OPTIONS, AppState, default_embedder
 from vaultgraph.api.models import Root
-from vaultgraph.api.routes import graph_health, health, knowledge, notes, search
+from vaultgraph.api.routes import edges, graph_health, health, knowledge, notes, search
 from vaultgraph.config import Settings
 from vaultgraph.embed.embedder import EmbedError, Embedder
 from vaultgraph.graph.client import GraphClient
@@ -96,6 +96,6 @@ def create_app(
         web = settings.api.cors_origins[0] if settings.api.cors_origins else None
         return Root(api="/api", docs="/docs", web=web)
 
-    for module in (health, graph_health, knowledge, notes, search):
+    for module in (health, graph_health, knowledge, notes, edges, search):
         app.include_router(module.router, prefix="/api")
     return app

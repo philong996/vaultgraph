@@ -12,11 +12,12 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from vaultgraph.edges import EdgeRow
 from vaultgraph.models.lexical import ChunkHit
 from vaultgraph.notes import EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef, NoteRow
 
 __all__ = [
-    "ChunkHit", "EdgeGroup", "EdgeNote", "GraphEdge", "GraphNode", "Neighbourhood", "NoteDetail", "NoteRef", "NoteRow",
+    "ChunkHit", "EdgeGroup", "EdgeRow", "EdgeNote", "GraphEdge", "GraphNode", "Neighbourhood", "NoteDetail", "NoteRef", "NoteRow",
 ]
 
 

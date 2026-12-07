@@ -3,6 +3,8 @@ import { useGraphHealth, useHealth } from "../../api/hooks";
 import { NoteLink } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
 import { QueryState } from "../../components/QueryState";
+import { edgesUrl } from "../../edgeFilters";
+import { relationName } from "../../names";
 import { notesUrl } from "../../noteFilters";
 
 function Cells({ row }: { row: Record<string, unknown> }) {
@@ -39,7 +41,7 @@ export function Health() {
             <Panel title="Totals" flush>
             <dl className="facts totals">
               <div><dt>Notes</dt><dd><Link to={notesUrl()}>{g.notes}</Link> <Link to={notesUrl({ empty: "yes" })} className="muted">({g.empty_notes} empty)</Link></dd></div>
-              <div><dt>Edges</dt><dd>{g.edges}</dd></div>
+              <div><dt>Edges</dt><dd><Link to={edgesUrl()}>{g.edges}</Link></dd></div>
               <div><dt>Unresolved targets</dt><dd><Link to="/evaluate/most-wanted">{g.unresolved_targets}</Link></dd></div>
               <div><dt>Duplicate titles</dt><dd>{g.duplicate_titles.length}</dd></div>
               {health.data ? (
@@ -92,7 +94,7 @@ export function Health() {
                 <table>
                   <tbody>
                     {g.edges_by_type.map((r) => (
-                      <tr key={r.type}><td>{r.type}</td><td className="num">{r.edges}</td></tr>
+                      <tr key={r.type}><td><Link to={edgesUrl({ type: relationName(r.type) })}>{r.type}</Link></td><td className="num"><Link to={edgesUrl({ type: relationName(r.type) })}>{r.edges}</Link></td></tr>
                     ))}
                   </tbody>
                 </table>

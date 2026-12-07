@@ -41,6 +41,13 @@ describe("note page", () => {
     expect(screen.getByRole("link", { name: "https://example.org" })).toBeInTheDocument();
   });
 
+  it("links each side's edges to the Edges page", async () => {
+    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, notePage);
+    const out = await screen.findByRole("region", { name: "Out" });
+    expect(within(out).getByRole("link", { name: "All 2 out" })).toHaveAttribute("href", "/edges?from=Evergreen%2FMid.md");
+    expect(screen.getByRole("link", { name: "All 2 in" })).toHaveAttribute("href", "/edges?to=Evergreen%2FMid.md");
+  });
+
   it("shows the breadcrumb of the page the note was opened from", async () => {
     renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, notePage);
     const crumb = await screen.findByRole("navigation", { name: "Breadcrumb" });

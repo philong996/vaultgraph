@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/edges/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All Edges
+         * @description Every edge between two notes, with both notes and the edge's properties.
+         */
+        get: operations["all_edges_api_edges_all_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/graph-health": {
         parameters: {
             query?: never;
@@ -328,6 +348,46 @@ export interface components {
             path: string;
             /** Title */
             title: string;
+        };
+        /** EdgeRow */
+        EdgeRow: {
+            /** Count */
+            count?: number | null;
+            /** Evidence */
+            evidence?: string | null;
+            /** Field */
+            field?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "link" | "relation" | "frontmatter";
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "body" | "frontmatter" | "both";
+            /**
+             * Sections
+             * @default []
+             */
+            sections: string[];
+            /** Source */
+            source: string;
+            /** Source Label */
+            source_label?: string | null;
+            /** Source Subtype */
+            source_subtype?: string | null;
+            /** Target */
+            target: string;
+            /** Target Label */
+            target_label?: string | null;
+            /** Target Subtype */
+            target_subtype?: string | null;
+            /** Type */
+            type: string;
+            /** Typed Pair */
+            typed_pair?: boolean | null;
         };
         /** GraphEdge */
         GraphEdge: {
@@ -746,6 +806,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    all_edges_api_edges_all_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdgeRow"][];
+                };
+            };
+        };
+    };
     get_graph_health_api_graph_health_get: {
         parameters: {
             query?: never;
