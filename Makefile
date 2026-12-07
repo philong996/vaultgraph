@@ -75,8 +75,10 @@ search: ## Find the notes nearest to a query: make search Q="tham ái là gì"
 	$(if $(Q),,$(error usage: make search Q="<query>"))
 	$(CLI) search "$$Q"
 
-serve-api: ## Run the backend API on http://127.0.0.1:8765 (docs at /docs)
-	$(CLI) serve
+# --reload restarts the API when a .py file under src/vaultgraph changes. Queries
+# (queries/*.cypher) are read on every request, so they need no restart.
+serve-api: ## Run the backend API on http://127.0.0.1:8765 (docs at /docs); restarts on code changes
+	$(CLI) serve --reload
 
 serve-web: web/node_modules ## Run the web app on http://127.0.0.1:5173 (run serve-api in another terminal)
 	cd web && npm run dev

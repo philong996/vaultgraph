@@ -98,7 +98,7 @@ stored vectors come from another model or dimension until `--rebuild`.
 Two processes on two ports, so run them in two terminals:
 
 ```sh
-make serve-api                # backend API on http://127.0.0.1:8765 (docs at /docs)
+make serve-api                # backend API on http://127.0.0.1:8765 (docs at /docs), restarts on code changes
 make serve-web                # web app on http://127.0.0.1:5173, hot reload; needs Node 24
 ```
 
