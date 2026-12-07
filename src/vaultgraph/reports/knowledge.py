@@ -131,23 +131,23 @@ def suggestion(rule: str, c_path: str) -> str:
 
 
 def most_wanted(client: GraphClient) -> Rows:
-    return client.run_named("most_wanted")
+    return client.run_named("knowledge/most_wanted")
 
 
 def orphans(client: GraphClient) -> Rows:
-    return client.run_named("orphans")
+    return client.run_named("knowledge/orphans")
 
 
 def reading_gap(client: GraphClient) -> Rows:
-    return client.run_named("read_vs_written")
+    return client.run_named("knowledge/read_vs_written")
 
 
 def open_questions(client: GraphClient) -> Rows:
-    return client.run_named("open_questions")
+    return client.run_named("knowledge/open_questions")
 
 
 def hierarchy(client: GraphClient) -> Hierarchy:
-    return build_hierarchy(client.run_named("hierarchy"))
+    return build_hierarchy(client.run_named("knowledge/hierarchy"))
 
 
 def rule_candidates(client: GraphClient) -> dict[str, Rows]:

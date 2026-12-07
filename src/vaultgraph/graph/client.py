@@ -64,7 +64,7 @@ class GraphClient:
 
     def fetch_note_state(self) -> dict[str, StoredNote]:
         out: dict[str, StoredNote] = {}
-        for row in self.run_named("note_state"):
+        for row in self.run_named("sync/note_state"):
             mtime = row.get("mtime")
             if hasattr(mtime, "to_native"):
                 mtime = mtime.to_native()

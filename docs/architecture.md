@@ -186,14 +186,15 @@ obsidian_knowledge_base/
 ├── Makefile                    # P0: shortcuts for the main workflows
 ├── queries/                    # named Cypher, one per file
 │   ├── schema.cypher           # P2: constraints and indexes; P4: chunk constraint and full-text index (applied whole)
-│   ├── note_state.cypher       # P1: sync state read by change detection
+│   ├── sync/                   # P1: note_state, the sync state read by change detection
 │   ├── load/                   # P2: loader queries
 │   ├── graph_health/           # P2: graph health
-│   ├── most_wanted.cypher      # P3
-│   ├── orphans.cypher          # P3
-│   ├── read_vs_written.cypher  # P3
-│   ├── open_questions.cypher   # P3
-│   ├── hierarchy.cypher        # P3: hierarchy edges; trees and cycles built in Python
+│   ├── knowledge/              # P3: one query per knowledge feature (reports/knowledge.py)
+│   │   ├── most_wanted.cypher
+│   │   ├── orphans.cypher
+│   │   ├── read_vs_written.cypher
+│   │   ├── open_questions.cypher
+│   │   └── hierarchy.cypher    # hierarchy edges; trees and cycles built in Python
 │   ├── hubs/                   # P3: GDS check, project, PageRank stream, drop
 │   ├── rules/                  # P3: inference rules, return candidates only
 │   ├── embed/                  # P4: chunk state and writes, vector index, search
