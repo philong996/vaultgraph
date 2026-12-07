@@ -32,7 +32,7 @@ describe("navigation", () => {
   it("has the feature map's groups in the top bar, in its order, the current one marked", async () => {
     renderApp("/understand/hubs", { "/knowledge/hubs": { rows: [], error: null } });
     const nav = screen.getByRole("navigation", { name: "Sections" });
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Connect", "Understand", "Evaluate", "Recall"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Graph health", "Connect", "Understand", "Evaluate", "Recall"]);
     expect(within(nav).getByRole("link", { name: "Understand" })).toHaveAttribute("aria-current", "page");
   });
 

@@ -27,7 +27,6 @@ export function Health() {
             <div><dt>Vault</dt><dd>{h.vault}</dd></div>
             <div><dt>Last sync</dt><dd>{h.last_synced_at ? new Date(h.last_synced_at).toLocaleString() : "never"}</dd></div>
             <div><dt>Graph Data Science</dt><dd>{h.gds === null ? "unknown" : h.gds ? "installed" : "not installed"}</dd></div>
-            <div><dt>Vector index</dt><dd>{h.vector_index ? `${h.chunks} chunks` : "none: run `vaultgraph embed`"}</dd></div>
           </dl>
           </Panel>
         )}
@@ -41,6 +40,9 @@ export function Health() {
               <div><dt>Edges</dt><dd>{g.edges}</dd></div>
               <div><dt>Unresolved targets</dt><dd>{g.unresolved_targets}</dd></div>
               <div><dt>Duplicate titles</dt><dd>{g.duplicate_titles.length}</dd></div>
+              {health.data ? (
+                <div><dt>Vector index</dt><dd>{health.data.vector_index ? `${health.data.chunks} chunks` : "none: run `vaultgraph embed`"}</dd></div>
+              ) : null}
             </dl>
             </Panel>
             <Panel title="Checks" count={g.checks.length} flush>

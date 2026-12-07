@@ -1,5 +1,6 @@
 // The sections of the top bar and their tabs, grouped by the job they do as in
-// docs/feature-map.md: Connect, Understand, Evaluate, Recall, and later Act.
+// docs/feature-map.md: Connect, Understand, Evaluate, Recall, and later Act,
+// after Home and Graph health.
 // Each tab is one feature, named as the feature map names it.
 import type { S } from "./api/client";
 
@@ -22,6 +23,8 @@ export interface Section {
 
 export const SECTIONS: Section[] = [
   { id: "home", label: "Home", path: "/", question: "Is the graph healthy, and what needs attention?", tabs: [] },
+  // Not a feature map group: the checks every feature depends on, one page.
+  { id: "health", label: "Graph health", path: "/health", question: "Is the graph built correctly?", tabs: [] },
   {
     id: "connect",
     label: "Connect",

@@ -66,7 +66,9 @@ function Top3<T>({ title, rows, render }: { title: string; rows?: T[]; render: (
 }
 
 export function Home() {
-  const [connect, understand, evaluate, recall] = SECTIONS.slice(1, 5);
+  const [connect, understand, evaluate, recall] = ["connect", "understand", "evaluate", "recall"].map(
+    (id) => SECTIONS.find((s) => s.id === id)!,
+  );
   const wanted = useMostWanted();
   const hubs = useHubs(50);
   const rules = useRules();

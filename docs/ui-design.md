@@ -177,7 +177,7 @@ These carry most of the app; a new feature page is mostly a composition of them.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ vaultgraph  Home  Connect  Understand  Evaluate  Recall   [go to note…] ● ⟳ │
+│ vaultgraph  Home  Graph health  Connect  Understand  Evaluate  Recall  [go to…] ● ⟳ │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Read vs. written 156 │ Most-wanted 796 │ Orphans 156 │ Open questions 20     │
 ├──────────────────────────────────────────────────────────────────────────────┤
@@ -196,7 +196,9 @@ These carry most of the app; a new feature page is mostly a composition of them.
 
 The feature map's MCP tools are not a page; they are the MCP server (`architecture.md`).
 
-Outside the top bar, reached by links: **Note** (`/note?path=`, from every note name, the go-to-note box, and search results) and **Graph health** (`/health`, from the status dot and the Home health strip).
+**Graph health** (`/health`) sits in the top bar between Home and Connect, as one page with no tabs; the status dot and the Home health strip link to it too. It is not a feature map group: it checks the graph every feature reads. The vector index's chunk count is listed under Totals, beside notes and edges.
+
+Outside the top bar, reached by links: **Note** (`/note?path=`, from every note name, the go-to-note box, and search results).
 
 Rules:
 - **A section route without a tab** redirects to its first tab. A section with one tab shows no tab bar.
