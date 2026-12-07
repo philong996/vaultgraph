@@ -4,20 +4,20 @@ import { NoteLink } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
 import { QueryState } from "../../components/QueryState";
 import { containsMatch, Tree } from "../../components/Tree";
-import { fold } from "../../names";
+import { searchWords } from "../../names";
 
 export function Hierarchy() {
   const q = useHierarchy();
   const [params, setParams] = useSearchParams();
   const text = params.get("q") ?? "";
-  const needle = fold(text.trim());
+  const needle = searchWords(text);
   return (
     <section>
       <p className="lede">The trees of belong-to and instance-of relations.</p>
       <QueryState query={q}>
         {(h) => {
           const problems = h.cycles.length + h.several_parents.length;
-          const roots = needle ? h.roots.filter((r) => containsMatch(r, needle)) : h.roots;
+          const roots = needle.length ? h.roots.filter((r) => containsMatch(r, needle)) : h.roots;
           return (
             <>
               <Panel title="Problems" count={problems} flush>
@@ -61,7 +61,7 @@ export function Hierarchy() {
                   value={text}
                   onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })}
                 />
-                <span className="row-count">{needle ? `${roots.length} of ${h.roots.length} trees` : `${h.roots.length} trees`}</span>
+                <span className="row-count">{needle.length ? `${roots.length} of ${h.roots.length} trees` : `${h.roots.length} trees`}</span>
                   </>
                 }
               >

@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.graph.rows import LINKS_TO
-from vaultgraph.text import key
+from vaultgraph.text import plain, words
 
 Rows = list[dict[str, Any]]
 
@@ -185,11 +185,39 @@ def neighbourhood(client: GraphClient, path: str, hops: int = 1, limit: int = 15
     return Neighbourhood(center=path, nodes=nodes, edges=edges, truncated=truncated)
 
 
+def find_rank(query: str, title: str, aliases: list[str]) -> int | None:
+    """How well a title (or an alias) matches the query, lower is better; None when it does not.
+
+    Every word of the query must appear in the same title or alias, in any order,
+    with or without accents. 0: it starts with the whole query; 1: every word
+    starts a word of it; 2: the words appear inside words.
+    """
+    q, ws = plain(query), words(query)
+    if not ws:
+        return None
+    best = None
+    for name in [title, *aliases]:
+        t = plain(name)
+        if not all(w in t for w in ws):
+            continue
+        starts = set(t.split())
+        rank = 0 if t.startswith(q) else 1 if all(any(s.startswith(w) for s in starts) for w in ws) else 2
+        best = rank if best is None else min(best, rank)
+    return best
+
+
 def find_notes(client: GraphClient, query: str, limit: int = 20) -> list[NoteRef]:
-    q = key(query)
-    if not q:
+    """Notes whose title or an alias holds every word of `query`, best match first, then
+    the most linked-to. About 1200 titles are ranked in Python on each call."""
+    if not words(query):
         return []
-    return [NoteRef(**r) for r in client.run_named("notes/find", q=q, limit=limit)]
+    ranked = []
+    for r in client.run_named("notes/find"):
+        rank = find_rank(query, r["title"], r["aliases"] or [])
+        if rank is not None:
+            ranked.append((rank, -r["in_links"], r["title"], r))
+    ranked.sort(key=lambda x: x[:3])
+    return [NoteRef(path=r["path"], title=r["title"], label=r["label"], subtype=r["subtype"]) for *_, r in ranked[:limit]]
 
 
 def note_list(client: GraphClient) -> list[NoteRow]:

@@ -21,6 +21,21 @@ def key(s: str) -> str:
     return nfc(nfc(s).strip().casefold())
 
 
+def plain(s: str) -> str:
+    """Search form: case-folded, accents removed, đ -> d, so "ca phe" finds "Cà phê".
+
+    For matching what a person types, never for resolving links: "Cà" and "Ca"
+    are different notes, but either should find both.
+    """
+    s = unicodedata.normalize("NFD", s.casefold()).replace("đ", "d")
+    return "".join(ch for ch in s if not unicodedata.combining(ch)).strip()
+
+
+def words(s: str) -> list[str]:
+    """The query's words in search form, for matching them in any order."""
+    return plain(s).split()
+
+
 @dataclass(frozen=True)
 class LinkTarget:
     target: str  # note name or path, before any |, # or ^

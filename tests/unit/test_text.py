@@ -1,6 +1,6 @@
 import unicodedata
 
-from vaultgraph.text import key, parse_link_inner, relation_type
+from vaultgraph.text import key, parse_link_inner, plain, relation_type, words
 
 
 def test_key_equates_nfc_and_nfd():
@@ -31,3 +31,9 @@ def test_parse_link_edge_cases():
 def test_relation_type():
     assert relation_type("belong-to") == "BELONG_TO"
     assert relation_type("supports") == "SUPPORTS"
+
+
+def test_plain_drops_case_and_accents_including_d_stroke():
+    assert plain("Đường Tăng") == "duong tang"
+    assert plain("CÀ PHÊ") == plain("cà phê") == "ca phe"
+    assert words("  Phê   cà ") == ["phe", "ca"]

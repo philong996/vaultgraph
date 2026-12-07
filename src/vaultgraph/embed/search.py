@@ -11,7 +11,7 @@ from vaultgraph.embed import store
 from vaultgraph.embed.embedder import EmbedError, Embedder
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.models.lexical import ChunkHit
-from vaultgraph.text import nfc
+from vaultgraph.text import words
 
 CANDIDATES_PER_RESULT = 5  # chunks asked of the index per note returned
 
@@ -44,9 +44,13 @@ def search_chunks(client: GraphClient, embedder: Embedder, query: str, limit: in
 
 
 def lucene_query(text: str) -> str:
-    """Escape Lucene syntax, and lower-case so AND / OR / NOT are words, not operators
-    (the index's analyzer lower-cases anyway)."""
-    return LUCENE_SPECIAL.sub(r"\\\1", nfc(text).strip().lower())
+    """Every word required (`+word`), in any order, with Lucene syntax escaped.
+
+    In the search form of the index (text.words(): lower-cased, no accents), so
+    AND / OR / NOT are words, not operators, and "cà phê" and "ca phe" are the same query.
+    """
+    escaped = (LUCENE_SPECIAL.sub(r"\\\1", w) for w in words(text))
+    return " ".join("+" + w for w in escaped)
 
 
 def search_text(client: GraphClient, query: str, limit: int = 10) -> list[ChunkHit]:

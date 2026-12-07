@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vaultgraph.notes import expand, group_edges
+from vaultgraph.notes import expand, find_rank, group_edges
 
 
 def edge(t, path, count=None):
@@ -50,3 +50,13 @@ def test_expand_cuts_the_ring_that_does_not_fit_keeping_the_best_connected():
 def test_expand_stops_when_nothing_is_new():
     ring, _, cut = expand("z", 2, 100, lambda paths: [] if "z" not in paths else fetch(paths))
     assert ring == {"z": 0, "y": 1} and not cut
+
+
+def test_find_rank_matches_every_word_in_any_order_without_accents():
+    assert find_rank("ca phe", "Cà phê phin", []) == 0  # starts with the query
+    assert find_rank("phin ca", "Cà phê phin", []) == 1  # each word starts a word
+    assert find_rank("he", "Cà phê phin", []) == 2  # inside a word
+    assert find_rank("ca tea", "Cà phê phin", []) is None  # every word is needed
+    assert find_rank("tanha", "Tham ái", ["Tanha"]) == 0  # an alias counts
+    assert find_rank("tham tanha", "Tham ái", ["Tanha"]) is None  # in one name, not across
+    assert find_rank("  ", "Cà phê", []) is None

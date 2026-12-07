@@ -23,7 +23,7 @@ def api(vault_settings, tmp_path, db):
     vault = tmp_path / "small"
     write_vault(vault)
     (vault / "Evergreen/Cà phê sữa đá.md").write_text(
-        "---\ntags: [evergreen/concept]\n---\n# Notes\n- Brewed slowly with a phin filter, then poured over ice.\n",
+        "---\ntags: [evergreen/concept]\n---\n# Notes\n- Brewed slowly with a phin filter, then poured over ice.\n- Uống chậm, thêm đá.\n",
         encoding="utf-8",
     )
     s = vault_settings.model_copy(update={"vault": vault_settings.vault.model_copy(update={"path": vault})})
@@ -158,6 +158,10 @@ def test_neighbourhood_limit_truncates(api):
 def test_find_notes_ignores_case_and_accents_form(api):
     hits = get(api, "/notes", q="CÀ PHÊ")
     assert [h["path"] for h in hits] == ["Evergreen/Cà phê sữa đá.md"]
+    # Without accents, and with the words in another order.
+    for q in ("ca phe", "da sua", "đá CA"):
+        assert [h["path"] for h in get(api, "/notes", q=q)] == ["Evergreen/Cà phê sữa đá.md"], q
+    assert get(api, "/notes", q="ca phe tea") == []  # every word is needed
     starts = get(api, "/notes", q="cyc")
     assert [h["title"] for h in starts] == ["Cyc A", "Cyc B"]
 
@@ -165,8 +169,14 @@ def test_find_notes_ignores_case_and_accents_form(api):
 def test_search_by_words(api):
     hits = get(api, "/search", q="phin filter", mode="text")
     assert hits[0]["path"] == "Evergreen/Cà phê sữa đá.md"
-    # Lucene syntax is searched as words, never an error: "AND" is the word "and" here.
-    hits = get(api, "/search", q="C++ (book) AND", mode="text")
+    # Words in any order, apart from each other, with or without accents.
+    for q in ("filter brewed", "uong cham da", "thêm uống"):
+        assert [h["path"] for h in get(api, "/search", q=q, mode="text")] == ["Evergreen/Cà phê sữa đá.md"], q
+    assert get(api, "/search", q="phin espresso", mode="text") == []  # every word is needed
+    # Lucene syntax is searched as words, never an error (get() asserts the 200),
+    # and "AND" is the word "and", not an operator.
+    get(api, "/search", q="C++ (book) AND", mode="text")
+    hits = get(api, "/search", q="AND", mode="text")
     assert hits and all(" and " in h["text"] for h in hits)
 
 

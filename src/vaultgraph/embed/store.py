@@ -13,6 +13,7 @@ from neo4j import ManagedTransaction
 from vaultgraph.embed.embedder import EmbedError
 from vaultgraph.graph.client import GraphClient, load_query
 from vaultgraph.models.lexical import Chunk
+from vaultgraph.text import plain
 
 INDEX = "chunk_embedding"
 
@@ -106,7 +107,7 @@ def write(client: GraphClient, notes: list[NoteChunks], model_id: str, embedded_
     """Replace the chunks of `notes` in one transaction. Returns (deleted, created)."""
     rows = [
         {**c.model_dump(include={"uid", "path", "section", "heading_path", "order", "text", "text_hash", "tokens"}),
-         "embedding": v}
+         "text_plain": plain(c.text), "embedding": v}
         for n in notes for c, v in zip(n.chunks, n.vectors, strict=True)
     ]
     paths = [n.path for n in notes]
@@ -129,6 +130,14 @@ def write(client: GraphClient, notes: list[NoteChunks], model_id: str, embedded_
         return deleted, created
 
     return client.write(work)
+
+
+def fill_plain(client: GraphClient) -> int:
+    """Set text_plain on chunks written before it existed, without re-embedding them."""
+    rows = [{"uid": r["uid"], "text_plain": plain(r["text"])} for r in client.run_named("embed/chunks_without_plain")]
+    if not rows:
+        return 0
+    return client.run_named("embed/set_text_plain", rows=rows)[0]["n"]
 
 
 def sweep(client: GraphClient) -> int:

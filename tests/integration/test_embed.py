@@ -10,6 +10,7 @@ from vaultgraph.embed import chunker, runner, store
 from vaultgraph.embed.search import NoIndex, search_chunks
 from vaultgraph.embed.store import ModelMismatch
 from vaultgraph.graph.client import GraphClient
+from vaultgraph.text import plain
 
 pytestmark = pytest.mark.integration
 
@@ -100,6 +101,18 @@ def test_orphan_chunks_are_swept(vault_settings, db):
     embed(vault_settings)
     db.execute_query("CREATE (:Chunk {uid: 'stray:0'})")
     assert embed(vault_settings).chunks["orphans swept"] == 1
+
+
+def test_chunks_carry_accent_free_text_and_old_chunks_get_it_on_the_next_embed(vault_settings, db):
+    sync(vault_settings)
+    embed(vault_settings)
+    rows = db.execute_query("MATCH (c:Chunk) RETURN c.text AS text, c.text_plain AS plain").records
+    assert rows and all(r["plain"] == plain(r["text"]) for r in rows)
+    # Chunks from before text_plain existed: filled in, without embedding them again.
+    db.execute_query("MATCH (c:Chunk) REMOVE c.text_plain")
+    report = embed(vault_settings)
+    assert report.chunks["search text filled"] == len(rows) and report.chunks["newly embedded"] == 0
+    assert embed(vault_settings).chunks["search text filled"] == 0
 
 
 def test_dimension_change_stops_until_rebuild(vault_settings, db):

@@ -161,6 +161,7 @@ A piece of a kept section, used for embeddings, entity extraction, and answer ci
 | `order` | int | Position within the note |
 | `text` | string | Cleaned text. The embedded text is prefixed with `<title> > <heading_path>`. |
 | `text_hash` | string | SHA-256 of the embedded text. Lets `embed` reuse vectors of chunks that didn't change |
+| `text_plain` | string | `text` lower-cased and without accents (`text.plain()`), for the Words search: "ca phe" finds "cà phê". `embed` fills it on chunks written before it existed |
 | `tokens` | int | Token count of the embedded text |
 | `embedding` | list<float> | 1024 dimensions, Qwen3-Embedding-0.6B, no instruction prefix |
 | `model` | string | Model id, e.g. `local:Qwen3-Embedding-0.6B`. Vectors of different models never share the index. |
@@ -265,7 +266,11 @@ CREATE CONSTRAINT chunk_uid      IF NOT EXISTS FOR (c:Chunk)      REQUIRE c.uid 
 CREATE VECTOR INDEX chunk_embedding IF NOT EXISTS
 FOR (c:Chunk) ON c.embedding
 OPTIONS {indexConfig: {`vector.dimensions`: 1024, `vector.similarity_function`: 'cosine'}};
-CREATE FULLTEXT INDEX chunk_text IF NOT EXISTS FOR (c:Chunk) ON EACH [c.text];
+// Over the accent-free text. Accents are removed in Python, not by Neo4j's
+// standard-folding analyzer, which also drops English stop words and so would drop
+// Vietnamese syllables such as "bút" or "ít" once their accents are gone.
+CREATE FULLTEXT INDEX chunk_plain IF NOT EXISTS FOR (c:Chunk) ON EACH [c.text_plain]
+  OPTIONS {indexConfig: {`fulltext.analyzer`: 'standard-no-stop-words'}};
 
 // Subject graph
 CREATE CONSTRAINT entity_uid     IF NOT EXISTS FOR (e:Entity)     REQUIRE e.uid IS UNIQUE;

@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { type SearchMode, useSearch } from "../../api/hooks";
 import { NoteLink } from "../../components/NoteLink";
 import { ErrorBox } from "../../components/QueryState";
+import { searchWords, wordRanges } from "../../names";
 
 const MAX = 300;
 
@@ -12,12 +13,20 @@ function excerpt(text: string): string {
   return flat.length > MAX ? `${flat.slice(0, MAX - 1)}…` : flat;
 }
 
-// Wrap the query's words in <mark>, for the Words mode.
+// Wrap the query's words in <mark>, for the Words mode, with or without accents:
+// "ca phe" marks "cà phê", as the index matched it.
 export function highlight(text: string, query: string): ReactNode {
-  const words = query.split(/\s+/).filter((w) => w.length > 1).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (!words.length) return text;
-  const re = new RegExp(`(${words.join("|")})`, "giu");
-  return text.split(re).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
+  const ranges = wordRanges(text, searchWords(query).filter((w) => w.length > 1));
+  if (!ranges.length) return text;
+  const out: ReactNode[] = [];
+  let at = 0;
+  ranges.forEach(([s, e], i) => {
+    if (s > at) out.push(text.slice(at, s));
+    out.push(<mark key={i}>{text.slice(s, e)}</mark>);
+    at = e;
+  });
+  if (at < text.length) out.push(text.slice(at));
+  return out;
 }
 
 function useSlow(pending: boolean, ms = 1000): boolean {

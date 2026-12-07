@@ -6,14 +6,18 @@ from vaultgraph.embed.search import best_per_note, lucene_query
 
 
 def test_lucene_syntax_is_escaped_and_operators_become_words():
-    assert lucene_query("C++ (book)") == r"c\+\+ \(book\)"
-    assert lucene_query('a AND "b" OR c:d*') == r'a and \"b\" or c\:d\*'
+    assert lucene_query("C++ (book)") == r"+c\+\+ +\(book\)"
+    assert lucene_query('a AND "b" OR c:d*') == r'+a +and +\"b\" +or +c\:d\*'
     assert lucene_query("  ") == ""
+
+
+def test_every_word_is_required_in_any_order():
+    assert lucene_query("phê  Cà") == "+phe +ca"  # the index holds text without accents
 
 
 def test_lucene_query_is_nfc():
     decomposed = "Cà phê"  # "Cà phê" in NFD, as macOS may store it
-    assert lucene_query(decomposed) == "cà phê"
+    assert lucene_query(decomposed) == "+ca +phe"
 
 
 def test_best_per_note_keeps_the_best_chunk_of_each_note():

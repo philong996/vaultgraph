@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo } from "react";
 import { useSearchParams } from "react-router";
-import { fold } from "../names";
+import { matchesWords, searchWords } from "../names";
 
 export interface Column<T> {
   key: string;
@@ -45,10 +45,11 @@ export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty =
   };
 
   const shown = useMemo(() => {
-    const needle = fold(q.trim());
+    // Every word of the filter, in any order and with or without accents, across the text columns.
+    const words = searchWords(q);
     const filterCols = columns.filter((c) => c.filterable ?? !c.numeric);
-    let out = needle
-      ? rows.filter((r) => filterCols.some((c) => fold(String(c.value(r) ?? "")).includes(needle)))
+    let out = words.length
+      ? rows.filter((r) => matchesWords(filterCols.map((c) => String(c.value(r) ?? "")).join(" "), words))
       : rows.slice();
     const col = columns.find((c) => c.key === sort);
     if (col) {

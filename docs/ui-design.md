@@ -213,7 +213,7 @@ Rules:
 - **Dense and calm.** This is a working tool over ~1200 notes: tables, small type, little decoration, no shadows or card grids. One accent, a deep moss (`#2E6A58` light, `#7FC1AA` dark), on a pale lichen-grey page; label colors (Evergreen green, Literature ink blue, Reference ochre, Artifact plum) are the only other colors, and the same everywhere: dots beside note names, badges, graph nodes, later topic charts.
 - **One bold element:** each section's question, set large on Home, with its tab counts under it. Everything else stays quiet.
 - **Light and dark** through CSS variables and `prefers-color-scheme`.
-- **Text in both languages.** Note names are Vietnamese and English. The one typeface is Be Vietnam Pro (bundled through `@fontsource`, no network at run time), drawn for Vietnamese diacritics, with tabular numbers. Filters compare NFC, case-folded text, as `title_key` does.
+- **Text in both languages.** Note names are Vietnamese and English. The one typeface is Be Vietnam Pro (bundled through `@fontsource`, no network at run time), drawn for Vietnamese diacritics, with tabular numbers. Every search box (go-to-note, table filters, the Hierarchy filter, Words search) matches each word of the query, in any order, with or without accents (`plain()` in `text.py` and `names.ts`: "tham ai" finds "Tham ái", "duong" finds "Đường"); Words mode highlights the matches the same way.
 - No component library. Plain CSS keeps the bundle small and the app easy to restyle.
 
 ## The note page as the hub

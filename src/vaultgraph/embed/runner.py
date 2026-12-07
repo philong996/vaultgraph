@@ -177,6 +177,7 @@ def run(
             report.chunks["created"] += created
         report.chunks["newly embedded"] = done
         with report.timed("write"):
+            report.chunks["search text filled"] = store.fill_plain(client)
             report.chunks["orphans swept"] = store.sweep(client)
             report.chunks["total in Neo4j"] = store.chunk_count(client)
         report.model.update(getattr(embedder.backend, "details", {}))
