@@ -64,8 +64,10 @@ Start with `overview`. Every tool that takes a note accepts its vault path or it
 with or without accents, in any case. Results give each note's vault path; a note's title \
 is its file name without .md, so cite it as [[title]]. This server doesn't read notes: \
 read a note's text and frontmatter, or search by exact words, through the Obsidian MCP \
-server, by the path given here. List tools return `limit` rows from `offset`, with \
-`total` and `has_more`.
+server, by the path given here. Passages from the chunk index (search, similar_notes, \
+compare_notes) are excerpts, the start of a passage cut to a few hundred characters: \
+before quoting or summarising what a note says, read the whole note through the Obsidian \
+server. List tools return `limit` rows from `offset`, with `total` and `has_more`.
 """
 
 NEO4J_DOWN = "Neo4j is not reachable at {uri}: start it with `make up`."
@@ -120,8 +122,9 @@ class SearchHit(BaseModel):
     path: str
     title: str
     heading_path: str
-    excerpt: str
-    cut: bool  # the chunk is longer than the excerpt: read the note for the rest
+    excerpt: str = Field(description="The start of the passage; may stop before the part that matched")
+    cut: bool = Field(description="The passage goes on past the excerpt: read the note at `path` "
+                                  "through the Obsidian MCP server for the rest")
     score: float
 
 
@@ -137,7 +140,8 @@ class SimilarNotes(BaseModel):
 
 class Comparison(PairDetail):
     chunk_pairs_total: int  # chunk pairs scored; `chunk_pairs` holds the best of them
-    excerpt_chars: int  # chunk texts longer than this are cut, ending in "…"
+    excerpt_chars: int = Field(description="Passages longer than this are cut, ending in \"…\": read the "
+                                           "notes through the Obsidian MCP server for their full text")
 
 
 class Rules(BaseModel):
@@ -333,8 +337,10 @@ def build_server(rt: Runtime) -> MCPServer:
     ) -> SearchResults:
         """Search the vault by meaning: the best passage of each of the notes closest to the
         query, with its heading and an excerpt. Finds notes that say the same thing in other
-        words or in the other language. The first search loads the model (about 5 s). For exact
-        words, use the Obsidian server's search."""
+        words or in the other language. An excerpt is only the start of the passage (`cut` says
+        when it goes on), so read the notes you use through the Obsidian MCP server by their
+        `path` before quoting or summarising them. The first search loads the model (about 5 s).
+        For exact words, use the Obsidian server's search."""
         if not ml.has_index(g):
             raise ml.NoIndex(NO_INDEX)
         hits = []
@@ -347,7 +353,8 @@ def build_server(rt: Runtime) -> MCPServer:
     @tool
     def similar_notes(note: NoteArg, limit: Annotated[int | None, Field(ge=1, description="Notes to return")] = None) -> SimilarNotes:
         """The notes closest in meaning to a note, linked to it or not, each with the two
-        passages behind the score. A note without text has none."""
+        passages behind the score (excerpts: read the notes through the Obsidian MCP server for
+        their full text). A note without text has none."""
         ref = resolve(note)
         found = ml.similar_notes(g, s, ref.path, min(limit, cfg.max_limit) if limit else None)
         return SimilarNotes(note=ref, notes=found)
@@ -373,7 +380,8 @@ def build_server(rt: Runtime) -> MCPServer:
     ) -> Comparison:
         """Why two notes are close in meaning: their best-matching passages (excerpts) with
         scores, whether they are already linked, the notes linked to both, and the [[link]] to
-        paste into each."""
+        paste into each. The passages are cut to a few hundred characters: read both notes
+        through the Obsidian MCP server before judging whether they should link."""
         ra, rb = resolve(a), resolve(b)
         d = ml.pair_detail(g, s, ra.path, rb.path)
 
