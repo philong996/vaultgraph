@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vaultgraph.notes import expand, find_rank, group_edges
+from vaultgraph.notes import entity_properties, expand, find_rank, group_edges
 
 
 def edge(t, path, count=None):
@@ -60,3 +60,14 @@ def test_find_rank_matches_every_word_in_any_order_without_accents():
     assert find_rank("tanha", "Tham ái", ["Tanha"]) == 0  # an alias counts
     assert find_rank("tham tanha", "Tham ái", ["Tanha"]) is None  # in one name, not across
     assert find_rank("  ", "Cà phê", []) is None
+
+
+def test_entity_properties_leave_out_what_does_not_apply():
+    # A person stores the event fields too, empty; only what it has is shown, by name.
+    person = {
+        "path": "Reference/P.md", "title": "P", "subtype": "people", "tags": ["reference/people"],
+        "years": [], "date": None, "occupation": ["philosopher"], "year_of_birth": -600, "year_of_death": 0,
+        "change_type": None,
+    }
+    assert entity_properties(person) == {"occupation": ["philosopher"], "year_of_birth": -600, "year_of_death": 0}
+    assert entity_properties({"active": False, "years": []}) == {"active": False}

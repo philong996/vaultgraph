@@ -28,6 +28,13 @@ HIDDEN = {"body_hash", "title_key", "chunked_hash", "synced_at"}
 SHARED = {"path", "title", "subtype", "aliases", "tags", "word_count", "is_empty", "mtime", "unresolved_targets"}
 
 
+def entity_properties(props: dict[str, Any]) -> dict[str, Any]:
+    """The entity-specific properties a note actually has, by name. Every note of an entity
+    stores all of its properties, so one that doesn't apply (an event's `years` on a person) is
+    null or an empty list; both are left out."""
+    return {k: v for k, v in sorted(props.items()) if k not in SHARED and v is not None and v != []}
+
+
 class NoteRef(BaseModel):
     path: str
     title: str
@@ -166,7 +173,7 @@ def note(client: GraphClient, path: str) -> NoteDetail | None:
     return NoteDetail(
         **{k: v for k, v in props.items() if k in SHARED and v is not None},
         label=row["label"],
-        properties={k: v for k, v in sorted(props.items()) if k not in SHARED and v is not None},
+        properties=entity_properties(props),
         out_edges=group_edges(row["out_edges"]),
         in_edges=group_edges(row["in_edges"]),
         chunks=row["chunks"],

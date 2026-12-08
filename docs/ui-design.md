@@ -222,7 +222,7 @@ Every feature eventually says something about a single note, so the note page gr
 | Panel | Shows | Phase |
 | --- | --- | --- |
 | Header | Title, label, subtype, path, words, chunks, mtime, open in Obsidian | now |
-| Properties | Aliases, tags, entity properties | now |
+| Properties | Aliases, tags, entity properties (only those the note has: nulls and empty lists, such as an event's `years` on a person, are left out) | now |
 | Edges | Out and in, grouped by type, `LINKS_TO` last; each panel a fixed height that scrolls inside, the type headers pinned | now |
 | Unresolved links | Targets, with how many notes want each | now |
 | Hierarchy | Ancestors and children | now |
