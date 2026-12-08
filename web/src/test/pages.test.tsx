@@ -48,6 +48,21 @@ describe("note page", () => {
     expect(screen.getByRole("link", { name: "All 2 in" })).toHaveAttribute("href", "/edges?to=Evergreen%2FMid.md");
   });
 
+  it("marks each note's type with a short tag, and keys the graph's colours with the same tags", async () => {
+    const graph = {
+      center: "Evergreen/Mid.md", truncated: false, edges: [],
+      nodes: [{ path: "Evergreen/Mid.md", label: "Evergreen", ring: 0 }, { path: "Evergreen/Root.md", label: "Evergreen", ring: 1 }],
+    };
+    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, { ...notePage, "/neighbourhood": graph });
+    const out = await screen.findByRole("region", { name: "Out" });
+    const mark = within(out).getAllByRole("img", { name: "Evergreen" })[0];
+    expect(mark).toHaveAttribute("data-abbr", "EVG");
+    expect(mark).toHaveAttribute("title", "Evergreen");
+    const key = await screen.findByRole("list", { name: "Note types" });
+    expect(within(key).getAllByRole("listitem").map((li) => [li.querySelector("[data-abbr]")?.getAttribute("data-abbr"), li.textContent?.trim()]))
+      .toEqual([["EVG", "Evergreen"], ["LIT", "Literature"], ["REF", "Reference"], ["ART", "Artifact"]]);
+  });
+
   it("caps Out and In at a fixed height, scrolling inside (.edge-panel in styles.css)", async () => {
     renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, notePage);
     const out = await screen.findByRole("region", { name: "Out" });

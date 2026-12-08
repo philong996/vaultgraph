@@ -156,7 +156,7 @@ These carry most of the app; a new feature page is mostly a composition of them.
 | Component | Does | First used |
 | --- | --- | --- |
 | `Layout` | Top bar (the feature map's groups, go-to-note box, status dot, refresh) and the current section's tab bar with counts | now |
-| `NoteLink` | File name, label badge, link to the note page, "open in Obsidian" (`obsidian://open?vault=…&file=…`) | now |
+| `NoteLink` | File name, its type as a short coloured tag (`LabelMark`: EVG, LIT, REF, ART; the full type on hover), link to the note page, "open in Obsidian" (`obsidian://open?vault=…&file=…`) | now |
 | `DataTable` | Sort by column, text filter, row count, toggles; state in the URL so a view can be bookmarked | now |
 | `Tree` | Collapsible nested list with a relation marker per child | now (hierarchy) |
 | `GraphView` | Cytoscape.js over a `Graph` model: colors by label, typed edges labeled, click opens a note, truncated notice | now (neighbourhood) |
@@ -227,7 +227,7 @@ Every feature eventually says something about a single note, so the note page gr
 | Unresolved links | Targets, with how many notes want each | now |
 | Hierarchy | Ancestors and children | now |
 | Similar notes | Nearest notes by chunk vectors, unlinked ones marked; links to the note's missing links. Directly above Neighbourhood | now |
-| Neighbourhood | `GraphView`, 1 or 2 hops | now |
+| Neighbourhood | `GraphView`, 1 or 2 hops, with a key of the type tags for its node colours | now |
 | Suggestions | Pending suggestions from or to this note, as `ReviewCard`s | 7 |
 | Topic | Its topic, bridge score, the other topics it connects | 5 |
 | Ask about this note | A question box scoped to the note and its neighbours | 6 |

@@ -401,14 +401,45 @@ button[type="submit"],
   opacity: 1;
 }
 
+/* A note's type: a small tag, its short name in the type's colour. */
 .label-mark {
   flex: none;
+  display: inline-block;
+  color: var(--label, var(--muted));
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0 0.22rem;
+  margin-right: 0.3rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  vertical-align: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.label-mark::before {
+  content: attr(data-abbr);
+}
+
+.label-mark:not([data-abbr]) {
   width: 0.5rem;
   height: 0.5rem;
+  padding: 0;
   border-radius: 50%;
-  display: inline-block;
   background: var(--rule-strong);
-  margin-right: 0.15rem;
+  border: 0;
+}
+
+.graph-key {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem 0.9rem 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-size: var(--step--1);
+  color: var(--muted);
 }
 
 .label-evergreen {
@@ -422,13 +453,6 @@ button[type="submit"],
 }
 .label-artifact {
   --label: var(--artifact);
-}
-
-.label-mark.label-evergreen,
-.label-mark.label-literature,
-.label-mark.label-reference,
-.label-mark.label-artifact {
-  background: var(--label);
 }
 
 .badge {

@@ -6,6 +6,7 @@ import { QueryState } from "../../components/QueryState";
 import { edgesUrl } from "../../edgeFilters";
 import { relationName } from "../../names";
 import { notesUrl } from "../../noteFilters";
+import { LabelMark } from "../../components/LabelMark";
 
 function Cells({ row }: { row: Record<string, unknown> }) {
   return (
@@ -76,7 +77,7 @@ export function Health() {
                 <table>
                   <tbody>
                     {g.by_label.map((r) => (
-                      <tr key={r.label}><td><span className={`label-mark label-${r.label.toLowerCase()}`} aria-hidden="true" /><Link to={notesUrl({ label: r.label })}>{r.label}</Link></td><td className="num"><Link to={notesUrl({ label: r.label })}>{r.notes}</Link></td></tr>
+                      <tr key={r.label}><td><LabelMark label={r.label} hidden /> <Link to={notesUrl({ label: r.label })}>{r.label}</Link></td><td className="num"><Link to={notesUrl({ label: r.label })}>{r.notes}</Link></td></tr>
                     ))}
                   </tbody>
                 </table>

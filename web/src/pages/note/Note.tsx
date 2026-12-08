@@ -4,6 +4,7 @@ import type { S } from "../../api/client";
 import { useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote } from "../../api/hooks";
 import { NoteLink, type FromState } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
+import { LABELS, LabelMark } from "../../components/LabelMark";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { edgesUrl } from "../../edgeFilters";
 import { fold, noteName, obsidianUrl, relationName } from "../../names";
@@ -92,6 +93,19 @@ function HierarchyPanel({ path }: { path: string }) {
   );
 }
 
+// What the node colours mean, as the same tags the note names carry.
+function GraphKey() {
+  return (
+    <ul className="graph-key" aria-label="Note types">
+      {LABELS.map((l) => (
+        <li key={l}>
+          <LabelMark label={l} hidden /> {l}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Neighbourhood({ path }: { path: string }) {
   const [params, setParams] = useSearchParams();
   const hops = params.get("hops") === "2" ? 2 : 1;
@@ -135,9 +149,12 @@ function Neighbourhood({ path }: { path: string }) {
           g.nodes.length < 2 ? (
             <p className="muted panel-pad">This note has no edges to other notes.</p>
           ) : (
-            <Suspense fallback={<p className="muted loading">Drawing…</p>}>
-              <GraphView graph={g} />
-            </Suspense>
+            <>
+              <Suspense fallback={<p className="muted loading">Drawing…</p>}>
+                <GraphView graph={g} />
+              </Suspense>
+              <GraphKey />
+            </>
           )
         }
       </QueryState>

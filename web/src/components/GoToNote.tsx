@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router";
 import { useFindNotes } from "../api/hooks";
+import { LabelMark } from "./LabelMark";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -75,7 +76,7 @@ export function GoToNote() {
               }}
               onMouseEnter={() => setActive(i)}
             >
-              <span className={`label-mark label-${(h.label ?? "").toLowerCase()}`} aria-hidden="true" />
+              {h.label ? <LabelMark label={h.label} hidden /> : <span className="label-mark" aria-hidden="true" />}
               <span className="goto-title">{h.title}</span>
               <span className="goto-folder">{h.label}</span>
             </li>

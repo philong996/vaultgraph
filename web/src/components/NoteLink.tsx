@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router";
 import { useHealth } from "../api/hooks";
 import { noteName, obsidianUrl } from "../names";
 import { placeLabel } from "../sections";
+import { LabelMark } from "./LabelMark";
 
 export interface FromState {
   from?: { label: string; to: string };
@@ -16,7 +17,7 @@ export function NoteLink({ path, label, showLabel = true }: { path: string; labe
   const vault = health.data?.vault_name;
   return (
     <span className="note-link">
-      {showLabel && label ? <span className={`label-mark label-${label.toLowerCase()}`} title={label} aria-label={label} /> : null}
+      {showLabel && label ? <LabelMark label={label} /> : null}
       <Link to={`/note?path=${encodeURIComponent(path)}`} state={state} title={path}>
         {noteName(path)}
       </Link>
