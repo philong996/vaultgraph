@@ -6,9 +6,10 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 
-from vaultgraph.api.deps import AppState, state
+from vaultgraph.api.deps import state
+from vaultgraph.runtime import Runtime
 from vaultgraph.api.models import ChunkHit
-from vaultgraph.embed.search import search_chunks, search_text
+from vaultgraph.embed.search import search_text
 
 router = APIRouter()
 
@@ -18,12 +19,8 @@ def search(
     q: str = Query(..., min_length=1),
     mode: Literal["vector", "text"] = "vector",
     limit: int = Query(10, ge=1, le=50),
-    st: AppState = Depends(state),
+    st: Runtime = Depends(state),
 ) -> list[ChunkHit]:
     if mode == "text":
         return search_text(st.client, q, limit)
-    embedder = st.embedder()
-    with st.search_lock:
-        hits = search_chunks(st.client, embedder, q, limit)
-    st.embedder_loaded = True
-    return hits
+    return st.search_chunks(q, limit)

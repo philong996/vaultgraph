@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vaultgraph.api.deps import AppState
+from vaultgraph.runtime import Runtime
 from vaultgraph.suggestions.missing_links import (
     Pair,
     excerpt,
@@ -108,7 +108,7 @@ def test_relation_name():
 
 
 def test_cache_recomputes_only_when_the_stamp_changes(settings):
-    st = AppState(settings=settings, client=None)  # type: ignore[arg-type]
+    st = Runtime(settings=settings, client=None)  # type: ignore[arg-type]
     calls = []
 
     def compute():
@@ -121,5 +121,5 @@ def test_cache_recomputes_only_when_the_stamp_changes(settings):
 
 
 def test_a_cached_value_can_read_another_cached_value(settings):
-    st = AppState(settings=settings, client=None)  # type: ignore[arg-type]
+    st = Runtime(settings=settings, client=None)  # type: ignore[arg-type]
     assert st.cached("outer", "s", lambda: st.cached("inner", "s", lambda: 1) + 1) == 2

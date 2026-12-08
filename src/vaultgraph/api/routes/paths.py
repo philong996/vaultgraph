@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from vaultgraph.api.deps import AppState, state
+from vaultgraph.api.deps import state
+from vaultgraph.runtime import Runtime
 from vaultgraph.api.models import PathExplanation
 from vaultgraph.config import PATH_QUERY_HOPS
 from vaultgraph import paths as path_feature
@@ -17,7 +18,7 @@ def path(
     a: str = Query(..., description="Vault-relative path of one note"),
     b: str = Query(..., description="Vault-relative path of the other note"),
     hops: int | None = Query(None, ge=1, le=PATH_QUERY_HOPS, description="Longest path shown; default: paths.max_hops"),
-    st: AppState = Depends(state),
+    st: Runtime = Depends(state),
 ) -> PathExplanation:
     """How two notes are connected: the shortest paths over every note-to-note edge, typed steps first."""
     if a == b:

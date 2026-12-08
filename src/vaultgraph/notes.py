@@ -3,8 +3,10 @@
 `note()` returns a note's properties and edges, `neighbourhood()` the notes and
 edges within one or two hops for the graph view, `find_notes()` notes by title,
 `note_list()` every note with the facts the notes list filters on.
-The breadth-first expansion and the edge grouping are pure, so they can be
-tested without Neo4j. See specs/04-web-ui/spec.md, New feature functions.
+`resolve_note()` turns what an agent calls a note (a path or a title) into the
+note, and `note_edges()` is a note's edges without its properties, for the MCP server.
+The breadth-first expansion, the edge grouping, and the matching are pure, so they
+can be tested without Neo4j.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from pydantic import BaseModel
 
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.graph.rows import LINKS_TO
-from vaultgraph.text import plain, words
+from vaultgraph.text import nfc, plain, words
 
 Rows = list[dict[str, Any]]
 
@@ -68,6 +70,19 @@ class NoteDetail(BaseModel):
     properties: dict[str, Any] = {}
     out_edges: list[EdgeGroup] = []
     in_edges: list[EdgeGroup] = []
+    chunks: int = 0
+
+
+class NoteEdges(BaseModel):
+    """A note's edges, without the properties, aliases, and tags its frontmatter already shows."""
+
+    path: str
+    title: str
+    label: str | None = None
+    subtype: str | None = None
+    out_edges: list[EdgeGroup] = []
+    in_edges: list[EdgeGroup] = []
+    unresolved_targets: list[str] = []  # links to notes that don't exist
     chunks: int = 0
 
 
@@ -213,18 +228,89 @@ def find_rank(query: str, title: str, aliases: list[str]) -> int | None:
     return best
 
 
+def ref_of(r: dict[str, Any]) -> NoteRef:
+    return NoteRef(path=r["path"], title=r["title"], label=r["label"], subtype=r["subtype"])
+
+
+def rank_found(rows: Rows, query: str, limit: int) -> list[NoteRef]:
+    """The `notes/find` rows whose title or an alias holds every word of `query`, best match
+    first, then the most linked-to."""
+    if not words(query):
+        return []
+    ranked = []
+    for r in rows:
+        rank = find_rank(query, r["title"], r["aliases"] or [])
+        if rank is not None:
+            ranked.append((rank, -r["in_links"], r["title"], r))
+    ranked.sort(key=lambda x: x[:3])
+    return [ref_of(r) for *_, r in ranked[:limit]]
+
+
 def find_notes(client: GraphClient, query: str, limit: int = 20) -> list[NoteRef]:
     """Notes whose title or an alias holds every word of `query`, best match first, then
     the most linked-to. About 1200 titles are ranked in Python on each call."""
     if not words(query):
         return []
-    ranked = []
-    for r in client.run_named("notes/find"):
-        rank = find_rank(query, r["title"], r["aliases"] or [])
-        if rank is not None:
-            ranked.append((rank, -r["in_links"], r["title"], r))
-    ranked.sort(key=lambda x: x[:3])
-    return [NoteRef(path=r["path"], title=r["title"], label=r["label"], subtype=r["subtype"]) for *_, r in ranked[:limit]]
+    return rank_found(client.run_named("notes/find"), query, limit)
+
+
+class NoteNotFound(LookupError):
+    """No note has this path, title, or alias."""
+
+    def __init__(self, ref: str, suggestions: list[NoteRef]):
+        self.ref, self.suggestions = ref, suggestions
+        near = "; ".join(f"{n.title} ({n.path})" for n in suggestions)
+        super().__init__(f"no note is called {ref!r}" + (f". Closest titles: {near}" if near else ""))
+
+
+class AmbiguousNote(LookupError):
+    """Several notes have this title or alias."""
+
+    def __init__(self, ref: str, candidates: list[NoteRef]):
+        self.ref, self.candidates = ref, candidates
+        listed = "; ".join(n.path for n in candidates)
+        super().__init__(f"{len(candidates)} notes are called {ref!r}: {listed}. Give the path of the one you mean")
+
+
+SUGGESTIONS = 5  # closest titles offered when nothing matches
+
+
+def clean_ref(ref: str) -> str:
+    """A reference as an agent may write it: trimmed, NFC, without [[...]] or a |display text."""
+    r = nfc(ref.strip())
+    if r.startswith("[[") and r.endswith("]]"):
+        r = r[2:-2].split("|", 1)[0].split("#", 1)[0].strip()
+    return r
+
+
+def match_ref(rows: Rows, ref: str) -> NoteRef:
+    """The note `ref` names, among the `notes/find` rows: its path (with or without `.md`),
+    else its title or an alias in any case and with or without accents."""
+    r = clean_ref(ref)
+    for row in rows:
+        if row["path"] in (r, f"{r}.md"):
+            return ref_of(row)
+    key = plain(r[:-3] if r.lower().endswith(".md") else r)
+    if key:
+        found = [row for row in rows if key in {plain(n) for n in [row["title"], *(row["aliases"] or [])]}]
+        if len(found) == 1:
+            return ref_of(found[0])
+        if found:
+            raise AmbiguousNote(ref, [ref_of(x) for x in sorted(found, key=lambda x: x["path"])])
+    raise NoteNotFound(ref, rank_found(rows, r, SUGGESTIONS))
+
+
+def resolve_note(client: GraphClient, ref: str) -> NoteRef:
+    """The note a path or a title names. Raises AmbiguousNote or NoteNotFound."""
+    return match_ref(client.run_named("notes/find"), ref)
+
+
+def note_edges(client: GraphClient, path: str) -> NoteEdges | None:
+    """A note's edges in and out by type, its unresolved links, and its chunk count."""
+    found = note(client, path)
+    if found is None:
+        return None
+    return NoteEdges(**found.model_dump(include=set(NoteEdges.model_fields)))
 
 
 def note_list(client: GraphClient) -> list[NoteRow]:

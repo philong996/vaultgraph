@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
 
-from neo4j import Driver, GraphDatabase, ManagedTransaction, NotificationMinimumSeverity
+from neo4j import READ_ACCESS, WRITE_ACCESS, Driver, GraphDatabase, ManagedTransaction, NotificationMinimumSeverity, RoutingControl
 
 from vaultgraph.config import PROJECT_ROOT, Neo4jSettings
 from vaultgraph.models.domain import StoredNote
@@ -20,11 +20,19 @@ def load_query(name: str, base: Path = QUERIES_DIR) -> str:
     return (base / f"{name}.cypher").read_text(encoding="utf-8")
 
 
+class ReadOnly(RuntimeError):
+    """A write asked of a read-only client."""
+
+
 class GraphClient:
-    def __init__(self, settings: Neo4jSettings, **driver_options: Any):
+    def __init__(self, settings: Neo4jSettings, read_only: bool = False, **driver_options: Any):
         """`driver_options` go to the driver, e.g. short timeouts for the API, which
-        should answer "Neo4j is down" at once instead of retrying for 30 s."""
+        should answer "Neo4j is down" at once instead of retrying for 30 s.
+
+        `read_only` runs every query in a read transaction, so Neo4j refuses a write in
+        any of them, and `write()` raises: the API and the MCP server only read."""
         self.settings = settings
+        self.read_only = read_only
         self._driver: Driver = GraphDatabase.driver(
             settings.uri,
             auth=(settings.user, settings.password),
@@ -48,17 +56,21 @@ class GraphClient:
 
     def run_named(self, name: str, **params: Any) -> list[dict[str, Any]]:
         records, _, _ = self._driver.execute_query(
-            load_query(name), params, database_=self.settings.database
+            load_query(name), params, database_=self.settings.database,
+            routing_=RoutingControl.READ if self.read_only else RoutingControl.WRITE,
         )
         return [r.data() for r in records]
 
     def run_cypher(self, query: str, **params: Any) -> list[dict[str, Any]]:
         """One auto-commit statement, e.g. schema DDL, which can't share a transaction with data."""
-        with self._driver.session(database=self.settings.database) as s:
+        mode = READ_ACCESS if self.read_only else WRITE_ACCESS
+        with self._driver.session(database=self.settings.database, default_access_mode=mode) as s:
             return [r.data() for r in s.run(query, params)]
 
     def write(self, work: Callable[[ManagedTransaction], T]) -> T:
         """Run `work` in one write transaction: all of it commits, or none of it."""
+        if self.read_only:
+            raise ReadOnly("this Neo4j client is read-only")
         with self._driver.session(database=self.settings.database) as s:
             return s.execute_write(work)
 

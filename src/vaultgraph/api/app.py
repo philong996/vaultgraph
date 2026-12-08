@@ -14,12 +14,13 @@ from fastapi.responses import JSONResponse
 from neo4j.exceptions import AuthError, ServiceUnavailable, SessionExpired
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from vaultgraph.api.deps import DRIVER_OPTIONS, AppState, default_embedder
 from vaultgraph.api.models import Root
 from vaultgraph.api.routes import edges, graph_health, health, knowledge, notes, paths, search, suggestions
 from vaultgraph.config import Settings
 from vaultgraph.embed.embedder import EmbedError, Embedder
 from vaultgraph.graph.client import GraphClient
+from vaultgraph.runtime import Runtime, default_embedder, read_only_client
+from vaultgraph.suggestions import missing_links as ml
 
 HOST = "127.0.0.1"
 
@@ -51,9 +52,8 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        # The driver connects lazily, so a Neo4j that is down doesn't stop the start.
-        g = client or GraphClient(settings.neo4j, **DRIVER_OPTIONS)
-        app.state.vaultgraph = AppState(settings=settings, client=g, embedder_factory=embedder_factory)
+        g = client or read_only_client(settings)
+        app.state.vaultgraph = Runtime(settings=settings, client=g, embedder_factory=embedder_factory)
         try:
             yield
         finally:
@@ -82,6 +82,14 @@ def create_app(
 
     for exc in (ServiceUnavailable, SessionExpired, AuthError):
         app.add_exception_handler(exc, unavailable)
+
+    @app.exception_handler(ml.NoIndex)
+    def no_index(request: Request, exc: ml.NoIndex) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(ml.NotFound)
+    def not_found(request: Request, exc: ml.NotFound) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=404)
 
     @app.exception_handler(EmbedError)
     def embed_error(request: Request, exc: EmbedError) -> JSONResponse:

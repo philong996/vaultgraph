@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from vaultgraph.config import Settings
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.graph.rows import LINKS_TO
+from vaultgraph.text import relation_type
 
 Kind = Literal["link", "relation", "frontmatter"]
 Origin = Literal["body", "frontmatter", "both"]
@@ -75,7 +76,15 @@ def to_row(r: dict[str, Any], fields: dict[str, str]) -> EdgeRow:
     )
 
 
-def edge_list(client: GraphClient, settings: Settings) -> list[EdgeRow]:
-    """Every note-to-note edge, by type, source, and target. Returned whole (about 1700 rows)."""
+def edge_list(
+    client: GraphClient, settings: Settings, note: str | None = None, type: str | None = None, kind: Kind | None = None,
+) -> list[EdgeRow]:
+    """Every note-to-note edge, by type, source, and target (about 1700 rows). With filters, only
+    the edges from or to `note`, of `type` (BELONG_TO, or as written: belong-to), or of `kind`."""
     fields = frontmatter_fields(settings)
-    return [to_row(r, fields) for r in client.run_named("edges/list")]
+    rows = [to_row(r, fields) for r in client.run_named("edges/list")]
+    t = relation_type(type) if type else None
+    return [
+        e for e in rows
+        if (note is None or note in (e.source, e.target)) and (t is None or e.type == t) and (kind is None or e.kind == kind)
+    ]

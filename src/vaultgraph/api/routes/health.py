@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends
 from neo4j.exceptions import AuthError, ServiceUnavailable, SessionExpired
 
 from vaultgraph.analytics import hubs
-from vaultgraph.api.deps import AppState, state
+from vaultgraph.api.deps import state
+from vaultgraph.runtime import Runtime
 from vaultgraph.api.models import Health
 from vaultgraph.embed import store
 from vaultgraph.reports.graph_health import last_synced
@@ -15,7 +16,7 @@ router = APIRouter()
 
 
 @router.get("/health", response_model=Health)
-def health(st: AppState = Depends(state)) -> Health:
+def health(st: Runtime = Depends(state)) -> Health:
     s = st.settings
     h = Health(
         neo4j=False, neo4j_uri=s.neo4j.uri, vault=str(s.vault.path), vault_name=s.vault.path.name,

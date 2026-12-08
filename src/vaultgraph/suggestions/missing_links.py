@@ -12,6 +12,9 @@ loaded, and nothing is written: the suggestions are computed when read.
 - `similar_notes()` is the nearest notes to one note, linked or not.
 - `pair_detail()` is one pair in full: every chunk of A scored against every chunk
   of B, and the notes already linked to both.
+- `missing_link_pairs()` and `cached_evaluation()` are the two passes over all pairs
+  as a long-running interface reads them: cached in its `Runtime` until a sync or an
+  embed changes the graph stamp.
 
 A score is a cosine similarity between two chunks. It only ranks pairs: with this
 model even unrelated notes score high, so the cut-offs are settings.
@@ -22,13 +25,17 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
 from vaultgraph.config import Settings
+from vaultgraph.embed import store
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.text import note_title, relation_name, relation_type
+
+if TYPE_CHECKING:
+    from vaultgraph.runtime import Runtime
 
 EXCERPT = 200  # characters of a chunk shown beside a pair
 
@@ -202,6 +209,26 @@ def paste_line(path: str) -> str:
 # --- Feature functions --------------------------------------------------------------
 
 
+class NotFound(LookupError):
+    """A path given is not a note."""
+
+
+class NoIndex(LookupError):
+    """No vector index yet, so nothing to compare."""
+
+
+NO_INDEX = "no chunk_embedding index yet: run `vaultgraph embed` first"
+
+
+def has_index(client: GraphClient) -> bool:
+    return store.index_dimensions(client) is not None
+
+
+def require_index(client: GraphClient) -> None:
+    if not has_index(client):
+        raise NoIndex(NO_INDEX)
+
+
 def graph_stamp(client: GraphClient) -> str:
     """Changes whenever a sync or an embed changes the graph; the key for cached results."""
     r = client.run_named("suggestions/graph_stamp")[0]
@@ -274,6 +301,12 @@ def note_state(client: GraphClient, path: str) -> tuple[bool, bool]:
 
 def similar_notes(client: GraphClient, settings: Settings, path: str, limit: int | None = None) -> list[SimilarNote]:
     """The notes nearest to one note, linked or not; [] for a note without chunks."""
+    require_index(client)
+    found, embedded = note_state(client, path)
+    if not found:
+        raise NotFound(f"no note at {path}")
+    if not embedded:
+        return []
     cfg = settings.suggestions.missing_links
     rows = client.run_named(
         "suggestions/similar_notes", path=path, k=cfg.neighbours_per_chunk, limit=limit or cfg.similar_limit
@@ -290,12 +323,11 @@ def similar_notes(client: GraphClient, settings: Settings, path: str, limit: int
     ]
 
 
-class NotFound(LookupError):
-    """A path of the pair is not a note."""
-
-
 def pair_detail(client: GraphClient, settings: Settings, a: str, b: str) -> PairDetail:
     """One pair in full. The order of `a` and `b` is kept as given."""
+    require_index(client)
+    if a == b:
+        raise ValueError("a and b are the same note")
     notes = client.run_named("suggestions/pair_notes", a=a, b=b)[0]
     missing = [p for p, ok in ((a, notes["a_found"]), (b, notes["b_found"])) if not ok]
     if missing:
@@ -319,3 +351,29 @@ def pair_detail(client: GraphClient, settings: Settings, a: str, b: str) -> Pair
         chunk_pairs=pairs,
         linked_to_both=[LinkedToBoth(**r) for r in client.run_named("suggestions/linked_to_both", a=a, b=b)],
     )
+
+
+# --- Cached in a long-running process ------------------------------------------------
+
+
+def _pairs(rt: Runtime, stamp: str) -> dict[tuple[str, str], Pair]:
+    return rt.cached("pairs", stamp, lambda: all_pairs(rt.client, rt.settings))
+
+
+def missing_link_pairs(rt: Runtime, note: str | None = None, include_duplicates: bool = True) -> list[MissingLink]:
+    """The missing links for the graph as it is now, best first, each keeping its rank among all.
+    With `note`, only the pairs that hold it; without `include_duplicates`, only pairs below
+    `duplicate_score`. Raises NoIndex before the first embed."""
+    require_index(rt.client)
+    stamp = graph_stamp(rt.client)
+    found = rt.cached("missing_links", stamp, lambda: missing_links(rt.client, rt.settings, _pairs(rt, stamp)))
+    return [
+        m for m in found
+        if (note is None or note in (m.a, m.b)) and (include_duplicates or not m.possible_duplicate)
+    ]
+
+
+def cached_evaluation(rt: Runtime) -> MissingLinkEval:
+    require_index(rt.client)
+    stamp = graph_stamp(rt.client)
+    return rt.cached("eval", stamp, lambda: evaluate(rt.client, rt.settings, _pairs(rt, stamp)))

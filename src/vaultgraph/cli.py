@@ -189,6 +189,20 @@ def serve(
     )
 
 
+@app.command("mcp")
+def mcp_server(
+    http: bool = typer.Option(False, "--http", help="Serve on http://127.0.0.1:<port>/mcp instead of stdio"),
+    port: int | None = typer.Option(None, "--port", help="With --http; default mcp.port in config.yaml"),
+) -> None:
+    """Run the read-only MCP server for chat applications: over HTTP on 127.0.0.1, or over stdio (see README)."""
+    from vaultgraph.mcp.server import run, url
+
+    s = _load_settings()  # a missing vault path is reported here, before the protocol starts
+    if http:
+        typer.echo(f"MCP server on {url(port or s.mcp.port)}", err=True)
+    run(http=http, port=port)
+
+
 def _embedder(s: Settings):
     from vaultgraph.embed.backends import make_embedder
     from vaultgraph.embed.tokens import TokenCounter

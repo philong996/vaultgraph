@@ -169,6 +169,23 @@ class ApiConfig(BaseModel):
     cors_origins: list[str] = ["http://127.0.0.1:5173", "http://localhost:5173"]
 
 
+class McpConfig(BaseModel):
+    """`vaultgraph mcp`: the read-only MCP server for chat applications."""
+
+    port: int = Field(8766, gt=0, lt=65536)  # `make serve-mcp`: http://127.0.0.1:<port>/mcp
+
+    default_limit: int = Field(20, gt=0)  # rows a list tool returns when the agent gives no limit
+    max_limit: int = Field(100, gt=0)  # the most rows one call may ask for
+    excerpt_chars: int = Field(400, gt=0)  # chunk texts are cut to this
+    sources_per_row: int = Field(5, gt=0)  # source notes listed per most-wanted target
+
+    @model_validator(mode="after")
+    def _limits(self) -> McpConfig:
+        if self.default_limit > self.max_limit:
+            raise ValueError(f"mcp.default_limit ({self.default_limit}) can't exceed mcp.max_limit ({self.max_limit})")
+        return self
+
+
 class Neo4jSettings(BaseSettings):
     """Read from the environment / .env."""
 
@@ -191,6 +208,7 @@ class Settings(BaseModel):
     suggestions: SuggestionsConfig = Field(default_factory=SuggestionsConfig)
     paths: PathsConfig = Field(default_factory=PathsConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
+    mcp: McpConfig = Field(default_factory=McpConfig)
     output_dir: Path = Path("output")
     neo4j: Neo4jSettings = Field(default_factory=Neo4jSettings)
 

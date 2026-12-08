@@ -90,7 +90,7 @@ FastAPI runs plain `def` routes in a thread pool, so a slow query or a model loa
 - **Errors** have one shape everywhere: `{"detail": "<message a person can act on>"}`, e.g. "no chunk_embedding index yet: run `vaultgraph embed` first".
 
 ### Response models
-Each feature's records are Pydantic models. Today the feature functions return `dict` rows and `api/models.py` validates them; the target is that the models live beside the feature functions and the CLI's Markdown renderers, the API, and the MCP server all use the same ones. Moving a feature to typed records is done when that feature is next touched.
+Each feature's records are Pydantic models that live beside the feature functions; `api/models.py` re-exports them for the routes and the OpenAPI schema, and the MCP server returns the same ones. Some knowledge features still return `dict` rows that the models validate; moving a feature to typed records is done when that feature is next touched. The knowledge summary, the hierarchy around one note, graph health, and the cached missing links are built in their feature modules, so a route only calls a function.
 
 Shared shapes:
 
@@ -269,7 +269,6 @@ The MCP server (`architecture.md`) wraps the same feature functions; nothing in 
 | By hand | The Home and Graph health counts against the sync report (`output/sync-run.md`) and a Cypher count in Neo4j after each sync change |
 
 ## Open questions
-- **Typed records first?** Moving the feature functions to Pydantic models before the MCP server would give the CLI, API, and MCP one set of records; the first UI build can validate dict rows in the API instead.
 - **Book chapters in graph views:** collapse a book's chapters into one node, or leave the node limit to bound them.
 - **Note text in the app:** whether the note page shows the cleaned kept sections (from the chunks), so a note can be read without switching to Obsidian.
 - **Review in Obsidian too:** `feature-map.md` mentions an Obsidian Base listing suggestions. If both exist, the web queue stays the only writer and the Base is a read-only view.

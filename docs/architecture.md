@@ -8,7 +8,7 @@ The results reach people and other programs through three interfaces over the sa
 | --- | --- | --- |
 | **CLI** (`vaultgraph`) | Ingestion only: parse the vault, sync it into Neo4j, embed. Results are read in the web app, not the CLI | Yes |
 | **Backend API** (`vaultgraph serve`) + **React web app** (`web/`) | Browsing and interacting with the results in a browser; two processes on two ports | Yes |
-| **MCP server** (`vaultgraph mcp`) | Chat applications (Claude Desktop, other MCP clients) asking about the vault | Planned |
+| **MCP server** (`vaultgraph mcp`) | Chat applications (Claude Desktop, Claude Code, other MCP clients) asking about the vault | Built over Phases 1–4 |
 
 ## Principles
 1. **The vault is read-only.** The only component allowed to write into the vault is `writeback`, which arrives with the suggestion review queue in Phase 7. Neither the API nor the MCP server writes to the vault.
@@ -18,7 +18,7 @@ The results reach people and other programs through three interfaces over the sa
 5. **Models and LLMs sit behind interfaces.** The embedder and the LLM client are small Python `Protocol`s, so changing the embedding runtime later, or switching between a local and an API LLM, touches one module.
 6. **Configuration over code.** The folders, exclusions, relation vocabulary, frontmatter edges, instruction strings, and the API port live in `config.yaml`. Secrets and the vault path live in `.env`.
 7. **Every run is idempotent.** Running `sync` twice in a row changes nothing the second time.
-8. **Local only.** The API and the web app's server listen on `127.0.0.1`, and the MCP server talks over stdio to a chat application on the same machine. Neither has authentication, so neither is exposed to a network.
+8. **Local only.** The API and the web app's server listen on `127.0.0.1`, and so does the MCP server (`make serve-mcp`, Streamable HTTP; a chat application may also start it over stdio). None has authentication, so none is exposed to a network; the API and the MCP server refuse a Host header other than their own, against DNS rebinding.
 
 ## Components
 
@@ -85,16 +85,22 @@ The shared layer of principle 4. Each function takes a `GraphClient` and plain p
 
 | Function | Returns | Used by |
 | --- | --- | --- |
-| graph health (`reports/graph_health.py`) | Counts by label, subtype, and edge type; the four checks; duplicate titles; last sync | CLI, API, MCP |
-| `most_wanted` | Unresolved targets with counts and linking notes | CLI, API, MCP |
-| `orphans`, `reading_gap`, `open_questions` | Note rows | CLI, API, MCP |
-| `hubs` (`analytics/hubs.py`) | PageRank rows, or "GDS missing" | CLI, API, MCP |
-| `hierarchy` | Trees, cycles, notes with several parents; optionally around one note | CLI, API, MCP |
-| `rule_candidates` | Candidate relations with the line to paste | CLI, API, MCP |
-| `note` (`notes.py`) | One note: properties, edges in and out by type, unresolved targets | API, MCP |
-| `neighbourhood` (`notes.py`) | Notes and edges within 1–2 hops of a note, for the graph view | API |
-| `find_notes` (`notes.py`) | Notes by part of their title, for the go-to-note box | API, MCP |
-| `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | API, MCP |
+| graph health (`reports/graph_health.py`: `report()`) | Counts by label, subtype, and edge type; the four checks; duplicate titles; last sync | API, MCP |
+| `summary`, `current_summary` (`reports/knowledge.py`) | A count for each knowledge feature; `current_summary` adds the missing links from the process's cache | API, MCP |
+| `most_wanted` | Unresolved targets with counts and linking notes | API, MCP |
+| `orphans`, `reading_gap`, `open_questions` | Note rows | API, MCP |
+| `hub_notes` (over `analytics/hubs.py`) | PageRank rows, or "GDS missing" | API, MCP |
+| `hierarchy` | Trees, cycles, notes with several parents; optionally around one note | API, MCP |
+| `rules` | Candidate relations with the line to paste | API, MCP |
+| `note` (`notes.py`) | One note: properties, edges in and out by type, unresolved targets | API |
+| `note_edges` (`notes.py`) | A note's edges in and out by type, unresolved targets, chunk count, without its properties | MCP |
+| `resolve_note` (`notes.py`) | The note a path or a title names, in any case, accents optional; the candidates when several match | MCP |
+| `neighbourhood` (`notes.py`) | Notes and edges within 1–2 hops of a note, for the graph view | API, MCP |
+| `find_notes` (`notes.py`) | Notes by part of their title, for the go-to-note box | API |
+| `edge_list` (`edges.py`) | Every note-to-note edge with its evidence; optionally by note, type, or kind | API, MCP |
+| `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | API (both), MCP (by meaning) |
+| `similar_notes`, `pair_detail` (`suggestions/missing_links.py`) | The notes nearest a note; one pair's chunk pairs and the notes linked to both | API, MCP |
+| `missing_link_pairs`, `cached_evaluation` (`suggestions/missing_links.py`) | The unlinked similar pairs and their recall, cached in the `Runtime` by graph stamp | API, MCP (pairs) |
 | `explain_path` (`paths.py`) | The shortest paths between two notes over every edge, typed steps first, each step with its evidence; the distance when longer | API, MCP |
 
 The features have no CLI command or Markdown file: a table in a file was hard to read, so the API and the web app show them (the CLI's Markdown reports were removed on 2026-12-07):
@@ -153,25 +159,28 @@ The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't
 - **Build:** `npm run build` writes `web/dist/`, which `npm run preview` serves on the app's port. Node 24 is the required runtime.
 
 ## MCP server
-`src/vaultgraph/mcp/`, started by `vaultgraph mcp` over stdio, with the official Python MCP SDK (`mcp`).
+`src/vaultgraph/mcp/server.py`, with the official Python MCP SDK (`mcp`). `make serve-mcp` (`vaultgraph mcp --http`) serves it at `http://127.0.0.1:<mcp.port>/mcp` for every chat session, so the embedding model and the cache are shared; `vaultgraph mcp` alone talks over stdio to a chat application that starts it. `README.md` has the setup.
 
-- **Tools** are the feature functions, each with a short description and typed parameters. Results are compact JSON with note titles and paths, limited by default (e.g. 20 rows) so a chat context isn't flooded; each tool takes a `limit`.
-- **Read-only, always.** Accepting suggestions and writing to the vault happen only in the web app's review queue, where a person decides. A chat application can read suggestions but not accept them.
-- **One Neo4j driver** for the server's lifetime, like the API.
-- **Setup in a chat application:** the command is `uv run --project <repo> vaultgraph mcp`, with the vault path and Neo4j settings from the repo's `.env`.
+- **Beside an Obsidian MCP server, not in place of one.** Reading a note, its frontmatter, listing notes, and search by words are the Obsidian server's job; this server has no tool for them. Its results give each note's vault path, which the agent passes to the Obsidian server.
+- **Each tool** resolves its note arguments (`resolve_note`: a path or a title, accents optional), calls one feature function, and cuts the result to fit a chat context. List tools take `limit` (`mcp.default_limit`, at most `mcp.max_limit`) and `offset`, and return `items`, `total`, `offset`, and `has_more`. Chunk texts are cut to `mcp.excerpt_chars`.
+- **Read-only, always.** The server's Neo4j client runs every query in a read transaction, so a write fails instead of happening (GDS's in-memory projection for hubs is allowed there). Accepting suggestions and writing to the vault happen only in the web app's review queue, where a person decides.
+- **A `Runtime`** (`runtime.py`), as in the API: settings, one read-only driver with short timeouts, the embedding model loaded on the first search, and the all-pairs pass cached by graph stamp, so a `sync` or `embed` shows on the next call. Nothing is computed at start-up, and a Neo4j that is down doesn't stop the start.
+- **Errors** are tool errors that say what to do: start Neo4j, run `vaultgraph embed`, start the server with `--extra embed`, or which notes a title could mean. Logs go to stderr; stdout carries the protocol.
 
-| Tool | Does | Phase |
+| Tool | Does | Feature function |
 | --- | --- | --- |
-| `graph_health` | Graph counts and checks | UI |
-| `knowledge_stats` | A summary count for each knowledge feature | UI |
-| `most_wanted`, `orphans`, `reading_gap`, `open_questions`, `hubs`, `rule_candidates` | The knowledge features | UI |
-| `hierarchy` | Ancestors and descendants of a note, or the problems | UI |
-| `get_note` | One note with its typed edges | UI |
-| `search` | Find notes and chunks by meaning or text | 4 |
-| `explain_path` | The shortest paths between two notes, typed steps first | 3 (`paths.explain_path()` is built) |
-| `suggest_links` | Missing-link candidates for a note | 4 |
-| `cluster_report` | Topics and bridge notes | 5 |
-| `ask` | Local Q&A with citations | 6 |
+| `overview` | Note and edge counts, the health checks, last sync, the knowledge summary, the chunk index | `graph_health.report`, `knowledge.current_summary` |
+| `note_edges` | A note's edges in and out by relation, unresolved links, chunk count | `note_edges` |
+| `neighbourhood` | The notes and edges within 1–2 hops | `neighbourhood` |
+| `list_edges` | Edges with their evidence, by note, relation, or kind | `edge_list` |
+| `most_wanted`, `orphans`, `reading_gap`, `open_questions`, `hub_notes`, `hierarchy`, `rule_candidates` | The knowledge features | `knowledge.*` |
+| `search` | By meaning only: the best passage of each nearest note | `search_chunks` |
+| `similar_notes` | The notes nearest a note, linked or not | `similar_notes` |
+| `suggest_links` | Unlinked similar pairs, optionally for one note | `missing_link_pairs` |
+| `compare_notes` | Why two notes are close: their best chunk pairs and the notes linked to both | `pair_detail` |
+| `explain_path` | The shortest paths between two notes, typed steps first, with evidence | `paths.explain_path` |
+| `cluster_report` | Topics and bridge notes | Phase 5 |
+| `ask` | Local Q&A with citations | Phase 6 |
 
 ## Code structure
 The Python package and the CLI command are both named `vaultgraph`.
@@ -225,7 +234,7 @@ obsidian_knowledge_base/
 │   │   ├── pipeline.py         # scan → changes → parse → resolve
 │   │   └── runner.py           # P2: state → pipeline → delete guard → schema → load
 │   ├── graph/                  # P2: the only code that talks to Neo4j
-│   │   ├── client.py           # driver, sessions, run queries/*.cypher by name
+│   │   ├── client.py           # driver, sessions, run queries/*.cypher by name; read-only mode for the API and MCP
 │   │   ├── schema.py           # apply schema.cypher
 │   │   ├── rows.py             # parsed notes → node and edge rows (no Neo4j)
 │   │   └── loader.py           # MERGE notes, rebuild edges, delete removed
@@ -234,17 +243,19 @@ obsidian_knowledge_base/
 │   │   └── knowledge.py        # most-wanted, orphans, reading gap, open questions, hierarchy, rules
 │   ├── analytics/              # P3: PageRank; P5: Leiden, bridges
 │   │   └── hubs.py
-│   ├── notes.py                # UI: note(), neighbourhood(), find_notes()
+│   ├── notes.py                # UI: note(), neighbourhood(), find_notes(), resolve_note(), note_edges()
+│   ├── edges.py                # UI: edge_list()
+│   ├── runtime.py              # UI: what the API and the MCP server hold: settings, read-only client, embedder, cache
 │   ├── paths.py                # P3: explain_path(), the relationship explanation
 │   ├── api/                    # UI: FastAPI app
 │   │   ├── app.py              # app factory, lifespan (driver), Host check, CORS, error handlers
-│   │   ├── deps.py             # shared state: settings, client, lazy embedder
+│   │   ├── deps.py             # the routes reach the Runtime through the request
 │   │   ├── server.py           # the app uvicorn runs for `vaultgraph serve`
 │   │   ├── openapi.py          # print the OpenAPI schema for web/
 │   │   ├── models.py           # response models (shared with the OpenAPI schema)
 │   │   └── routes/             # one module per area: health, graph health, knowledge, notes, edges, search, suggestions, paths; later topics, ask
 │   ├── mcp/                    # UI: MCP server
-│   │   └── server.py           # tools over the feature functions, stdio transport
+│   │   └── server.py           # tools over the feature functions, paging, HTTP or stdio
 │   ├── embed/                  # P4: chunking + embeddings
 │   │   ├── chunker.py          # ParsedNote → chunks (pure)
 │   │   ├── tokens.py           # token counter over chunking.tokenizer
@@ -285,14 +296,14 @@ obsidian_knowledge_base/
 | `vaultgraph schema` | Apply constraints and indexes | 2 |
 | `vaultgraph sync` | Run the sync pipeline and load Neo4j. `--full` ignores `mtime` and rebuilds every note; `--dry-run` writes only `output/`; `--offline` doesn't read Neo4j; `--allow-deletes` skips the delete guard. | 1–2 |
 | `vaultgraph serve` | Run the backend API on `127.0.0.1:<api.port>`; `--port`, `--reload`. The web app runs on its own port | UI |
-| `vaultgraph mcp` | Run the MCP server over stdio, for a chat application to start | UI |
+| `vaultgraph mcp` | Run the MCP server: `--http` on 127.0.0.1 (`make serve-mcp`), or over stdio for a chat application to start | UI |
 | `vaultgraph embed` | Chunk and embed new or changed notes, write `output/embed-run.md`. `--full` re-chunks every note; `--rebuild` drops the index and all chunks first; `--dry-run` writes nothing. | 4 |
 | `vaultgraph pipeline` | The full flow: `sync`, then `embed`, in one run; notes sync parsed go to embed as they are. Writes `output/pipeline-run.md`. `--full`, `--allow-deletes` as for `sync`. | 4 |
 | `vaultgraph suggest` | Store suggestions for the review queue, if it needs them stored | 7 |
 | `vaultgraph cluster` | Run Leiden, name topics, write the topic map | 5 |
 | `vaultgraph ask "<question>"` | Local Q&A | 6 |
 
-Makefile: `make sync`, `make embed`, and `make pipeline` run ingestion, `make serve-api` runs the API, and `make serve-web` runs the web app's dev server (installing its packages first when needed). The web app's other commands (`npm run build`, `npm run preview`, `npm test`, `npm run gen:api`) run in `web/`, and the MCP server is started by the chat application, so neither gets a Makefile target.
+Makefile: `make sync`, `make embed`, and `make pipeline` run ingestion, `make serve-api` runs the API, `make serve-mcp` the MCP server, and `make serve-web` runs the web app's dev server (installing its packages first when needed). The web app's other commands (`npm run build`, `npm run preview`, `npm test`, `npm run gen:api`) run in `web/`, so they get no Makefile target.
 
 ## Libraries
 

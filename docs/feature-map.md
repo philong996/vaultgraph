@@ -101,4 +101,5 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 - **Bridge note drafts**
 	- LLM drafts a new note that connects two clusters
 - **MCP tools**
-	- `search`, `explain_path`, `suggest_links`, `cluster_report`, callable from Claude or Kiro next to `mcp-obsidian`
+	- Built (`vaultgraph mcp`, read-only): `overview`, `note_edges`, `neighbourhood`, `list_edges`, the knowledge features, `search` by meaning, `similar_notes`, `suggest_links`, `compare_notes`, `explain_path`; callable from Claude or Kiro next to `mcp-obsidian`, which reads the notes
+	- Later: `cluster_report` (Phase 5), `ask` (Phase 6)

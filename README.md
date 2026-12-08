@@ -117,6 +117,40 @@ npm run gen:api               # after changing an API response model
 response models and committed; `make test` fails when they are out of date.
 Specified in `specs/04-web-ui/spec.md`.
 
+## MCP server for chat applications
+
+The MCP server gives an agent in a chat application (Claude Code, Claude
+Desktop, Kiro, any MCP client) what the graph and the chunk vectors know: typed
+edges, graph health, the knowledge features, search by meaning, missing-link
+suggestions, and how two notes are connected. It is read-only. Run it as its
+own process, like the API, and point the chat applications at its URL:
+
+```sh
+make serve-mcp                # http://127.0.0.1:8766/mcp (mcp.port in config.yaml)
+```
+
+- Claude Code: `claude mcp add --transport http vaultgraph http://127.0.0.1:8766/mcp`
+- Claude Desktop: its config file only starts commands, so bridge to the URL
+  with `mcp-remote`: `"command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:8766/mcp"]`
+  (give the full path to `npx`; Claude Desktop doesn't use your shell's `PATH`).
+
+One server serves every chat session: the embedding model loads once, on the
+first `search` (about 5 s), and results follow the latest `sync` and `embed`
+without a restart; restart it after changing its code. Neo4j must be running
+(`make up`). It listens on `127.0.0.1` only and refuses another Host header or
+a browser Origin; it has no authentication, so any program on this machine can
+read through it. Limits and excerpt length are in the `mcp:` block of
+`config.yaml`.
+
+Run an Obsidian MCP server (e.g. `mcp-obsidian`) beside it: this server
+doesn't read notes or search them by words. Its results give each note's vault
+path, which the agent reads through the Obsidian server.
+
+A chat application can also start it itself over stdio, without
+`make serve-mcp`: `uv run --project <repo> --extra embed vaultgraph mcp` (for
+Claude Desktop and Kiro, with `cwd` set to the repo so `config.yaml` and `.env`
+are found).
+
 ## Test fixtures
 
 `tests/fixtures/vault/` is a small invented vault (gardening, cooking,
