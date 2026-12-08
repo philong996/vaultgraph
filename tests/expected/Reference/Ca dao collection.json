@@ -16,7 +16,10 @@
     "date": null,
     "change_type": null,
     "scale": null,
-    "years": []
+    "years": [],
+    "occupation": [],
+    "year_of_birth": null,
+    "year_of_death": null
   },
   "subtype_path": "scripture",
   "frontmatter": {

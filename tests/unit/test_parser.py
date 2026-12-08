@@ -277,6 +277,23 @@ def test_subtype_only_fields_are_unknown_on_other_subtypes(settings):
     assert sol.node.active is None and sol.unknown_frontmatter == ["active"]
 
 
+def test_people_properties():
+    p, r = ParserConfig(), RelationsConfig()
+    fm = "occupation: [philosopher, ' writer ', '']\nyear_of_birth: -600\nyear_of_death: '[[1900]]'"
+    rec = parse_note("Reference/P.md", f"---\ntags: [reference/people]\n{fm}\n---\n# Notes\n- x\n", p, r)
+    assert (rec.node.occupation, rec.node.year_of_birth, rec.node.year_of_death) == (["philosopher", "writer"], -600, 1900)
+    assert rec.unknown_frontmatter == [] and rec.parse_errors == []
+    one = parse_note("Reference/O.md", "---\ntags: [reference/people]\noccupation: monk\nyear_of_birth: soon\n---\n# Notes\n- x\n", p, r)
+    assert (one.node.occupation, one.node.year_of_birth) == (["monk"], None)
+    assert "year_of_birth: not a year: 'soon'" in one.parse_errors
+    # People fields on an event, and event fields on a person, are not read.
+    ev = parse_note("Reference/E.md", f"---\ntags: [reference/event]\n{fm}\n---\n# Notes\n- x\n", p, r)
+    assert (ev.node.occupation, ev.node.year_of_birth) == ([], None)
+    assert ev.unknown_frontmatter == ["occupation", "year_of_birth", "year_of_death"]
+    person = parse_note("Reference/Q.md", "---\ntags: [reference/people]\ndate: 2020\n---\n# Notes\n- x\n", p, r)
+    assert person.node.date is None and person.unknown_frontmatter == ["date"]
+
+
 def test_frontmatter_edges_come_from_config():
     p = ParserConfig()
     text = "---\ntags: [artifact/project]\nteam: ['[[Ada]]', '[[Bo]]']\n---\n# Context\n- x\n"

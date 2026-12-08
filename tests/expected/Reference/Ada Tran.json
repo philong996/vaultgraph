@@ -12,13 +12,19 @@
     ],
     "is_empty": false,
     "word_count": 9,
-    "body_hash": "34675b18bbf29c996b0fa9adf77f61f334f0b35adae6726ee4b3d7e42c42aff9",
+    "body_hash": "0e983e583432e0e8a52e6d1061225f1bfb547b3cbe686a70f72c8ce3f4154781",
     "unresolved_targets": [],
     "label": "Reference",
     "date": null,
     "change_type": null,
     "scale": null,
-    "years": []
+    "years": [],
+    "occupation": [
+      "barista",
+      "gardener"
+    ],
+    "year_of_birth": 1990,
+    "year_of_death": null
   },
   "subtype_path": "people",
   "frontmatter": {
@@ -27,7 +33,12 @@
     ],
     "aliases": [
       "Ada"
-    ]
+    ],
+    "occupation": [
+      "barista",
+      "gardener"
+    ],
+    "year_of_birth": 1990
   },
   "sections": [
     {

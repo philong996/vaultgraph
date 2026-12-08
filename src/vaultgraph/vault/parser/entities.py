@@ -26,16 +26,19 @@ COMMON_FIELDS = {"aliases", "alias", "tags", "tag"}
 ENTITY_FIELDS: dict[NoteLabel, set[str]] = {
     "Evergreen": set(),
     "Literature": {"title", "source", "published_year", "status"},
-    "Reference": {"date", "change_type", "scale", "years"},
+    "Reference": {"date", "change_type", "scale", "years", "occupation", "year_of_birth", "year_of_death"},
     "Artifact": {"active", "years"},
 }
 
-# Fields that apply to some subtypes only (the "Applies to" column). On a note
-# with another subtype they are not read. A note with no subtype reads them,
-# since there is nothing to check against.
-SUBTYPE_FIELDS: dict[NoteLabel, tuple[set[str], set[str]]] = {
-    "Reference": ({"date", "change_type", "scale", "years"}, {"event"}),
-    "Artifact": ({"active", "years"}, {"project"}),
+# Fields that apply to some subtypes only (the "Applies to" column), as
+# (fields, subtypes) groups. On a note with another subtype they are not read.
+# A note with no subtype reads them, since there is nothing to check against.
+SUBTYPE_FIELDS: dict[NoteLabel, list[tuple[set[str], set[str]]]] = {
+    "Reference": [
+        ({"date", "change_type", "scale", "years"}, {"event"}),
+        ({"occupation", "year_of_birth", "year_of_death"}, {"people"}),
+    ],
+    "Artifact": [({"active", "years"}, {"project"})],
 }
 
 @dataclass
@@ -57,14 +60,14 @@ def edge_fields(label: NoteLabel, subtype: str | None, edges: list[FrontmatterEd
 
 def known_fields(label: NoteLabel, subtype: str | None, edges: list[FrontmatterEdge] = ()) -> set[str]:
     fields = COMMON_FIELDS | ENTITY_FIELDS[label]
-    if label in SUBTYPE_FIELDS:
-        restricted, subtypes = SUBTYPE_FIELDS[label]
+    for restricted, subtypes in SUBTYPE_FIELDS.get(label, []):
         if not applies(subtype, subtypes):
             fields -= restricted
     return fields | set(edge_fields(label, subtype, list(edges)))
 
 
 _YEAR_RE = re.compile(r"^\s*(\d{4})\s*$")
+_SIGNED_YEAR_RE = re.compile(r"^\s*(-?\d{1,4})\s*$")  # a birth or death year; negative is BCE
 
 
 def _str(value: Any) -> str | None:
@@ -104,6 +107,28 @@ def _bool(value: Any, name: str, errors: list[str]) -> bool | None:
         return False
     errors.append(f"{name}: not a boolean: {value!r}")
     return None
+
+
+def _year(value: Any, name: str, errors: list[str]) -> int | None:
+    """One year, written plainly (`1844`, `-600` for 600 BCE) or as a year wikilink (`[[1844]]`)."""
+    if value is None or value == "" or isinstance(value, (list, dict, bool)):
+        if value not in (None, ""):
+            errors.append(f"{name}: not a year: {value!r}")
+        return None
+    s = str(value)
+    m = WIKILINK_RE.search(s)
+    text = parse_link_inner(m.group(1)).target if m else s
+    y = _SIGNED_YEAR_RE.match(text)
+    if not y:
+        errors.append(f"{name}: not a year: {text!r}")
+        return None
+    return int(y.group(1))
+
+
+def _strs(value: Any) -> list[str]:
+    """A list of short texts, written as a YAML list or a single value; blanks dropped."""
+    items = value if isinstance(value, list) else [value]
+    return [s for s in (_str(i) for i in items) if s]
 
 
 def _years(value: Any, errors: list[str]) -> list[int]:
@@ -151,6 +176,9 @@ def extract(
             "change_type": _key(read.get("change_type")),
             "scale": _key(read.get("scale")),
             "years": _years(read.get("years"), errors),
+            "occupation": _strs(read.get("occupation")),
+            "year_of_birth": _year(read.get("year_of_birth"), "year_of_birth", errors),
+            "year_of_death": _year(read.get("year_of_death"), "year_of_death", errors),
         }
     elif label == "Artifact":
         out.props = {

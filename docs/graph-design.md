@@ -110,6 +110,9 @@ A particular thing: an event, person, tool, company, observation, fact, or scrip
 | `change_type` | string? | `event` | `gain`, `loss`, `crisis`, `milestone`, `discovery` |
 | `scale` | string? | `event` | `major`, `moderate`, `minor` |
 | `years` | list<int> | `event` | Frontmatter `years`. Written as wikilinks; the year is read from the link text and the link itself is not an edge. |
+| `occupation` | list<string> | `people` | Frontmatter `occupation`, a list or one value, as written, e.g. `philosopher` |
+| `year_of_birth` | int? | `people` | Frontmatter `year_of_birth`, plain (`1844`) or a year wikilink (`[[1844]]`); negative for BCE (`-600`) |
+| `year_of_death` | int? | `people` | Frontmatter `year_of_death`, read the same way |
 
 Edges: `:INVOLVES` from an `event` to Reference `people` notes (frontmatter `people`). Reference notes are the usual targets of `:AUTHORED_BY` and `:INVOLVES`.
 

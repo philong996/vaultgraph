@@ -3,6 +3,10 @@ tags:
   - reference/people
 aliases:
   - Ada
+occupation:
+  - barista
+  - gardener
+year_of_birth: 1990
 ---
 # Notes
 ## Basic Info

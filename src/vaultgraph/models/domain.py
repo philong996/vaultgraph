@@ -96,13 +96,16 @@ class LiteratureNote(NoteBase):
 
 
 class ReferenceNote(NoteBase):
-    """`:Reference:Note`. The properties below apply to `event` notes."""
+    """`:Reference:Note`. The properties below apply to `event` notes, then to `people` notes."""
 
     label: Literal["Reference"] = "Reference"
     date: str | None = None  # ISO, may be partial, e.g. "2019-06"
     change_type: str | None = None  # gain, loss, crisis, milestone, discovery
     scale: str | None = None  # major, moderate, minor
     years: list[int] = []
+    occupation: list[str] = []  # as written, e.g. ["philosopher", "writer"]
+    year_of_birth: int | None = None  # negative for BCE
+    year_of_death: int | None = None
 
 
 class ArtifactNote(NoteBase):
