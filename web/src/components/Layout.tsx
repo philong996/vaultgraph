@@ -33,7 +33,7 @@ function TabBar() {
       {section.tabs.map((t) => (
         <NavLink key={t.id} to={`${section.path}/${t.id}`} className="tab">
           {t.label}
-          {summary.data && t.count ? <span className="count">{t.count(summary.data)}</span> : null}
+          {summary.data && t.count && t.count(summary.data) != null ? <span className="count">{t.count(summary.data)}</span> : null}
         </NavLink>
       ))}
     </nav>

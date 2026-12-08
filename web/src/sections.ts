@@ -9,8 +9,9 @@ type Summary = S["KnowledgeSummary"];
 export interface Tab {
   id: string;
   label: string;
-  // The count on the tab: what the tab shows first (empty notes hidden by default).
-  count?: (s: Summary) => number;
+  // The count on the tab: what the tab shows first (empty notes hidden by default);
+  // null when its data doesn't exist yet (no vector index for Suggested links).
+  count?: (s: Summary) => number | null | undefined;
 }
 
 export interface Section {
@@ -30,7 +31,10 @@ export const SECTIONS: Section[] = [
     label: "Connect",
     path: "/connect",
     question: "Which relationships are not written yet?",
-    tabs: [{ id: "logical-inference", label: "Logical inference", count: (s) => s.rule_candidates }],
+    tabs: [
+      { id: "missing-links", label: "Suggested links", count: (s) => s.missing_links },
+      { id: "logical-inference", label: "Logical inference", count: (s) => s.rule_candidates },
+    ],
   },
   {
     id: "understand",

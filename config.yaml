@@ -65,6 +65,18 @@ embedding:
     device: auto                  # auto (mps if available, else cpu), mps, or cpu
     dtype: float32                # float32 or float16
 
+# Missing link suggestions, computed by the API from the stored chunk vectors.
+suggestions:
+  missing_links:
+    neighbours_per_chunk: 30  # chunks asked of the vector index for each chunk
+    # Scores only rank pairs: on the real vault the median unlinked pair scores
+    # about 0.76, so the cut-off keeps the list to the closest few thousand.
+    min_score: 0.80
+    duplicate_score: 0.97     # pairs at or above this are marked as possible duplicates
+    similar_limit: 10         # notes in the note page's Similar notes panel
+  evaluation:
+    k: [5, 10, 20]            # recall@k on the typed relations, each held out in turn
+
 # Backend API for the web app (specs/04-web-ui/spec.md). Listens on 127.0.0.1 only.
 api:
   port: 8765

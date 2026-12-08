@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { type Filter, type FilterDef, options } from "../listFilters";
 import { noteName } from "../names";
+import { NotePicker } from "./NotePicker";
 
 // One select per filter, with counts among the rows the other filters keep; note
 // filters as removable chips; "Clear filters". Every filter is a URL parameter.
@@ -13,12 +14,14 @@ export function FilterBar<Row>({ defs, rows, f }: { defs: FilterDef<Row>[]; rows
       else next.delete(key);
       // A subtype belongs to a type: changing the type clears it.
       for (const k of defs.find((d) => d.key === key)?.clears ?? []) next.delete(k);
+      next.delete("page"); // the table's page: a new filter starts at the first
       return next;
     });
   const clear = () =>
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       for (const d of defs) next.delete(d.key);
+      next.delete("page");
       return next;
     });
   const active = defs.some((d) => f[d.key]);
@@ -33,6 +36,11 @@ export function FilterBar<Row>({ defs, rows, f }: { defs: FilterDef<Row>[]; rows
           </button>
         </span>
       ))}
+      {defs
+        .filter((d) => d.kind === "note" && d.pick && !f[d.key])
+        .map((d) => (
+          <NotePicker key={d.key} label={d.label} notes={options(defs, rows, f, d.key)} onPick={(path) => set(d.key, path)} />
+        ))}
       {defs
         .filter((d) => d.kind !== "note")
         .map((d) => {

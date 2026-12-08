@@ -43,7 +43,7 @@ function SectionCard({ section, preview }: { section: Section; preview: ReactNod
         {section.tabs.map((t) => (
           <li key={t.id}>
             <Link to={`${section.path}/${t.id}`}>
-              <span className="card-count">{summary.data && t.count ? t.count(summary.data) : "–"}</span>
+              <span className="card-count">{(summary.data && t.count?.(summary.data)) ?? "–"}</span>
               <span>{t.label}</span>
             </Link>
           </li>

@@ -6,7 +6,7 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 - **LLM**: reasoning or writing by a language model
 
 # 1. Connect: find relationships not yet written
-- **Missing link suggestions**
+- **Suggested links**
 	- Question: Which notes are about related things but not linked?
 	- Technique: Vector similarity + Graph (keep only pairs with no existing link)
 - **Typed relation inference**

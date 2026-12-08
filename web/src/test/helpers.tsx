@@ -15,7 +15,7 @@ export const health: S["Health"] = {
 export const summary: S["KnowledgeSummary"] = {
   last_synced_at: "2026-11-27T05:29:47Z", most_wanted: 796, orphans: 423, orphans_empty: 267, reading_gap: 404,
   reading_gap_not_started: 248, open_questions: 20, hubs: 50, hubs_error: null, hierarchy_edges: 21,
-  hierarchy_roots: 10, hierarchy_problems: 0, rule_candidates: 2,
+  hierarchy_roots: 10, hierarchy_problems: 0, rule_candidates: 2, missing_links: 3,
 };
 
 export const orphans: S["OrphanRow"][] = [

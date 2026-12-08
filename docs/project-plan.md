@@ -31,7 +31,7 @@ Full schema: `02-graph-design.md`.
 
 - **Schema:**
   - Nodes: `:Note` with a second label for the type (`:Evergreen`, `:Literature`, `:Reference`, `:Artifact`) and a `subtype` property. Links to notes that don't exist yet are not nodes. Their targets are kept in the source note's `unresolved_targets` list.
-  - Edges: `:LINKS_TO` for every wikilink and embed, in the body or in frontmatter, and frontmatter edges such as `:AUTHORED_BY` and `:INVOLVES`. Each typed relation gets its own relationship type (`:BELONG_TO`, `:INSTANCE_OF`, `:LEAD_TO`, …) with `source: "user"`. Machine-made candidates are stored as separate `:Suggestion` nodes and only become edges after they are accepted and written into the vault.
+  - Edges: `:LINKS_TO` for every wikilink and embed, in the body or in frontmatter, and frontmatter edges such as `:AUTHORED_BY` and `:INVOLVES`. Each typed relation gets its own relationship type (`:BELONG_TO`, `:INSTANCE_OF`, `:LEAD_TO`, …) with `source: "user"`. Machine-made candidates are stored as separate `:Suggestion` nodes (from Phase 7) and only become edges after they are accepted and written into the vault.
 - **Constraints:** a unique `path` on `:Note`, and an index on `title_key`.
 - **Loader:** idempotent. It takes the parsed notes from the sync pipeline (`notes.jsonl` stays a debug artifact) and `MERGE`s every node and edge, so a re-run updates the graph without duplicating anything. Build spec: `01-graph-build/spec.md`.
 - **Link resolution:** the target is the text before any `|`, `#`, or `^`. Match it against note titles (or the path, for `[[folder/Note]]` links), NFC-normalized and case-insensitive, against a list of every file in the vault. Frontmatter aliases are not used, because Obsidian doesn't resolve links by alias either. Links to excluded folders and non-note files are dropped and counted.
@@ -52,8 +52,8 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
   - The model expects a task instruction on queries only, e.g. `Instruct: Given a question, retrieve notes that answer it\nQuery: <text>`. Embed note chunks without an instruction. Keep the instruction strings in config so Phases 4 and 6 use the same ones.
   - It handles Vietnamese and English, and its 32k-token context covers even long notes.
 - Store each chunk as a `:Chunk` node with an `embedding` property, linked by `(:Chunk)-[:PART_OF]->(:Note)`. Create a cosine vector index on `:Chunk(embedding)` with 1024 dimensions.
-- **Missing link suggestions:** a vector index query finds similar chunks, then a Cypher filter keeps only note pairs with no existing edge between them.
-- **Evaluation:** hide about 20% of the existing typed relations and measure how many of them the suggestions recover (recall@k). This becomes the baseline for every later relation feature.
+- **Missing link suggestions:** a vector index query finds similar chunks, then a Cypher filter keeps only note pairs with no existing edge between them. Built: computed by the API when read, from the stored chunk vectors (no model loaded, nothing written, no CLI command), and shown in the web app as Connect › Suggested links and the note page's Similar notes. Storing suggestions waits for the review queue (Phase 7).
+- **Evaluation:** measure how many of the existing typed relations the suggestions recover (recall@k). Each typed relation is held out in turn (leave-one-out) rather than a random 20%: the vectors don't depend on edges, so this is cheap, deterministic, and uses every relation. It opens in a window from Connect › Suggested links and is the baseline for every later relation feature.
 
 ## Phase 5: Clusters
 - Project the note graph into GDS, run Leiden, and write the result back as a `community` property on each `:Note`.

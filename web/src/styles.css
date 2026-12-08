@@ -1305,3 +1305,242 @@ mark {
     animation: none !important;
   }
 }
+
+/* Missing links: the heading under a note, the two excerpts, the duplicate mark. */
+.small {
+  font-size: var(--step--1);
+}
+
+.badge.duplicate {
+  margin-left: 0.4rem;
+}
+
+/* Similar notes on the note page: score and linked state at the end of each row. */
+.similar li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.similar-meta {
+  margin-left: auto;
+  display: flex;
+  gap: 0.75rem;
+  font-size: var(--step--1);
+}
+
+.unlinked {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* A modal window: the details of a missing link. */
+body.dialog-open {
+  overflow: hidden;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4vh 1rem;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.dialog {
+  width: min(72rem, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--frame);
+  border-radius: 8px;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--frame);
+  background: var(--band);
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.dialog-close {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.dialog-body {
+  overflow: auto;
+  padding: 1rem;
+}
+
+.pair-detail section {
+  margin-top: 1.25rem;
+}
+
+.pair-detail h3 {
+  margin: 0 0 0.4rem;
+  font-size: var(--step-0);
+}
+
+.pair-notes {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.pair-note {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+/* Set apart from the note's type, so the two don't read as one. */
+.pair-copy {
+  margin-left: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--rule);
+}
+
+.pair-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.pair-side {
+  display: inline-block;
+  min-width: 1.4rem;
+  text-align: center;
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.chunk-pair {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+}
+
+.chunk-pair > summary {
+  cursor: pointer;
+  padding: 0.4rem 0.6rem;
+}
+
+/* Linked to both: the note's label dot leads the row, in place of the disclosure triangle. */
+.linked-both > summary {
+  list-style: none;
+}
+
+.linked-both > summary::-webkit-details-marker {
+  display: none;
+}
+
+.link-edges {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.6rem 0.6rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.link-edges li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.link-edge-type {
+  font-size: var(--step--1);
+}
+
+.chunk-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.chunk-columns {
+  padding: 0 0.6rem 0.6rem;
+}
+
+.chunk-head {
+  font-size: var(--step--1);
+  margin-bottom: 0.3rem;
+}
+
+.chunk-text {
+  white-space: pre-wrap;
+  font-size: var(--step--1);
+  line-height: 1.5;
+  max-height: 22rem;
+  overflow: auto;
+  padding: 0.5rem;
+  background: var(--row-alt);
+  border-radius: 4px;
+}
+
+@media (max-width: 760px) {
+  .chunk-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Page numbers under a long table. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--rule);
+  font-size: var(--step--1);
+}
+
+.pager button {
+  min-width: 2rem;
+  padding: 0.15rem 0.5rem;
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pager button.current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* A note filter you type into: the go-to-note list, under the box. */
+.note-picker .goto-list {
+  left: 0;
+  right: auto;
+}
+
+.note-picker input {
+  width: 12rem;
+}

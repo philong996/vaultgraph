@@ -11,7 +11,7 @@ How the browser UI reaches the vault graph: the backend API, the React web app, 
 ## Non-goals
 - A replacement for Obsidian. The app doesn't edit notes or render their Markdown; it links to them.
 - Remote or multi-user use. No accounts, no network exposure.
-- Running the pipeline. `sync`, `embed`, `pipeline`, `cluster`, and `suggest` stay CLI commands.
+- Running the pipeline. `sync`, `embed`, `pipeline`, and later `cluster` stay CLI commands. Suggested links need none: the API computes them from the stored vectors.
 
 ## Overview
 
@@ -65,7 +65,7 @@ src/vaultgraph/api/
     ├── knowledge.py      # now
     ├── notes.py          # now
     ├── search.py         # now
-    ├── suggestions.py    # Phase 4 (read), Phase 7 (review)
+    ├── suggestions.py    # Phase 4: similar notes, missing links, recall; Phase 7: review
     ├── topics.py         # Phase 5
     ├── paths.py          # explain_path, any time
     └── ask.py            # Phase 6
@@ -84,9 +84,9 @@ FastAPI runs plain `def` routes in a thread pool, so a slow query or a model loa
 ### Endpoint conventions
 - **Paths** are nouns under `/api/`, grouped by area: `/api/knowledge/orphans`, `/api/suggestions`, `/api/topics/{uid}`.
 - **A note is named by a query parameter**, `?path=<vault path>`, never a URL segment, because vault paths contain `/`, spaces, and Vietnamese characters.
-- **Lists** come back whole when they stay under about a thousand rows (every list in the vault today). A list that can grow past that (suggestions, Q&A history) takes `limit` and a `cursor` and returns `{items, next_cursor}`.
+- **Lists** come back whole when they stay under about a thousand rows (every list in the vault today). Suggested links (about 3300 rows) also come back whole, so the browser can filter and count them; its table shows 50 rows a page (`DataTable`'s `pageSize`, the page in the URL as `page`, back to the first on a new filter or sort). A list that can grow well past that (stored suggestions, Q&A history) takes `limit` and a `cursor` and returns `{items, next_cursor}`.
 - **Optional features** return a typed "unavailable" result in the body where the cause is expected (`{rows: [], error: "GDS is not installed in this Neo4j"}`), and an HTTP error where it isn't.
-- **Status codes:** `400` for a rejected `Host` or `Origin`; `404` for an unknown note, suggestion, or topic; `409` for a write on stale data (Phase 7); `422` for bad parameters; `503` with a message when a dependency is unavailable (Neo4j, the model, the index, the LLM).
+- **Status codes:** `400` for a rejected `Host` or `Origin`; `404` for an unknown note, suggestion, or topic; `409` for a write on stale data (Phase 7), and for a suggestion route before `embed` has built the vector index; `422` for bad parameters; `503` with a message when a dependency is unavailable (Neo4j, the model, the index, the LLM).
 - **Errors** have one shape everywhere: `{"detail": "<message a person can act on>"}`, e.g. "no chunk_embedding index yet: run `vaultgraph embed` first".
 
 ### Response models
@@ -188,7 +188,7 @@ These carry most of the app; a new feature page is mostly a composition of them.
 | Section (feature map group) | Question | Tabs now | Tabs later, in the feature map's order |
 | --- | --- | --- | --- |
 | **Home** `/` | Is the graph healthy, and what needs attention? | One page: health strip, a card for Connect, Understand, and Evaluate, the Recall search box | "This week" card from the weekly report (5+) |
-| **Connect** `/connect/…` | Which relationships are not written yet? | Logical inference (the rule candidates) | Missing links, before it (4); Typed relations, Cross-domain analogies, Contradictions (7), each listing the suggestions of its method |
+| **Connect** `/connect/…` | Which relationships are not written yet? | Suggested links (unlinked pairs of similar notes), Logical inference (the rule candidates) | Typed relations, Cross-domain analogies, Contradictions (7), each listing the suggestions of its method |
 | **Understand** `/understand/…` | What is the shape of my knowledge? | Hub notes, Hierarchy | Topics, with the topic map as a view, and Bridge notes, before them (5) |
 | **Evaluate** `/evaluate/…` | Where is my knowledge strong or weak? | Read vs. written, Most-wanted, Orphans, Open questions | Topic depth, first, with the knowledge gaps between topics as a view (5); Self-quiz, last (7) |
 | **Recall** `/recall/…` | What do my notes say about this? | Search (by meaning or by words, the retrieval step of Q&A) | Local Q&A (6); Relationship explanation (the path between two notes, any time); Global Q&A, Position summary, Timeline (7) |
@@ -205,7 +205,7 @@ Rules:
 - **Tab labels carry their count**, the non-empty count where a tab hides empty notes by default, so the number matches what the tab shows first.
 - **The tab, its sort, its filter, and its toggles are in the URL**, so a filtered view can be bookmarked and Back works.
 - **One tab per feature, as the feature map lists it.** Two features share a tab only when one is a view of the other (the topic map inside Topics, the gaps between topics inside Topic depth). A new group in the feature map is a new section; nothing else is.
-- **Tabs and sections appear when their data exists:** Topics once a Leiden run has written topics, Missing links once suggestions exist, Act with its first feature. `/api/health` reports which are available.
+- **Tabs and sections appear when their data exists:** Topics once a Leiden run has written topics, Act with its first feature. `/api/health` reports which are available. The exception is a built feature that only waits for `embed`: Suggested links is always shown, with no count and a "run `vaultgraph embed`" message until the vector index exists.
 - **Old routes redirect:** the routes from before the sections followed the feature map (`/gaps/…`, `/structure/…`, `/connections/…`, `/search`) go to their new place with their query, so bookmarks keep working (`MOVED` in `sections.ts`).
 - **The note page's breadcrumb** names the section and tab the note was opened from ("Evaluate › Orphans"), so the way back is one click.
 
@@ -226,9 +226,9 @@ Every feature eventually says something about a single note, so the note page gr
 | Edges | Out and in, grouped by type, `LINKS_TO` last | now |
 | Unresolved links | Targets, with how many notes want each | now |
 | Hierarchy | Ancestors and children | now |
+| Similar notes | Nearest notes by chunk vectors, unlinked ones marked; links to the note's missing links. Directly above Neighbourhood | now |
 | Neighbourhood | `GraphView`, 1 or 2 hops | now |
-| Similar notes | Nearest notes by chunk vectors, unlinked ones marked | 4 |
-| Suggestions | Pending suggestions from or to this note, as `ReviewCard`s | 4 (read), 7 (review) |
+| Suggestions | Pending suggestions from or to this note, as `ReviewCard`s | 7 |
 | Topic | Its topic, bridge score, the other topics it connects | 5 |
 | Ask about this note | A question box scoped to the note and its neighbours | 6 |
 
@@ -240,7 +240,7 @@ Each panel is its own component and its own request, so a slow or unavailable on
 | --- | --- | --- |
 | **UI (built)** | Health, graph health, knowledge summary and features, note, neighbourhood, find notes, search (vector and text) | Home; Connect › Logical inference; Understand › Hub notes, Hierarchy; Evaluate › Read vs. written, Most-wanted, Orphans, Open questions; Recall › Search; Note; Graph health |
 | **Any time** | `GET /api/path?from=&to=`: shortest typed path (query in `graph-design.md`) as a `Graph` | Recall › Relationship explanation: two go-to-note boxes and the path drawn left to right; a "how is this related to…" box on the note page |
-| **4: missing links** | `GET /api/note/similar?path=`; `GET /api/suggestions` with filters and paging; the recall@k evaluation as `GET /api/eval/latest` | Similar notes panel; Connect › Missing links tab, read-only; the evaluation on Graph health |
+| **4: missing links (built)** | `GET /api/note/similar?path=`; `GET /api/suggestions/missing-links`, the whole list (a few thousand rows), filtered in the browser; one pair in full as `GET /api/suggestions/pair?a=&b=` (every chunk of A against every chunk of B; the notes linked to both, each with its links to A and B as written, source to target, a typed link shown once rather than with its `LINKS_TO`); the recall@k evaluation as `GET /api/eval/missing-links`. All three `409` before `embed`; the list and the evaluation are cached until a sync or embed changes the graph | Similar notes panel; Connect › Suggested links tab (route `/connect/missing-links`; filters in `missingLinkFilters.ts`, with a box to type a note into, matching either end of a pair), read-only, with a Details window per pair (a "Copy link" button beside each note's name) (open pair in the URL as `detail_a`/`detail_b`; the Similar notes panel opens it too with Compare); the evaluation in a window opened from Suggested links ("Evaluate the suggestions", `?evaluate=1`), fetched only when opened |
 | **5: clusters** | `GET /api/topics`, `GET /api/topic?uid=` (members, summary, depth score, bridge notes), `GET /api/topics/map` as a `Graph` of topics | Understand › Topics tab: the topic map in `GraphView` sized by member count, a table of topics; Understand › Bridge notes tab; Evaluate › Topic depth tab with the gaps between topics; topic page with members, bridges, and links to neighbouring topics; topic badge on notes |
 | **6: Q&A** | `GET /api/ask` and `GET /api/ask/stream` (SSE), with the golden-question set at `GET /api/eval/qa` | Recall › Local Q&A tab with `AnswerView`; sources as `ChunkCard`s; Ask panel on the note page |
 | **7: agents** | Review writes (above); typed-relation inference, contradictions, analogies as more suggestion `method`s; global Q&A as an Ask mode | Act › Review queue: keyboard-first (`a` accept, `r` reject, `e` edit relation, `j`/`k` next/previous), filters by method, relation, confidence, over every suggestion; Connect › Typed relations, Cross-domain analogies, Contradictions list the suggestions of each method; Recall › Global Q&A, Position summary, Timeline; Evaluate › Self-quiz |

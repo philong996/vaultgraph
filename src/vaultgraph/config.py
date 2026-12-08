@@ -122,6 +122,22 @@ class EmbeddingConfig(BaseModel):
     local: LocalBackendConfig = Field(default_factory=LocalBackendConfig)
 
 
+class MissingLinksConfig(BaseModel):
+    neighbours_per_chunk: int = Field(30, gt=0)  # chunks asked of the vector index for each chunk
+    min_score: float = Field(0.80, ge=-1, le=1)  # pairs below this aren't listed; scores only rank
+    duplicate_score: float = Field(0.97, ge=-1, le=1)  # at or above: marked as a possible duplicate
+    similar_limit: int = Field(10, gt=0)  # notes in the note page's Similar notes panel
+
+
+class EvaluationConfig(BaseModel):
+    k: list[int] = [5, 10, 20]
+
+
+class SuggestionsConfig(BaseModel):
+    missing_links: MissingLinksConfig = Field(default_factory=MissingLinksConfig)
+    evaluation: EvaluationConfig = Field(default_factory=EvaluationConfig)
+
+
 class ApiConfig(BaseModel):
     """`vaultgraph serve`. The host is always 127.0.0.1 (specs/04-web-ui/spec.md, Ports)."""
 
@@ -149,6 +165,7 @@ class Settings(BaseModel):
     relations: RelationsConfig = Field(default_factory=RelationsConfig)
     chunking: ChunkingConfig = Field(default_factory=ChunkingConfig)
     embedding: EmbeddingConfig = Field(default_factory=EmbeddingConfig)
+    suggestions: SuggestionsConfig = Field(default_factory=SuggestionsConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
     output_dir: Path = Path("output")
     neo4j: Neo4jSettings = Field(default_factory=Neo4jSettings)

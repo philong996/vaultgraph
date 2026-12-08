@@ -1,6 +1,6 @@
 # Architecture and code structure
 
-The components, data flow, and repository layout for the project. It builds on `01-project-plan.md` (phases) and `02-graph-design.md` (Neo4j schema). Phases 0–3 are built: the parser, sync into Neo4j, and the graph health and knowledge features. Phase 4 has its first part: chunks, embeddings, and search. The backend API and the web app are built (`04-web-ui/spec.md`, design in `ui-design.md`). Later components appear here so their place is known; their folders are created when their work starts.
+The components, data flow, and repository layout for the project. It builds on `01-project-plan.md` (phases) and `02-graph-design.md` (Neo4j schema). Phases 0–3 are built: the parser, sync into Neo4j, and the graph health and knowledge features. Phase 4 is built: chunks, embeddings, search, and missing link suggestions with their evaluation. The backend API and the web app are built (`04-web-ui/spec.md`, design in `ui-design.md`). Later components appear here so their place is known; their folders are created when their work starts.
 
 The results reach people and other programs through three interfaces over the same code:
 
@@ -38,7 +38,7 @@ The results reach people and other programs through three interfaces over the sa
 | `web` | React web app on its own port: browse and filter the results, explore the hierarchy and a note's neighbourhood, search; later Q&A and the suggestion review queue | `api` | | UI |
 | `mcp` | MCP server: the feature functions as tools for chat applications | feature functions | | UI, grows with 4–7 |
 | `embed` | Chunker, token counter, embedder interface and backends, chunk store, `search_chunks` | records, `graph` | `:Chunk` nodes, `Note.chunked_hash` | 4 |
-| `suggestions` | Vector, rule, and LLM candidate generators, and the `:Suggestion` store | `graph`, `embed`, `llm` | `:Suggestion` nodes | 4, 7 |
+| `suggestions` | Phase 4: `missing_links.py`, read-only: unlinked pairs of similar notes from the stored chunk vectors, similar notes, and recall@k on the typed relations. Phase 7: rule, entity, and LLM methods, and the `:Suggestion` store | `graph`, `llm` | Phase 7: `:Suggestion` nodes | 4, 7 |
 | `llm` | LLM client interface and prompt templates | config | | 5 |
 | `qa` | Local Q&A pipeline: vector hit → graph expansion → rerank → answer with citations | `graph`, `embed`, `llm` | | 6 |
 | `writeback` | Write accepted suggestions into notes as `(relation:: [[X]])` | `:Suggestion` | vault | 7 |
@@ -123,7 +123,7 @@ The endpoints fall into a few general groups. Exact paths, parameters, and respo
 | Knowledge features | One read endpoint per feature function (most-wanted, orphans, reading gap, open questions, hubs, hierarchy, rule candidates), with that function's parameters as query parameters | UI |
 | Notes | One note with its edges, and its neighbourhood for the graph view | UI |
 | Search | Vector and full-text search over chunks | 4 |
-| Suggestions | The review queue; accepting a suggestion calls `writeback` | 4, 7 |
+| Suggestions | Phase 4: similar notes of one note, every missing link, one pair in full with its chunks, and their recall@k, computed on read and cached until the graph changes. Phase 7: the review queue; accepting a suggestion calls `writeback` | 4, 7 |
 | Topics | Clusters and the topic map | 5 |
 | Ask | Local Q&A with citations | 6 |
 
@@ -138,7 +138,7 @@ The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't
 | Section | Tabs now | Later |
 | --- | --- | --- |
 | Home | One page: health strip, a card per section, the Recall search box | "This week" card (5+) |
-| Connect | Logical inference | Missing links (4); Typed relations, Cross-domain analogies, Contradictions (7) |
+| Connect | Suggested links, Logical inference | Typed relations, Cross-domain analogies, Contradictions (7) |
 | Understand | Hub notes, Hierarchy | Topics with the topic map, Bridge notes (5) |
 | Evaluate | Read vs. written, Most-wanted, Orphans, Open questions | Topic depth (5), Self-quiz (7) |
 | Recall | Search, by meaning or by words | Local Q&A (6), Relationship explanation, Global Q&A, Position summary, Timeline |
@@ -238,7 +238,7 @@ obsidian_knowledge_base/
 │   │   ├── server.py           # the app uvicorn runs for `vaultgraph serve`
 │   │   ├── openapi.py          # print the OpenAPI schema for web/
 │   │   ├── models.py           # response models (shared with the OpenAPI schema)
-│   │   └── routes/             # one module per area: health, graph health, knowledge, notes, search; later suggestions, topics, ask
+│   │   └── routes/             # one module per area: health, graph health, knowledge, notes, edges, search, suggestions; later topics, ask
 │   ├── mcp/                    # UI: MCP server
 │   │   └── server.py           # tools over the feature functions, stdio transport
 │   ├── embed/                  # P4: chunking + embeddings
@@ -284,7 +284,7 @@ obsidian_knowledge_base/
 | `vaultgraph mcp` | Run the MCP server over stdio, for a chat application to start | UI |
 | `vaultgraph embed` | Chunk and embed new or changed notes, write `output/embed-run.md`. `--full` re-chunks every note; `--rebuild` drops the index and all chunks first; `--dry-run` writes nothing. | 4 |
 | `vaultgraph pipeline` | The full flow: `sync`, then `embed`, in one run; notes sync parsed go to embed as they are. Writes `output/pipeline-run.md`. `--full`, `--allow-deletes` as for `sync`. | 4 |
-| `vaultgraph suggest` | Generate missing link and rule suggestions | 4 |
+| `vaultgraph suggest` | Store suggestions for the review queue, if it needs them stored | 7 |
 | `vaultgraph cluster` | Run Leiden, name topics, write the topic map | 5 |
 | `vaultgraph ask "<question>"` | Local Q&A | 6 |
 

@@ -15,9 +15,15 @@ from pydantic import BaseModel
 from vaultgraph.edges import EdgeRow
 from vaultgraph.models.lexical import ChunkHit
 from vaultgraph.notes import EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef, NoteRow
+from vaultgraph.suggestions.missing_links import (
+    ChunkPair, ChunkText, LinkEdge, LinkedToBoth, MissingLink, MissingLinkEval, PairDetail, RecallAtK, RelationRecall,
+    SimilarNote,
+)
 
 __all__ = [
-    "ChunkHit", "EdgeGroup", "EdgeRow", "EdgeNote", "GraphEdge", "GraphNode", "Neighbourhood", "NoteDetail", "NoteRef", "NoteRow",
+    "ChunkHit", "EdgeGroup", "EdgeRow", "EdgeNote", "GraphEdge", "GraphNode", "MissingLink", "MissingLinkEval",
+    "Neighbourhood", "NoteDetail", "NoteRef", "NoteRow", "RecallAtK", "RelationRecall", "SimilarNote",
+    "ChunkPair", "ChunkText", "LinkEdge", "LinkedToBoth", "PairDetail",
 ]
 
 
@@ -105,6 +111,7 @@ class KnowledgeSummary(BaseModel):
     hierarchy_roots: int
     hierarchy_problems: int
     rule_candidates: int
+    missing_links: int | None = None  # None without a vector index
 
 
 class MostWantedRow(BaseModel):

@@ -37,6 +37,29 @@ export const useHierarchy = (path?: string) =>
 export const useRules = () =>
   useQuery({ queryKey: ["knowledge", "rules"], queryFn: () => getJson<S["Rule"][]>("/knowledge/rules") });
 
+export const useMissingLinks = () =>
+  useQuery({
+    queryKey: ["suggestions", "missing-links"],
+    queryFn: () => getJson<S["MissingLink"][]>("/suggestions/missing-links"),
+  });
+
+export const useMissingLinkEval = () =>
+  useQuery({ queryKey: ["eval", "missing-links"], queryFn: () => getJson<S["MissingLinkEval"]>("/eval/missing-links") });
+
+export const usePairDetail = (a: string, b: string) =>
+  useQuery({
+    queryKey: ["suggestions", "pair", a, b],
+    queryFn: () => getJson<S["PairDetail"]>("/suggestions/pair", { a, b }),
+    enabled: !!a && !!b,
+  });
+
+export const useSimilarNotes = (path: string) =>
+  useQuery({
+    queryKey: ["note", "similar", path],
+    queryFn: () => getJson<S["SimilarNote"][]>("/note/similar", { path }),
+    enabled: !!path,
+  });
+
 export const useFindNotes = (q: string) =>
   useQuery({
     queryKey: ["notes", q],

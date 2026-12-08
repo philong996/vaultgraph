@@ -25,7 +25,7 @@ Lexical graph       (:Chunk) ──:MENTIONS──▶ (:Entity)        Subject g
 - **Lexical → Subject:** `(:Chunk)-[:MENTIONS]->(:Entity)`, written by entity extraction.
 - **Subject → Domain:** `(:Entity)-[:RESOLVES_TO]->(:Note)`, written by entity resolution.
 
-Outside the three graphs sit two kinds of derived data: `:Topic` (Leiden communities over the domain graph, Phase 5) and `:Suggestion` (candidate domain edges waiting for review, Phase 4 onward). See [Derived data](#derived-data).
+Outside the three graphs sit two kinds of derived data: `:Topic` (Leiden communities over the domain graph, Phase 5) and `:Suggestion` (candidate domain edges waiting for review, Phase 7; Phase 4's missing links are computed on read and not stored). See [Derived data](#derived-data).
 
 ## Design rules
 1. **The vault is the source of truth for the domain graph.** Every note-to-note edge in the domain graph comes from something written in a note. Machine output (vector, rule, entity, or LLM suggestions) lives in `:Suggestion` nodes until it is accepted. Once accepted, it is written into the vault and comes back as a normal domain edge on the next sync.
@@ -328,14 +328,16 @@ RETURN [n IN nodes(p) | n.title] AS path, [r IN relationships(p) | type(r)] AS r
 ```
 
 ### Lexical graph
-Missing link candidates for one note:
+Similar notes of one note (`queries/suggestions/similar_notes.cypher`): the best chunk pair per note, linked or not. A missing link is a pair with no edge of any type either way; `all_pairs.cypher` runs the same call for every chunk. From Phase 7, rejected `:Suggestion` pairs are left out too.
 ```cypher
 MATCH (a:Note {path: $path})<-[:PART_OF]-(c:Chunk)
-CALL db.index.vector.queryNodes('chunk_embedding', 20, c.embedding) YIELD node, score
+CALL db.index.vector.queryNodes('chunk_embedding', $k, c.embedding) YIELD node, score
 MATCH (node)-[:PART_OF]->(b:Note)
-WHERE b <> a AND NOT (a)-[:LINKS_TO]-(b)
-  AND NOT EXISTS { (s:Suggestion {status: 'rejected'})-[:FROM]->(a), (s)-[:TO]->(b) }
-RETURN b.title, max(score) AS score ORDER BY score DESC LIMIT 10;
+WHERE b <> a
+WITH a, b, score, c, node ORDER BY score DESC
+WITH a, b, collect({score: score, from: c, to: node})[0] AS best
+RETURN b.path AS path, best.score AS score, EXISTS { (a)--(b) } AS linked
+ORDER BY score DESC LIMIT $limit;
 ```
 
 ### Subject graph

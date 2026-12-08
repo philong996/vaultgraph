@@ -67,6 +67,50 @@
         "title": "ChunkHit",
         "type": "object"
       },
+      "ChunkPair": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/ChunkText"
+          },
+          "b": {
+            "$ref": "#/components/schemas/ChunkText"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "score",
+          "a",
+          "b"
+        ],
+        "title": "ChunkPair",
+        "type": "object"
+      },
+      "ChunkText": {
+        "properties": {
+          "heading": {
+            "default": "",
+            "title": "Heading",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid"
+        ],
+        "title": "ChunkText",
+        "type": "object"
+      },
       "DuplicateTitle": {
         "properties": {
           "paths": {
@@ -758,6 +802,17 @@
             ],
             "title": "Last Synced At"
           },
+          "missing_links": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Links"
+          },
           "most_wanted": {
             "title": "Most Wanted",
             "type": "integer"
@@ -821,6 +876,221 @@
           "notes"
         ],
         "title": "LabelCount",
+        "type": "object"
+      },
+      "LinkEdge": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Label"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "target_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Label"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "type"
+        ],
+        "title": "LinkEdge",
+        "type": "object"
+      },
+      "LinkedToBoth": {
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/LinkEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "edges"
+        ],
+        "title": "LinkedToBoth",
+        "type": "object"
+      },
+      "MissingLink": {
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "a_heading": {
+            "default": "",
+            "title": "A Heading",
+            "type": "string"
+          },
+          "a_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Label"
+          },
+          "a_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Subtype"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "b_heading": {
+            "default": "",
+            "title": "B Heading",
+            "type": "string"
+          },
+          "b_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Label"
+          },
+          "b_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Subtype"
+          },
+          "possible_duplicate": {
+            "default": false,
+            "title": "Possible Duplicate",
+            "type": "boolean"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rank",
+          "a",
+          "b",
+          "score"
+        ],
+        "title": "MissingLink",
+        "type": "object"
+      },
+      "MissingLinkEval": {
+        "properties": {
+          "by_relation": {
+            "items": {
+              "$ref": "#/components/schemas/RelationRecall"
+            },
+            "title": "By Relation",
+            "type": "array"
+          },
+          "evaluated": {
+            "title": "Evaluated",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "not_embedded": {
+            "title": "Not Embedded",
+            "type": "integer"
+          },
+          "recall": {
+            "items": {
+              "$ref": "#/components/schemas/RecallAtK"
+            },
+            "title": "Recall",
+            "type": "array"
+          },
+          "relations": {
+            "title": "Relations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "relations",
+          "evaluated",
+          "not_embedded",
+          "model",
+          "recall",
+          "by_relation"
+        ],
+        "title": "MissingLinkEval",
         "type": "object"
       },
       "MostWantedRow": {
@@ -1202,6 +1472,116 @@
         "title": "OrphanRow",
         "type": "object"
       },
+      "PairDetail": {
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "a_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Label"
+          },
+          "a_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Subtype"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "b_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Label"
+          },
+          "b_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Subtype"
+          },
+          "chunk_pairs": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkPair"
+            },
+            "title": "Chunk Pairs",
+            "type": "array"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "boolean"
+          },
+          "linked_to_both": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedToBoth"
+            },
+            "title": "Linked To Both",
+            "type": "array"
+          },
+          "paste_into_a": {
+            "title": "Paste Into A",
+            "type": "string"
+          },
+          "paste_into_b": {
+            "title": "Paste Into B",
+            "type": "string"
+          },
+          "possible_duplicate": {
+            "title": "Possible Duplicate",
+            "type": "boolean"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "linked",
+          "score",
+          "possible_duplicate",
+          "paste_into_a",
+          "paste_into_b",
+          "chunk_pairs",
+          "linked_to_both"
+        ],
+        "title": "PairDetail",
+        "type": "object"
+      },
       "ReadingGapRow": {
         "properties": {
           "empty": {
@@ -1247,6 +1627,55 @@
           "empty"
         ],
         "title": "ReadingGapRow",
+        "type": "object"
+      },
+      "RecallAtK": {
+        "properties": {
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "recall": {
+            "title": "Recall",
+            "type": "number"
+          }
+        },
+        "required": [
+          "k",
+          "found",
+          "recall"
+        ],
+        "title": "RecallAtK",
+        "type": "object"
+      },
+      "RelationRecall": {
+        "properties": {
+          "evaluated": {
+            "title": "Evaluated",
+            "type": "integer"
+          },
+          "recall": {
+            "items": {
+              "$ref": "#/components/schemas/RecallAtK"
+            },
+            "title": "Recall",
+            "type": "array"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relation",
+          "evaluated",
+          "recall"
+        ],
+        "title": "RelationRecall",
         "type": "object"
       },
       "Rule": {
@@ -1332,6 +1761,71 @@
           "parents"
         ],
         "title": "SeveralParents",
+        "type": "object"
+      },
+      "SimilarNote": {
+        "properties": {
+          "from_excerpt": {
+            "default": "",
+            "title": "From Excerpt",
+            "type": "string"
+          },
+          "from_heading": {
+            "default": "",
+            "title": "From Heading",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "to_excerpt": {
+            "default": "",
+            "title": "To Excerpt",
+            "type": "string"
+          },
+          "to_heading": {
+            "default": "",
+            "title": "To Heading",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "score",
+          "linked"
+        ],
+        "title": "SimilarNote",
         "type": "object"
       },
       "SubtypeCount": {
@@ -1460,6 +1954,25 @@
           }
         },
         "summary": "All Edges"
+      }
+    },
+    "/api/eval/missing-links": {
+      "get": {
+        "description": "Recall@k on the typed relations already written, each held out in turn.",
+        "operationId": "evaluation_api_eval_missing_links_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingLinkEval"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Evaluation"
       }
     },
     "/api/graph-health": {
@@ -1822,6 +2335,71 @@
         "summary": "Get Note"
       }
     },
+    "/api/note/similar": {
+      "get": {
+        "operationId": "similar_api_note_similar_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default: suggestions.missing_links.similar_limit",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: suggestions.missing_links.similar_limit",
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SimilarNote"
+                  },
+                  "title": "Response Similar Api Note Similar Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Similar"
+      }
+    },
     "/api/notes": {
       "get": {
         "operationId": "find_notes_api_notes_get",
@@ -1971,6 +2549,82 @@
           }
         },
         "summary": "Search"
+      }
+    },
+    "/api/suggestions/missing-links": {
+      "get": {
+        "description": "Every unlinked pair at or above `min_score`, best first. Returned whole, filtered in the browser.",
+        "operationId": "missing_links_api_suggestions_missing_links_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MissingLink"
+                  },
+                  "title": "Response Missing Links Api Suggestions Missing Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Missing Links"
+      }
+    },
+    "/api/suggestions/pair": {
+      "get": {
+        "description": "One pair in full: its matching chunks and the notes linked to both.",
+        "operationId": "pair_api_suggestions_pair_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path of note A",
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path of note A",
+              "title": "A",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Vault-relative path of note B",
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path of note B",
+              "title": "B",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pair"
       }
     }
   }

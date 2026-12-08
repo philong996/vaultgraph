@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eval/missing-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evaluation
+         * @description Recall@k on the typed relations already written, each held out in turn.
+         */
+        get: operations["evaluation_api_eval_missing_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/graph-health": {
         parameters: {
             query?: never;
@@ -228,6 +248,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/note/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Similar */
+        get: operations["similar_api_note_similar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes": {
         parameters: {
             query?: never;
@@ -282,6 +319,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/suggestions/missing-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Missing Links
+         * @description Every unlinked pair at or above `min_score`, best first. Returned whole, filtered in the browser.
+         */
+        get: operations["missing_links_api_suggestions_missing_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suggestions/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pair
+         * @description One pair in full: its matching chunks and the notes linked to both.
+         */
+        get: operations["pair_api_suggestions_pair_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -311,6 +388,28 @@ export interface components {
             /** Score */
             score: number;
             /** Text */
+            text: string;
+            /** Uid */
+            uid: string;
+        };
+        /** ChunkPair */
+        ChunkPair: {
+            a: components["schemas"]["ChunkText"];
+            b: components["schemas"]["ChunkText"];
+            /** Score */
+            score: number;
+        };
+        /** ChunkText */
+        ChunkText: {
+            /**
+             * Heading
+             * @default
+             */
+            heading: string;
+            /**
+             * Text
+             * @default
+             */
             text: string;
             /** Uid */
             uid: string;
@@ -528,6 +627,8 @@ export interface components {
             hubs_error: string | null;
             /** Last Synced At */
             last_synced_at: string | null;
+            /** Missing Links */
+            missing_links?: number | null;
             /** Most Wanted */
             most_wanted: number;
             /** Open Questions */
@@ -549,6 +650,77 @@ export interface components {
             label: string;
             /** Notes */
             notes: number;
+        };
+        /** LinkEdge */
+        LinkEdge: {
+            /** Source */
+            source: string;
+            /** Source Label */
+            source_label?: string | null;
+            /** Target */
+            target: string;
+            /** Target Label */
+            target_label?: string | null;
+            /** Type */
+            type: string;
+        };
+        /** LinkedToBoth */
+        LinkedToBoth: {
+            /** Edges */
+            edges: components["schemas"]["LinkEdge"][];
+            /** Label */
+            label?: string | null;
+            /** Path */
+            path: string;
+        };
+        /** MissingLink */
+        MissingLink: {
+            /** A */
+            a: string;
+            /**
+             * A Heading
+             * @default
+             */
+            a_heading: string;
+            /** A Label */
+            a_label?: string | null;
+            /** A Subtype */
+            a_subtype?: string | null;
+            /** B */
+            b: string;
+            /**
+             * B Heading
+             * @default
+             */
+            b_heading: string;
+            /** B Label */
+            b_label?: string | null;
+            /** B Subtype */
+            b_subtype?: string | null;
+            /**
+             * Possible Duplicate
+             * @default false
+             */
+            possible_duplicate: boolean;
+            /** Rank */
+            rank: number;
+            /** Score */
+            score: number;
+        };
+        /** MissingLinkEval */
+        MissingLinkEval: {
+            /** By Relation */
+            by_relation: components["schemas"]["RelationRecall"][];
+            /** Evaluated */
+            evaluated: number;
+            /** Model */
+            model: string | null;
+            /** Not Embedded */
+            not_embedded: number;
+            /** Recall */
+            recall: components["schemas"]["RecallAtK"][];
+            /** Relations */
+            relations: number;
         };
         /** MostWantedRow */
         MostWantedRow: {
@@ -722,6 +894,35 @@ export interface components {
             /** Words */
             words: number;
         };
+        /** PairDetail */
+        PairDetail: {
+            /** A */
+            a: string;
+            /** A Label */
+            a_label?: string | null;
+            /** A Subtype */
+            a_subtype?: string | null;
+            /** B */
+            b: string;
+            /** B Label */
+            b_label?: string | null;
+            /** B Subtype */
+            b_subtype?: string | null;
+            /** Chunk Pairs */
+            chunk_pairs: components["schemas"]["ChunkPair"][];
+            /** Linked */
+            linked: boolean;
+            /** Linked To Both */
+            linked_to_both: components["schemas"]["LinkedToBoth"][];
+            /** Paste Into A */
+            paste_into_a: string;
+            /** Paste Into B */
+            paste_into_b: string;
+            /** Possible Duplicate */
+            possible_duplicate: boolean;
+            /** Score */
+            score: number | null;
+        };
         /** ReadingGapRow */
         ReadingGapRow: {
             /** Empty */
@@ -734,6 +935,24 @@ export interface components {
             subtype: string | null;
             /** Words */
             words: number;
+        };
+        /** RecallAtK */
+        RecallAtK: {
+            /** Found */
+            found: number;
+            /** K */
+            k: number;
+            /** Recall */
+            recall: number;
+        };
+        /** RelationRecall */
+        RelationRecall: {
+            /** Evaluated */
+            evaluated: number;
+            /** Recall */
+            recall: components["schemas"]["RecallAtK"][];
+            /** Relation */
+            relation: string;
         };
         /** Rule */
         Rule: {
@@ -765,6 +984,39 @@ export interface components {
             parents: string[];
             /** Path */
             path: string;
+        };
+        /** SimilarNote */
+        SimilarNote: {
+            /**
+             * From Excerpt
+             * @default
+             */
+            from_excerpt: string;
+            /**
+             * From Heading
+             * @default
+             */
+            from_heading: string;
+            /** Label */
+            label?: string | null;
+            /** Linked */
+            linked: boolean;
+            /** Path */
+            path: string;
+            /** Score */
+            score: number;
+            /** Subtype */
+            subtype?: string | null;
+            /**
+             * To Excerpt
+             * @default
+             */
+            to_excerpt: string;
+            /**
+             * To Heading
+             * @default
+             */
+            to_heading: string;
         };
         /** SubtypeCount */
         SubtypeCount: {
@@ -822,6 +1074,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EdgeRow"][];
+                };
+            };
+        };
+    };
+    evaluation_api_eval_missing_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingLinkEval"];
                 };
             };
         };
@@ -1115,6 +1387,40 @@ export interface operations {
             };
         };
     };
+    similar_api_note_similar_get: {
+        parameters: {
+            query: {
+                /** @description Vault-relative path */
+                path: string;
+                /** @description Default: suggestions.missing_links.similar_limit */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarNote"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     find_notes_api_notes_get: {
         parameters: {
             query: {
@@ -1188,6 +1494,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChunkHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    missing_links_api_suggestions_missing_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingLink"][];
+                };
+            };
+        };
+    };
+    pair_api_suggestions_pair_get: {
+        parameters: {
+            query: {
+                /** @description Vault-relative path of note A */
+                a: string;
+                /** @description Vault-relative path of note B */
+                b: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairDetail"];
                 };
             };
             /** @description Validation Error */

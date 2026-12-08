@@ -24,9 +24,9 @@ describe("navigation", () => {
   });
 
   it("shows no tab bar for a section with one page", async () => {
-    renderApp("/connect/logical-inference", { "/knowledge/rules": [] });
-    await screen.findByText(/Nothing is written/);
-    expect(screen.queryByRole("navigation", { name: "Connect pages" })).not.toBeInTheDocument();
+    renderApp("/recall/search");
+    expect(await screen.findByTestId("where")).toHaveTextContent("/recall/search");
+    expect(screen.queryByRole("navigation", { name: "Recall pages" })).not.toBeInTheDocument();
   });
 
   it("has the feature map's groups in the top bar, in its order, the current one marked", async () => {

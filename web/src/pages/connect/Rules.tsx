@@ -1,6 +1,6 @@
-import { useState } from "react";
 import type { S } from "../../api/client";
 import { useRules } from "../../api/hooks";
+import { CopyLine } from "../../components/CopyLine";
 import { type Column, DataTable } from "../../components/DataTable";
 import { NoteLink } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
@@ -8,26 +8,6 @@ import { QueryState } from "../../components/QueryState";
 import { noteName } from "../../names";
 
 type Row = S["RuleRow"];
-
-function CopyLine({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <span className="copy-line">
-      <code>{text}</code>
-      <button
-        type="button"
-        className="link-button"
-        onClick={async () => {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        }}
-      >
-        {copied ? "Copied" : "Copy"}
-      </button>
-    </span>
-  );
-}
 
 const columns: Column<Row>[] = [
   { key: "a", label: "Note A", value: (r) => noteName(r.a), render: (r) => <NoteLink path={r.a} showLabel={false} /> },

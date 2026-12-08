@@ -22,6 +22,7 @@ export interface FilterDef<Row> {
   yes?: string; // how "yes" reads in the heading ("empty")
   no?: string; // how "no" reads ("with content")
   clears?: string[]; // filters that depend on this one, cleared when it changes
+  pick?: boolean; // note: also offer a box to type a note into, not only links that set it
 }
 
 export type Filter = Partial<Record<string, string>>;

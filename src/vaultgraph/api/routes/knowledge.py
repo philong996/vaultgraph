@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 
 from vaultgraph.analytics import hubs as hub_ranking
 from vaultgraph.api.deps import AppState, client, state
+from vaultgraph.api.routes.suggestions import cached_missing_links, has_index
 from vaultgraph.api.models import (
     Hierarchy, HierarchyEdge, Hubs, KnowledgeSummary, MostWantedRow, OpenQuestionRow, OrphanRow,
     ReadingGapRow, Rule, SeveralParents, TreeNode,
@@ -42,6 +43,7 @@ def summary(st: AppState = Depends(state)) -> KnowledgeSummary:
         hierarchy_roots=len(k.hierarchy.roots),
         hierarchy_problems=len(k.hierarchy.cycles) + len(k.hierarchy.several_parents),
         rule_candidates=k.rule_candidates,
+        missing_links=len(cached_missing_links(st)) if has_index(st) else None,
     )
 
 

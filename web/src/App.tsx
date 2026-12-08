@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router";
 import { Layout } from "./components/Layout";
+import { MissingLinks } from "./pages/connect/MissingLinks";
 import { Rules } from "./pages/connect/Rules";
 import { MostWanted } from "./pages/evaluate/MostWanted";
 import { OpenQuestions } from "./pages/evaluate/OpenQuestions";
@@ -17,7 +18,7 @@ import { firstTab, MOVED, SECTIONS } from "./sections";
 
 // Section -> tab -> page, in the feature map's groups (docs/feature-map.md).
 const PAGES: Record<string, Record<string, () => React.JSX.Element>> = {
-  connect: { "logical-inference": Rules },
+  connect: { "missing-links": MissingLinks, "logical-inference": Rules },
   understand: { hubs: Hubs, hierarchy: Hierarchy },
   evaluate: { "read-vs-written": ReadingGap, "most-wanted": MostWanted, orphans: Orphans, "open-questions": OpenQuestions },
   recall: { search: Search },

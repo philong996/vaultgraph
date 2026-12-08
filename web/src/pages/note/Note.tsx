@@ -7,6 +7,8 @@ import { Panel } from "../../components/Panel";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { edgesUrl } from "../../edgeFilters";
 import { fold, noteName, obsidianUrl, relationName } from "../../names";
+import { PairDetail } from "../connect/PairDetail";
+import { SimilarNotes } from "./SimilarNotes";
 
 const GraphView = lazy(() => import("../../components/GraphView").then((m) => ({ default: m.GraphView })));
 
@@ -195,7 +197,7 @@ export function Note() {
             </div>
 
             {n.unresolved_targets.length ? (
-              <Panel title="Links to notes not written yet" count={n.unresolved_targets.length} flush>
+              <Panel title="Links that don't exist" count={n.unresolved_targets.length} flush>
                 <ul className="plain-list rows">
                   {n.unresolved_targets.map((t) => {
                     const c = wantedCount.get(fold(t));
@@ -211,6 +213,8 @@ export function Note() {
             ) : null}
 
             <HierarchyPanel path={n.path} />
+            <SimilarNotes path={n.path} />
+            <PairDetail />
             <Neighbourhood path={n.path} />
           </>
         )}
