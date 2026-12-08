@@ -22,7 +22,7 @@ Turn each note into a `Note` record with these fields: `path`, `title`, `aliases
 - Apply the strip rules: `# Activities` and `# Dashboard` sections, `datacorejsx`/`dataview` blocks, `= ...` inline queries, Templater blocks, tasks and inline task fields, block IDs.
 - Extract every link form: `[[X]]`, `[[X|display text]]`, `[[X#H]]`, `[[X#^id|text]]`, embeds, and frontmatter links (`author`, `people`).
 - Extract typed relations `(rel:: [[X]])`, with or without the space. A single line can hold several relations.
-- `(has_chapter:: [[X]])` in notes with chapters (books, courses) is a typed relation from the vocabulary, like the others: it becomes a `:HAS_CHAPTER` edge.
+- Notes with chapters (books, courses) list their chapters as plain links in `# Content`: they become `:LINKS_TO` edges, with no chapter relation.
 - **Tests:** build a fixtures folder of 15–20 real notes covering each edge case: Vietnamese titles, empty notes, links to notes that don't exist yet, stray text before `Created:`, empty template sections, notes with chapters and their chapters.
 - **Output:** `notes.jsonl`.
 
@@ -58,7 +58,7 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 ## Phase 5: Clusters
 - Project the note graph into GDS, run Leiden, and write the result back as a `community` property on each `:Note`.
 - Build the topic map by aggregating edges between communities in Cypher.
-- Find bridge notes by combining GDS betweenness with a participation coefficient computed in Python (GDS has no built-in for it). Exclude notes with chapters.
+- Find bridge notes by combining GDS betweenness with a participation coefficient computed in Python (GDS has no built-in for it). Exclude notes with chapters (Literature `book` and `course` notes).
 - Have an LLM name and summarize each cluster. This is the first LLM call in the project, and it's small and easy to check.
 
 ## Phase 6: Simple Local Q&A as a fixed pipeline

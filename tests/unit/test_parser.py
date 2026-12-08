@@ -145,15 +145,15 @@ def test_book_with_chapters(records):
     book = records[BOOK]
     assert book.node.source_title == "The Home Garden - Growing Food\r in Small Spaces"
     assert book.node.published_year == 2021
-    # has_chapter is an ordinary typed relation from the vocabulary.
-    chapters = book.typed_relations
-    assert [(r.key, r.type) for r in chapters] == [("has-chapter", "HAS_CHAPTER")] * 4
+    # The chapters are plain links, not typed relations.
+    assert book.typed_relations == []
+    chapters = [lk for lk in book.links if "Chapter" in lk.target]
+    assert len(chapters) == 4
     assert chapters[1].target.endswith("Chapter 2 Soil Preparation")
     assert chapters[1].resolution == "note"
     # Chapters 1 and 8 are not in the fixture vault: notes that don't exist yet.
     assert chapters[0].resolution == "unresolved"
     assert chapters[3].resolution == "unresolved"
-    assert len([lk for lk in book.links if "Chapter" in lk.target]) == 4
     assert [f.target for f in book.frontmatter_links] == ["Mai Le", "Sam Ortiz"]
     # "# Content " with a trailing space is still the Content section.
     assert "Content" in [s.section for s in book.sections]
@@ -195,11 +195,11 @@ def test_entity_properties_and_unknown_frontmatter():
     assert art.unknown_frontmatter == ["mood"]
     assert any(e.startswith("years: not a year") for e in art.parse_errors)
 
-    ev = parse_note("Evergreen/E.md", "---\ntags: [evergreen/concept]\nsource: x\n---\n# Notes\n- (has_chapter:: [[C]])\n", p, r)
+    ev = parse_note("Evergreen/E.md", "---\ntags: [evergreen/concept]\nsource: x\n---\n# Notes\n- (mentions:: [[C]])\n", p, r)
     assert type(ev.node) is EvergreenNote
     assert set(ev.node.model_dump()) == set(NoteBase.model_fields) | {"label"}
     assert ev.unknown_frontmatter == ["source"]  # Literature-only field on an Evergreen note
-    assert ev.unknown_fields == ["has-chapter"]  # not in this (empty) vocabulary, so no edge
+    assert ev.unknown_fields == ["mentions"]  # not in the vocabulary, so no edge
     assert ev.parse_errors == []
 
 

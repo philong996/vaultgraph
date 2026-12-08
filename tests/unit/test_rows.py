@@ -104,6 +104,5 @@ def test_plan_follows_the_entry_table():
 
 def test_fixture_book_rows(records):
     out = {(r["type"], r["dst"].rsplit("/", 1)[-1]) for r in rows.edge_rows(records[BOOK])}
-    assert ("HAS_CHAPTER", "The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation.md") in out
     assert ("LINKS_TO", "The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation.md") in out
-    assert {t for t, _ in out} <= {"LINKS_TO", "HAS_CHAPTER", "AUTHORED_BY"}
+    assert {t for t, _ in out} <= {"LINKS_TO", "AUTHORED_BY"}

@@ -28,8 +28,8 @@ class GraphClient:
         self._driver: Driver = GraphDatabase.driver(
             settings.uri,
             auth=(settings.user, settings.password),
-            # Hints such as "relationship type HAS_CHAPTER does not exist" are expected
-            # (no note uses it yet) and would only clutter the command output.
+            # Hints such as "relationship type DEPEND_ON does not exist" are expected
+            # (a vocabulary type no note uses yet) and would only clutter the command output.
             notifications_min_severity=NotificationMinimumSeverity.OFF,
             **driver_options,
         )

@@ -22,7 +22,7 @@ _LIST_MARKER_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 
 
 def norm_key(k: str) -> str:
-    """Dataview treats `has_chapter`, `has-chapter` and `Has Chapter` alike."""
+    """Dataview treats `belong_to`, `belong-to` and `Belong To` alike."""
     return re.sub(r"[\s_]+", "-", k.strip().lower())
 
 

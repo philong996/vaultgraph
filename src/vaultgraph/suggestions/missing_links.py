@@ -32,9 +32,6 @@ from vaultgraph.text import note_title, relation_type
 
 EXCERPT = 200  # characters of a chunk shown beside a pair
 
-# Structural, not a claim about the content: a book and its chapters are related by construction.
-NOT_EVALUATED = {"has-chapter"}
-
 
 class MissingLink(BaseModel):
     rank: int  # 1 = best
@@ -243,8 +240,8 @@ def missing_links(client: GraphClient, settings: Settings, pairs: dict[tuple[str
 
 
 def evaluated_types(settings: Settings) -> list[str]:
-    """The typed relations the evaluation holds out: the vocabulary, less the structural ones."""
-    return [relation_type(v) for v in settings.relations.vocabulary if v not in NOT_EVALUATED]
+    """The typed relations the evaluation holds out: the whole vocabulary."""
+    return [relation_type(v) for v in settings.relations.vocabulary]
 
 
 def evaluate(client: GraphClient, settings: Settings, pairs: dict[tuple[str, str], Pair]) -> MissingLinkEval:

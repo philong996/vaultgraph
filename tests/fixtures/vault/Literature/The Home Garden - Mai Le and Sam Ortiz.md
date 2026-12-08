@@ -20,11 +20,11 @@ status: consumed
 
 
 # Content
-- (has_chapter:: [[The Home Garden - Mai Le and Sam Ortiz - Chapter 1 Planning]])
-- (has_chapter:: [[The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation]])
-- (has_chapter:: [[The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering]])
+- [[The Home Garden - Mai Le and Sam Ortiz - Chapter 1 Planning]]
+- [[The Home Garden - Mai Le and Sam Ortiz - Chapter 2 Soil Preparation]]
+- [[The Home Garden - Mai Le and Sam Ortiz - Chapter 3 Watering]]
 - I skipped Chapters 4 to 7 because they repeat earlier chapters.
-- (has_chapter:: [[The Home Garden - Mai Le and Sam Ortiz - Chapter 8 Harvesting]])
+- [[The Home Garden - Mai Le and Sam Ortiz - Chapter 8 Harvesting]]
 
 
 

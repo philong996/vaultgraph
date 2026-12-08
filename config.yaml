@@ -35,7 +35,6 @@ relations:
     - opposite-to
     - depend-on
     - come-from
-    - has-chapter
   symmetric: [compete-with, similar-to, opposite-to]
   # Frontmatter fields whose wikilinks become edges. `type` is the
   # relationship type (UPPER_SNAKE_CASE). `subtypes` limits the field to

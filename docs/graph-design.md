@@ -99,7 +99,7 @@ Notes on a source: a book, article, video, paper, course, podcast, or dharma tal
 | `published_year` | int? | all | Frontmatter `published_year` |
 | `status` | string? | all | Frontmatter `status`, e.g. `captured`, `archived` |
 
-Edges: `:AUTHORED_BY` to Reference `people` notes (frontmatter `author`), the typed relation `:HAS_CHAPTER` from a note with chapters (a book, a course, …) to each chapter. Author names that point at notes that don't exist yet go to `unresolved_targets`, like any other link.
+Edges: `:AUTHORED_BY` to Reference `people` notes (frontmatter `author`), and a plain `:LINKS_TO` from a note with chapters (a book, a course, …) to each chapter, listed in its `# Content`. Author names that point at notes that don't exist yet go to `unresolved_targets`, like any other link.
 
 #### `:Reference`
 A particular thing: an event, person, tool, company, observation, fact, or scripture.
@@ -132,9 +132,9 @@ A synthesized output: a project, solution, piece of writing, visual, code snippe
 
 Typed relation types map one-to-one from the vault vocabulary by upper-casing and replacing `-` with `_`:
 
-`INSTANCE_OF`, `BELONG_TO`, `CONTRIBUTE_TO`, `SUPPORTS`, `LEAD_TO`, `EXPLAIN_FOR`, `COMPETE_WITH`, `SIMILAR_TO`, `OPPOSITE_TO`, `DEPEND_ON`, `COME_FROM`, `HAS_CHAPTER`
+`INSTANCE_OF`, `BELONG_TO`, `CONTRIBUTE_TO`, `SUPPORTS`, `LEAD_TO`, `EXPLAIN_FOR`, `COMPETE_WITH`, `SIMILAR_TO`, `OPPOSITE_TO`, `DEPEND_ON`, `COME_FROM`
 
-`has-chapter` gets no special processing. `(has_chapter:: [[X]])` in a book or course note is a typed relation like the others. Notes with an outgoing `:HAS_CHAPTER` are excluded from hub and bridge rankings, because they link to every chapter.
+Books and courses link to their chapters with plain links, so there is no chapter relation. PageRank ranks a note by the links into it, so a book that links to every chapter doesn't rise among the hub notes; bridge notes (Phase 5) leave out Literature `book` and `course` notes, whose links to their chapters would inflate betweenness.
 
 Inline keys outside this vocabulary are not turned into edges. They are counted in the stats report, so new relation keys get noticed and added deliberately.
 
@@ -146,7 +146,7 @@ Inline keys outside this vocabulary are not turned into edges. They are counted 
 
 The target's entity is not checked: an author can be a company, a tool, or another note.
 
-These are configured in `relations.frontmatter_edges` in `config.yaml`: the entity, the field, the relationship type, and optionally the subtypes the field applies to. Adding an entry adds an edge type without code changes. A type can't reuse `LINKS_TO`, `HAS_CHAPTER`, or a vocabulary type.
+These are configured in `relations.frontmatter_edges` in `config.yaml`: the entity, the field, the relationship type, and optionally the subtypes the field applies to. Adding an entry adds an edge type without code changes. A type can't reuse `LINKS_TO` or a vocabulary type.
 
 A frontmatter link also creates a `:LINKS_TO`, like a body link. So a Literature note with only an author is linked, not an orphan, and authors and people count toward degree, PageRank, and clusters.
 
@@ -296,7 +296,7 @@ All projections read the domain graph only. Subject graph edges are inferred and
 | Name | Nodes | Relationships | Used for |
 | --- | --- | --- | --- |
 | `links_directed` | `:Note` | `:LINKS_TO` (directed, weight = `count`) | PageRank, hub notes |
-| `links_undirected` | `:Note` without an outgoing `:HAS_CHAPTER` | `:LINKS_TO` + typed relations (undirected) | Leiden, betweenness, bridge notes |
+| `links_undirected` | `:Note`, less Literature `book` and `course` notes | `:LINKS_TO` + typed relations (undirected) | Leiden, betweenness, bridge notes |
 | `hierarchy` | `:Note` | `:BELONG_TO`, `:INSTANCE_OF` (directed) | Hierarchy view, cycle detection |
 
 ## Example queries

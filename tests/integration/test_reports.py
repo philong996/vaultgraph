@@ -106,13 +106,6 @@ def test_hubs_rank_and_leave_no_gds_graph(small, db):
     assert db.execute_query("CALL gds.graph.list() YIELD graphName RETURN count(*) AS c").records[0]["c"] == 0
 
 
-def test_hubs_leave_out_notes_with_chapters(small, db):
-    _, g = small
-    db.execute_query("MATCH (a:Note {path: 'Literature/Read.md'}), (b:Note {path: 'Literature/Unread.md'}) "
-                     "CREATE (a)-[:HAS_CHAPTER]->(b)")
-    assert "Read" not in names(hubs.rank(g).rows)
-
-
 def test_failed_ranking_still_drops_the_gds_graph(small, db):
     _, g = small
     with pytest.raises(ClientError):

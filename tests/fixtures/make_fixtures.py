@@ -309,7 +309,7 @@ return <View/>
 
 """,
 
-    # book with chapters: has_chapter fields, "# Content " with a trailing space, authors
+    # book with chapters: plain links to each chapter, "# Content " with a trailing space, authors
     f"Literature/{BOOK}.md": f"""---
 title: "The Home Garden - Growing Food\\r in Small Spaces"
 author:
@@ -332,11 +332,11 @@ status: consumed
 
 
 # Content
-- (has_chapter:: [[{BOOK} - Chapter 1 Planning]])
-- (has_chapter:: [[{BOOK} - Chapter 2 Soil Preparation]])
-- (has_chapter:: [[{BOOK} - Chapter 3 Watering]])
+- [[{BOOK} - Chapter 1 Planning]]
+- [[{BOOK} - Chapter 2 Soil Preparation]]
+- [[{BOOK} - Chapter 3 Watering]]
 - I skipped Chapters 4 to 7 because they repeat earlier chapters.
-- (has_chapter:: [[{BOOK} - Chapter 8 Harvesting]])
+- [[{BOOK} - Chapter 8 Harvesting]]
 
 
 
