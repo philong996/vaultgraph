@@ -76,6 +76,12 @@ suggestions:
   evaluation:
     k: [5, 10, 20]            # recall@k on the typed relations, each held out in turn
 
+# Relationship explanation: the shortest paths between two notes, over every note-to-note edge.
+paths:
+  max_hops: 6        # default length of the paths shown; the page can ask for up to search_hops
+  search_hops: 12    # how far the distance is looked for; the bound written in queries/paths/*.cypher
+  max_paths: 5       # shortest paths shown, typed-richest first
+
 # Backend API for the web app (specs/04-web-ui/spec.md). Listens on 127.0.0.1 only.
 api:
   port: 8765

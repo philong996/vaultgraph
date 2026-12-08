@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
 import { usePairDetail } from "../../api/hooks";
 import { CopyButton } from "../../components/CopyLine";
@@ -7,6 +7,7 @@ import { Dialog } from "../../components/Dialog";
 import { NoteLink } from "../../components/NoteLink";
 import { noteName, relationName } from "../../names";
 import { NoIndexOr } from "../../components/NoIndex";
+import { relationshipUrl } from "../understand/Relationship";
 
 // The open pair lives in the URL (?detail_a=…&detail_b=…), so a reload or a copied
 // link reopens it and Back closes it. Any page that mounts <PairDetail /> can open one.
@@ -98,6 +99,7 @@ function PairBody({ a, b }: { a: string; b: string }) {
           {d.score != null ? <>Best chunk score <strong>{d.score.toFixed(3)}</strong></> : <span className="muted">One of the notes has no chunks.</span>}
           {d.possible_duplicate ? <span className="badge duplicate">duplicate?</span> : null}
           {d.linked ? <span className="badge">already linked</span> : null}
+          <Link className="pair-path" to={relationshipUrl(d.a, d.b)}>How are they connected?</Link>
         </div>
       </div>
 

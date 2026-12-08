@@ -95,6 +95,7 @@ The shared layer of principle 4. Each function takes a `GraphClient` and plain p
 | `neighbourhood` (`notes.py`) | Notes and edges within 1–2 hops of a note, for the graph view | API |
 | `find_notes` (`notes.py`) | Notes by part of their title, for the go-to-note box | API, MCP |
 | `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | API, MCP |
+| `explain_path` (`paths.py`) | The shortest paths between two notes over every edge, typed steps first, each step with its evidence; the distance when longer | API, MCP |
 
 The features have no CLI command or Markdown file: a table in a file was hard to read, so the API and the web app show them (the CLI's Markdown reports were removed on 2026-12-07):
 
@@ -123,6 +124,7 @@ The endpoints fall into a few general groups. Exact paths, parameters, and respo
 | Knowledge features | One read endpoint per feature function (most-wanted, orphans, reading gap, open questions, hubs, hierarchy, rule candidates), with that function's parameters as query parameters | UI |
 | Notes | One note with its edges, and its neighbourhood for the graph view | UI |
 | Search | Vector and full-text search over chunks | 4 |
+| Paths | The shortest paths between two notes (relationship explanation) | 3 |
 | Suggestions | Phase 4: similar notes of one note, every missing link, one pair in full with its chunks, and their recall@k, computed on read and cached until the graph changes. Phase 7: the review queue; accepting a suggestion calls `writeback` | 4, 7 |
 | Topics | Clusters and the topic map | 5 |
 | Ask | Local Q&A with citations | 6 |
@@ -139,9 +141,9 @@ The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't
 | --- | --- | --- |
 | Home | One page: health strip, a card per section, the Recall search box | "This week" card (5+) |
 | Connect | Suggested links, Logical inference | Typed relations, Cross-domain analogies, Contradictions (7) |
-| Understand | Hub notes, Hierarchy | Topics with the topic map, Bridge notes (5) |
+| Understand | Hub notes, Hierarchy, Relationship explanation | Topics with the topic map, Bridge notes (5) |
 | Evaluate | Read vs. written, Most-wanted, Orphans, Open questions | Topic depth (5), Self-quiz (7) |
-| Recall | Search, by meaning or by words | Local Q&A (6), Relationship explanation, Global Q&A, Position summary, Timeline |
+| Recall | Search, by meaning or by words | Local Q&A (6), Global Q&A, Position summary, Timeline |
 | Act | Appears with its first feature | Review queue (7), Weekly report (5+), Next actions, Bridge note drafts |
 
   Outside the top bar: the Note page (properties, typed edges in and out, unresolved links, hierarchy, a graph of its neighbourhood), reached from every note name, and Graph health, reached from the status dot.
@@ -166,7 +168,7 @@ The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't
 | `hierarchy` | Ancestors and descendants of a note, or the problems | UI |
 | `get_note` | One note with its typed edges | UI |
 | `search` | Find notes and chunks by meaning or text | 4 |
-| `explain_path` | Shortest typed path between two notes | 3 (query exists in `02-graph-design.md`) |
+| `explain_path` | The shortest paths between two notes, typed steps first | 3 (`paths.explain_path()` is built) |
 | `suggest_links` | Missing-link candidates for a note | 4 |
 | `cluster_report` | Topics and bridge notes | 5 |
 | `ask` | Local Q&A with citations | 6 |
@@ -196,7 +198,8 @@ obsidian_knowledge_base/
 │   ├── hubs/                   # P3: GDS check, project, PageRank stream, drop
 │   ├── rules/                  # P3: inference rules, return candidates only
 │   ├── embed/                  # P4: chunk state and writes, vector index, search
-│   └── notes/                  # UI: one note, its neighbourhood, find by title
+│   ├── notes/                  # UI: one note, its neighbourhood, find by title
+│   └── paths/                  # P3: shortest paths between two notes, their steps and notes
 ├── src/vaultgraph/
 │   ├── config.py               # P0: typed settings from config.yaml + .env
 │   ├── cli.py                  # P0: `vaultgraph` commands
@@ -232,13 +235,14 @@ obsidian_knowledge_base/
 │   ├── analytics/              # P3: PageRank; P5: Leiden, bridges
 │   │   └── hubs.py
 │   ├── notes.py                # UI: note(), neighbourhood(), find_notes()
+│   ├── paths.py                # P3: explain_path(), the relationship explanation
 │   ├── api/                    # UI: FastAPI app
 │   │   ├── app.py              # app factory, lifespan (driver), Host check, CORS, error handlers
 │   │   ├── deps.py             # shared state: settings, client, lazy embedder
 │   │   ├── server.py           # the app uvicorn runs for `vaultgraph serve`
 │   │   ├── openapi.py          # print the OpenAPI schema for web/
 │   │   ├── models.py           # response models (shared with the OpenAPI schema)
-│   │   └── routes/             # one module per area: health, graph health, knowledge, notes, edges, search, suggestions; later topics, ask
+│   │   └── routes/             # one module per area: health, graph health, knowledge, notes, edges, search, suggestions, paths; later topics, ask
 │   ├── mcp/                    # UI: MCP server
 │   │   └── server.py           # tools over the feature functions, stdio transport
 │   ├── embed/                  # P4: chunking + embeddings

@@ -371,6 +371,11 @@ button[type="submit"],
   color: var(--muted);
 }
 
+.goto-left .goto-list {
+  left: 0;
+  right: auto;
+}
+
 /* --- Notes and labels ------------------------------------------------------- */
 
 .note-link {
@@ -1582,3 +1587,105 @@ body.dialog-open {
 .note-picker input {
   width: 12rem;
 }
+
+/* --- Relationship explanation ----------------------------------------------- */
+
+.path-ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.path-end {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.path-end-label {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.path-hops {
+  color: var(--muted);
+}
+
+.path-summary {
+  margin: 0 0 0.5rem;
+}
+
+.path-message p {
+  margin: 0 0 0.4rem;
+}
+
+.path-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.path-row {
+  background: var(--surface);
+  border: 1px solid var(--frame);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+}
+
+.path-row summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.path-row summary::-webkit-details-marker {
+  display: none;
+}
+
+.path-pair,
+.path-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.step-mark {
+  color: var(--muted);
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+
+.step-mark.typed {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.path-evidence {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  font-size: var(--step--1);
+}
+
+.evidence-relation.typed {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.path-evidence li {
+  margin-bottom: 0.2rem;
+}
+
+.related-box input {
+  width: 13rem;
+}
+
+.pair-path {
+  margin-left: auto;
+}
+

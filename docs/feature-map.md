@@ -48,6 +48,9 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 - **Hierarchy view**
 	- Question: What does the tree of `belong-to` / `instance-of` relations look like?
 	- Technique: Graph traversal, also flags cycles and conflicting parents
+- **Relationship explanation**
+	- Question: How is X related to Y?
+	- Technique: Graph (shortest paths over every edge, typed relations preferred, each step with the line it is written on) + LLM explains the path in words (later)
 
 # 3. Evaluate: where the knowledge is strong or weak
 - **Topic depth score**
@@ -79,9 +82,6 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 - **Global Q&A**
 	- Question: Summarize everything I know about Y.
 	- Technique: Community summaries combined by an LLM (map-reduce)
-- **Relationship explanation**
-	- Question: How is X related to Y?
-	- Technique: Graph (shortest typed path) + LLM explains the path in words
 - **Position summary**
 	- Question: What do I think about X, for and against?
 	- Technique: Graph (argument notes linked to X) + LLM

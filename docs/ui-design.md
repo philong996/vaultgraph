@@ -67,7 +67,7 @@ src/vaultgraph/api/
     ├── search.py         # now
     ├── suggestions.py    # Phase 4: similar notes, missing links, recall; Phase 7: review
     ├── topics.py         # Phase 5
-    ├── paths.py          # explain_path, any time
+    ├── paths.py          # the shortest paths between two notes
     └── ask.py            # Phase 6
 ```
 
@@ -98,7 +98,7 @@ Shared shapes:
 | --- | --- | --- |
 | `NoteRef` | `path`, `title`, `label`, `subtype` | every list that names a note |
 | `EdgeGroup` | `type`, `notes: [NoteRef + count]` | note page, topic page |
-| `Graph` | `nodes: [NoteRef + extra]`, `edges: [{source, type, target}]`, `truncated` | neighbourhood, hierarchy around a note, topic map, explain path |
+| `Graph` | `nodes: [NoteRef + extra]`, `edges: [{source, type, target}]`, `truncated` | neighbourhood, hierarchy around a note, topic map |
 | `ChunkHit` | `path`, `uid`, `heading_path`, `text`, `score` | search, Ask citations, suggestion evidence |
 | `Unavailable` | `error` | any optional feature |
 
@@ -189,9 +189,9 @@ These carry most of the app; a new feature page is mostly a composition of them.
 | --- | --- | --- | --- |
 | **Home** `/` | Is the graph healthy, and what needs attention? | One page: health strip, a card for Connect, Understand, and Evaluate, the Recall search box | "This week" card from the weekly report (5+) |
 | **Connect** `/connect/…` | Which relationships are not written yet? | Suggested links (unlinked pairs of similar notes), Logical inference (the rule candidates) | Typed relations, Cross-domain analogies, Contradictions (7), each listing the suggestions of its method |
-| **Understand** `/understand/…` | What is the shape of my knowledge? | Hub notes, Hierarchy | Topics, with the topic map as a view, and Bridge notes, before them (5) |
+| **Understand** `/understand/…` | What is the shape of my knowledge? | Hub notes, Hierarchy, Relationship explanation (the paths between two notes) | Topics, with the topic map as a view, and Bridge notes, before them (5) |
 | **Evaluate** `/evaluate/…` | Where is my knowledge strong or weak? | Read vs. written, Most-wanted, Orphans, Open questions | Topic depth, first, with the knowledge gaps between topics as a view (5); Self-quiz, last (7) |
-| **Recall** `/recall/…` | What do my notes say about this? | Search (by meaning or by words, the retrieval step of Q&A) | Local Q&A (6); Relationship explanation (the path between two notes, any time); Global Q&A, Position summary, Timeline (7) |
+| **Recall** `/recall/…` | What do my notes say about this? | Search (by meaning or by words, the retrieval step of Q&A) | Local Q&A (6); Global Q&A, Position summary, Timeline (7) |
 | **Act** `/act/…` | What should I do next? | none yet: the section appears with its first feature | Review queue (7), Weekly report (5+), Next actions, Bridge note drafts |
 
 The feature map's MCP tools are not a page; they are the MCP server (`architecture.md`).
@@ -239,7 +239,7 @@ Each panel is its own component and its own request, so a slow or unavailable on
 | Phase | Backend | Frontend |
 | --- | --- | --- |
 | **UI (built)** | Health, graph health, knowledge summary and features, note, neighbourhood, find notes, search (vector and text) | Home; Connect › Logical inference; Understand › Hub notes, Hierarchy; Evaluate › Read vs. written, Most-wanted, Orphans, Open questions; Recall › Search; Note; Graph health |
-| **Any time** | `GET /api/path?from=&to=`: shortest typed path (query in `graph-design.md`) as a `Graph` | Recall › Relationship explanation: two go-to-note boxes and the path drawn left to right; a "how is this related to…" box on the note page |
+| **Relationship explanation (built)** | `GET /api/path?a=&b=&hops=` → `PathExplanation`: the distance (up to `paths.search_hops`, 12), the shortest paths over every edge up to `hops` (default `paths.max_hops`), typed-richest first, at most `paths.max_paths` with the rest counted, a typed-only path when it isn't among them, and whether each end has links; each step lists its edges with their direction and evidence (`paths.py`, `queries/paths/`) | Understand › Relationship explanation (`/understand/relationship?a=&b=&hops=`): two note boxes (`NoteSearchBox`, split out of the header's go-to-note box) with a swap button, a length select, one row per path read left to right (typed steps in the accent, an arrow for each edge's direction) opening to each step's evidence; "They are N steps apart" with a button to show them; "No chain of links joins them", naming an end with no links, with a link to compare their text in the Suggested links pair window. Linked from a "How is this related to…" box in the note page's Neighbourhood header, the pair window ("How are they connected?"), and the Understand card on Home |
 | **4: missing links (built)** | `GET /api/note/similar?path=`; `GET /api/suggestions/missing-links`, the whole list (a few thousand rows), filtered in the browser; one pair in full as `GET /api/suggestions/pair?a=&b=` (every chunk of A against every chunk of B; the notes linked to both, each with its links to A and B as written, source to target, a typed link shown once rather than with its `LINKS_TO`); the recall@k evaluation as `GET /api/eval/missing-links`. All three `409` before `embed`; the list and the evaluation are cached until a sync or embed changes the graph | Similar notes panel (linked or not; "duplicate?" at the same `duplicate_score` as the list); Connect › Suggested links tab (route `/connect/missing-links`; filters in `missingLinkFilters.ts`, with a box to type a note into, matching either end of a pair), read-only, with a Details window per pair (a "Copy link" button beside each note's name) (open pair in the URL as `detail_a`/`detail_b`; the Similar notes panel opens it too with Compare); the evaluation in a window opened from Suggested links ("Evaluate the suggestions", `?evaluate=1`), fetched only when opened |
 | **5: clusters** | `GET /api/topics`, `GET /api/topic?uid=` (members, summary, depth score, bridge notes), `GET /api/topics/map` as a `Graph` of topics | Understand › Topics tab: the topic map in `GraphView` sized by member count, a table of topics; Understand › Bridge notes tab; Evaluate › Topic depth tab with the gaps between topics; topic page with members, bridges, and links to neighbouring topics; topic badge on notes |
 | **6: Q&A** | `GET /api/ask` and `GET /api/ask/stream` (SSE), with the golden-question set at `GET /api/eval/qa` | Recall › Local Q&A tab with `AnswerView`; sources as `ChunkCard`s; Ask panel on the note page |

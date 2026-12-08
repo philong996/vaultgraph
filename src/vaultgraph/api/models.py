@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from vaultgraph.edges import EdgeRow
 from vaultgraph.models.lexical import ChunkHit
 from vaultgraph.notes import EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef, NoteRow
+from vaultgraph.paths import NotePath, PathExplanation, PathStep, StepEdge
 from vaultgraph.suggestions.missing_links import (
     ChunkPair, ChunkText, LinkEdge, LinkedToBoth, MissingLink, MissingLinkEval, PairDetail, RecallAtK, RelationRecall,
     SimilarNote,
@@ -24,6 +25,7 @@ __all__ = [
     "ChunkHit", "EdgeGroup", "EdgeRow", "EdgeNote", "GraphEdge", "GraphNode", "MissingLink", "MissingLinkEval",
     "Neighbourhood", "NoteDetail", "NoteRef", "NoteRow", "RecallAtK", "RelationRecall", "SimilarNote",
     "ChunkPair", "ChunkText", "LinkEdge", "LinkedToBoth", "PairDetail",
+    "NotePath", "PathExplanation", "PathStep", "StepEdge",
 ]
 
 

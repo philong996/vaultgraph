@@ -44,6 +44,7 @@ export const SECTIONS: Section[] = [
     tabs: [
       { id: "hubs", label: "Hub notes", count: (s) => s.hubs },
       { id: "hierarchy", label: "Hierarchy", count: (s) => s.hierarchy_roots },
+      { id: "relationship", label: "Relationship explanation" },
     ],
   },
   {

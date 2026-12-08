@@ -76,3 +76,8 @@ def note_title(path: str) -> str:
 def relation_type(rel_key: str) -> str:
     """`belong-to` -> `BELONG_TO`."""
     return rel_key.strip().upper().replace("-", "_")
+
+
+def relation_name(edge_type: str) -> str:
+    """`BELONG_TO` -> `belong-to`, as the vault writes it."""
+    return edge_type.lower().replace("_", "-")

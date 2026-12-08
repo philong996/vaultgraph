@@ -28,7 +28,7 @@ from pydantic import BaseModel
 
 from vaultgraph.config import Settings
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.text import note_title, relation_type
+from vaultgraph.text import note_title, relation_name, relation_type
 
 EXCERPT = 200  # characters of a chunk shown beside a pair
 
@@ -197,11 +197,6 @@ def excerpt(text: str | None, limit: int = EXCERPT) -> str:
 
 def paste_line(path: str) -> str:
     return f"[[{note_title(path)}]]"
-
-
-def relation_name(edge_type: str) -> str:
-    """`BELONG_TO` -> `belong-to`, as the vault writes it."""
-    return edge_type.lower().replace("_", "-")
 
 
 # --- Feature functions --------------------------------------------------------------

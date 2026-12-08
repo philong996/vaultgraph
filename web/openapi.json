@@ -1266,6 +1266,35 @@
         "title": "NoteDetail",
         "type": "object"
       },
+      "NotePath": {
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteRef"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PathStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "typed_steps": {
+            "title": "Typed Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notes",
+          "steps",
+          "typed_steps"
+        ],
+        "title": "NotePath",
+        "type": "object"
+      },
       "NoteRef": {
         "properties": {
           "label": {
@@ -1582,6 +1611,102 @@
         "title": "PairDetail",
         "type": "object"
       },
+      "PathExplanation": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/NoteRef"
+          },
+          "a_linked": {
+            "title": "A Linked",
+            "type": "boolean"
+          },
+          "b": {
+            "$ref": "#/components/schemas/NoteRef"
+          },
+          "b_linked": {
+            "title": "B Linked",
+            "type": "boolean"
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance"
+          },
+          "hops": {
+            "title": "Hops",
+            "type": "integer"
+          },
+          "more_paths": {
+            "title": "More Paths",
+            "type": "integer"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/NotePath"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "search_hops": {
+            "title": "Search Hops",
+            "type": "integer"
+          },
+          "typed_path": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotePath"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "hops",
+          "search_hops",
+          "distance",
+          "paths",
+          "more_paths",
+          "typed_path",
+          "a_linked",
+          "b_linked"
+        ],
+        "title": "PathExplanation",
+        "type": "object"
+      },
+      "PathStep": {
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/StepEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/NoteRef"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NoteRef"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "edges"
+        ],
+        "title": "PathStep",
+        "type": "object"
+      },
       "ReadingGapRow": {
         "properties": {
           "empty": {
@@ -1831,6 +1956,59 @@
           "linked"
         ],
         "title": "SimilarNote",
+        "type": "object"
+      },
+      "StepEdge": {
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "forward": {
+            "title": "Forward",
+            "type": "boolean"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          },
+          "sections": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "relation",
+          "forward"
+        ],
+        "title": "StepEdge",
         "type": "object"
       },
       "SubtypeCount": {
@@ -2484,6 +2662,79 @@
           }
         },
         "summary": "All Notes"
+      }
+    },
+    "/api/path": {
+      "get": {
+        "description": "How two notes are connected: the shortest paths over every note-to-note edge, typed steps first.",
+        "operationId": "path_api_path_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path of one note",
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path of one note",
+              "title": "A",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Vault-relative path of the other note",
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path of the other note",
+              "title": "B",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Longest path shown; default: paths.max_hops",
+            "in": "query",
+            "name": "hops",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 12,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Longest path shown; default: paths.max_hops",
+              "title": "Hops"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathExplanation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Path"
       }
     },
     "/api/search": {

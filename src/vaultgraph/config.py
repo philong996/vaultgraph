@@ -138,6 +138,29 @@ class SuggestionsConfig(BaseModel):
     evaluation: EvaluationConfig = Field(default_factory=EvaluationConfig)
 
 
+# The variable-length bound written in queries/paths/*.cypher; Cypher can't take it as a parameter.
+PATH_QUERY_HOPS = 12
+
+
+class PathsConfig(BaseModel):
+    """Relationship explanation: the shortest paths between two notes."""
+
+    max_hops: int = Field(6, gt=0)  # default length of the paths shown
+    search_hops: int = PATH_QUERY_HOPS  # how far the distance is looked for
+    max_paths: int = Field(5, gt=0)  # shortest paths shown, typed-richest first
+
+    @model_validator(mode="after")
+    def _check_hops(self) -> PathsConfig:
+        if self.search_hops != PATH_QUERY_HOPS:
+            raise ValueError(
+                f"paths.search_hops must be {PATH_QUERY_HOPS}, the bound written in queries/paths/*.cypher; "
+                "change both together"
+            )
+        if self.max_hops > self.search_hops:
+            raise ValueError(f"paths.max_hops ({self.max_hops}) can't exceed paths.search_hops ({self.search_hops})")
+        return self
+
+
 class ApiConfig(BaseModel):
     """`vaultgraph serve`. The host is always 127.0.0.1 (specs/04-web-ui/spec.md, Ports)."""
 
@@ -166,6 +189,7 @@ class Settings(BaseModel):
     chunking: ChunkingConfig = Field(default_factory=ChunkingConfig)
     embedding: EmbeddingConfig = Field(default_factory=EmbeddingConfig)
     suggestions: SuggestionsConfig = Field(default_factory=SuggestionsConfig)
+    paths: PathsConfig = Field(default_factory=PathsConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
     output_dir: Path = Path("output")
     neo4j: Neo4jSettings = Field(default_factory=Neo4jSettings)

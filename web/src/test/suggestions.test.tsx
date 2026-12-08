@@ -209,6 +209,15 @@ describe("pair details", () => {
     expect(url.searchParams.get("b")).toBe("Evergreen/Proximal Intention.md");
   });
 
+  it("links to how the pair is connected in the graph", async () => {
+    const route = `/connect/missing-links?detail_a=${encodeURIComponent(detail.a)}&detail_b=${encodeURIComponent(detail.b)}`;
+    renderApp(route, { "/suggestions/missing-links": links, "/suggestions/pair": detail });
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("link", { name: "How are they connected?" })).toHaveAttribute(
+      "href", `/understand/relationship?${new URLSearchParams({ a: detail.a, b: detail.b })}`,
+    );
+  });
+
   it("closes on Escape", async () => {
     const user = userEvent.setup();
     const route = `/connect/missing-links?detail_a=${encodeURIComponent(detail.a)}&detail_b=${encodeURIComponent(detail.b)}`;

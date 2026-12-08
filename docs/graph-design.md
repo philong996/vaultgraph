@@ -323,11 +323,14 @@ WHERE a <> c AND NOT (a)-[:BELONG_TO]->(c)
 RETURN a.title, b.title, c.title;
 ```
 
-Relationship explanation (shortest typed path):
+Relationship explanation (`queries/paths/shortest.cypher`): the shortest paths over every note-to-note edge, in either direction, as distinct chains of notes. `$types` is `LINKS_TO`, the vocabulary types, and the frontmatter edge types. Typed relations alone almost never join two notes (none of 200 random pairs of non-empty notes within 6 steps on the real vault), so plain links count too, and `paths.py` puts paths with more typed steps first; `typed.cypher` looks for a typed-only path beside them. The bound, 12, is `paths.search_hops`, which Cypher can't take as a parameter.
 ```cypher
-MATCH (x:Note {title_key: $x}), (y:Note {title_key: $y})
-MATCH p = shortestPath((x)-[:INSTANCE_OF|BELONG_TO|CONTRIBUTE_TO|SUPPORTS|LEAD_TO|EXPLAIN_FOR|COMPETE_WITH|SIMILAR_TO|OPPOSITE_TO|DEPEND_ON|COME_FROM*..6]-(y))
-RETURN [n IN nodes(p) | n.title] AS path, [r IN relationships(p) | type(r)] AS relations;
+MATCH (a:Note {path: $a}), (b:Note {path: $b})
+MATCH p = allShortestPaths((a)-[*..12]-(b))
+WHERE all(r IN relationships(p) WHERE type(r) IN $types)
+WITH DISTINCT [n IN nodes(p) | n.path] AS chain
+RETURN chain
+LIMIT $limit;
 ```
 
 ### Lexical graph

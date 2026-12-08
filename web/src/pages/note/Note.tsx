@@ -1,14 +1,16 @@
 import { Suspense, lazy, useMemo } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
 import { useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote } from "../../api/hooks";
 import { NoteLink, type FromState } from "../../components/NoteLink";
+import { NoteSearchBox } from "../../components/NoteSearchBox";
 import { Panel } from "../../components/Panel";
 import { LABELS, LabelMark } from "../../components/LabelMark";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { edgesUrl } from "../../edgeFilters";
 import { fold, noteName, obsidianUrl, relationName } from "../../names";
 import { PairDetail } from "../connect/PairDetail";
+import { relationshipUrl } from "../understand/Relationship";
 import { SimilarNotes } from "./SimilarNotes";
 
 const GraphView = lazy(() => import("../../components/GraphView").then((m) => ({ default: m.GraphView })));
@@ -110,6 +112,7 @@ function Neighbourhood({ path }: { path: string }) {
   const [params, setParams] = useSearchParams();
   const hops = params.get("hops") === "2" ? 2 : 1;
   const q = useNeighbourhood(path, hops);
+  const navigate = useNavigate();
   return (
     <Panel
       title="Neighbourhood"
@@ -141,6 +144,7 @@ function Neighbourhood({ path }: { path: string }) {
             {q.data.truncated ? "; cut to the best-connected notes" : ""}
           </span>
         ) : null}
+        <NoteSearchBox label="How is this related to…" className="related-box" onPick={(n) => navigate(relationshipUrl(path, n.path))} />
         </>
       }
     >

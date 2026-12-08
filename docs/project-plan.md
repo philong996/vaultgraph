@@ -43,6 +43,7 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 - **GDS:** hub notes (PageRank, degree)
 - **Hierarchy view:** variable-length paths over `:BELONG_TO|INSTANCE_OF`, including cycle and conflicting-parent detection
 - **Logical inference rules** (transitivity, symmetry, chains): Cypher queries that return candidate edges. They write nothing to the graph.
+- **Relationship explanation:** the shortest paths between two notes over every edge, typed relations first, each step with the line it is written on. An LLM sentence over the path comes with the LLM features.
 - **Output:** one markdown report, which becomes an early version of the weekly knowledge report.
 
 ## Phase 4: Embeddings and missing links

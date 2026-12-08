@@ -302,6 +302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Path
+         * @description How two notes are connected: the shortest paths over every note-to-note edge, typed steps first.
+         */
+        get: operations["path_api_path_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -805,6 +825,15 @@ export interface components {
              */
             word_count: number;
         };
+        /** NotePath */
+        NotePath: {
+            /** Notes */
+            notes: components["schemas"]["NoteRef"][];
+            /** Steps */
+            steps: components["schemas"]["PathStep"][];
+            /** Typed Steps */
+            typed_steps: number;
+        };
         /** NoteRef */
         NoteRef: {
             /** Label */
@@ -923,6 +952,33 @@ export interface components {
             /** Score */
             score: number | null;
         };
+        /** PathExplanation */
+        PathExplanation: {
+            a: components["schemas"]["NoteRef"];
+            /** A Linked */
+            a_linked: boolean;
+            b: components["schemas"]["NoteRef"];
+            /** B Linked */
+            b_linked: boolean;
+            /** Distance */
+            distance: number | null;
+            /** Hops */
+            hops: number;
+            /** More Paths */
+            more_paths: number;
+            /** Paths */
+            paths: components["schemas"]["NotePath"][];
+            /** Search Hops */
+            search_hops: number;
+            typed_path: components["schemas"]["NotePath"] | null;
+        };
+        /** PathStep */
+        PathStep: {
+            /** Edges */
+            edges: components["schemas"]["StepEdge"][];
+            source: components["schemas"]["NoteRef"];
+            target: components["schemas"]["NoteRef"];
+        };
         /** ReadingGapRow */
         ReadingGapRow: {
             /** Empty */
@@ -1022,6 +1078,24 @@ export interface components {
              * @default
              */
             to_heading: string;
+        };
+        /** StepEdge */
+        StepEdge: {
+            /** Evidence */
+            evidence?: string | null;
+            /** Field */
+            field?: string | null;
+            /** Forward */
+            forward: boolean;
+            /** Relation */
+            relation: string;
+            /**
+             * Sections
+             * @default []
+             */
+            sections: string[];
+            /** Type */
+            type: string;
         };
         /** SubtypeCount */
         SubtypeCount: {
@@ -1475,6 +1549,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoteRow"][];
+                };
+            };
+        };
+    };
+    path_api_path_get: {
+        parameters: {
+            query: {
+                /** @description Vault-relative path of one note */
+                a: string;
+                /** @description Vault-relative path of the other note */
+                b: string;
+                /** @description Longest path shown; default: paths.max_hops */
+                hops?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathExplanation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

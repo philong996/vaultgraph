@@ -53,6 +53,13 @@ export const usePairDetail = (a: string, b: string) =>
     enabled: !!a && !!b,
   });
 
+export const usePath = (a: string, b: string, hops?: number) =>
+  useQuery({
+    queryKey: ["path", a, b, hops ?? null],
+    queryFn: () => getJson<S["PathExplanation"]>("/path", hops ? { a, b, hops } : { a, b }),
+    enabled: !!a && !!b && a !== b,
+  });
+
 export const useSimilarNotes = (path: string) =>
   useQuery({
     queryKey: ["note", "similar", path],

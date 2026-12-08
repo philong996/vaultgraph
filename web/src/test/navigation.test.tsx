@@ -29,6 +29,14 @@ describe("navigation", () => {
     expect(screen.queryByRole("navigation", { name: "Recall pages" })).not.toBeInTheDocument();
   });
 
+  it("has Understand's tabs: Hub notes, Hierarchy, then Relationship explanation", async () => {
+    renderApp("/understand/relationship");
+    const tabs = await screen.findByRole("navigation", { name: "Understand pages" });
+    expect(within(tabs).getAllByRole("link").map((a) => a.textContent?.replace(/\d+$/, ""))).toEqual(
+      ["Hub notes", "Hierarchy", "Relationship explanation"],
+    );
+  });
+
   it("has the feature map's groups in the top bar, in its order, the current one marked", async () => {
     renderApp("/understand/hubs", { "/knowledge/hubs": { rows: [], error: null } });
     const nav = screen.getByRole("navigation", { name: "Sections" });
