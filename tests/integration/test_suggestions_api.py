@@ -97,6 +97,10 @@ def test_similar_notes_mark_linked_ones(api):
     assert rows[0]["path"] == PAIR_D and rows[0]["linked"] is True
     twin = get(api, f"/note/similar?path={TWIN_A}&limit=1")
     assert [(r["path"], r["linked"]) for r in twin] == [(TWIN_B, False)]
+    assert twin[0]["possible_duplicate"] is True
+    # The same threshold as the missing links: a pair flagged in one is flagged in the other.
+    listed = {(x["a"], x["b"]): x["possible_duplicate"] for x in get(api, "/suggestions/missing-links")}
+    assert listed[(TWIN_A, TWIN_B)] is True
 
 
 def test_similar_notes_of_an_empty_or_unknown_note(api, db):

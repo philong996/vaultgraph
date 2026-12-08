@@ -83,9 +83,9 @@ describe("Suggested links", () => {
 
 const similar: S["SimilarNote"][] = [
   { path: "Evergreen/Root.md", label: "Evergreen", subtype: "concept", score: 0.93, from_heading: "Notes", from_excerpt: "mid",
-    to_heading: "Notes", to_excerpt: "root", linked: true },
-  { path: "Evergreen/Cousin.md", label: "Evergreen", subtype: "concept", score: 0.88, from_heading: "Notes", from_excerpt: "mid",
-    to_heading: "Notes", to_excerpt: "cousin", linked: false },
+    to_heading: "Notes", to_excerpt: "root", linked: true, possible_duplicate: false },
+  { path: "Evergreen/Cousin.md", label: "Evergreen", subtype: "concept", score: 0.98, from_heading: "Notes", from_excerpt: "mid",
+    to_heading: "Notes", to_excerpt: "cousin", linked: false, possible_duplicate: true },
 ];
 
 const notePage = {
@@ -105,6 +105,10 @@ describe("Similar notes panel", () => {
     await within(panel).findByText("Cousin");
     expect(within(panel).getByText("linked")).toBeInTheDocument();
     expect(within(panel).getByText("not linked")).toBeInTheDocument();
+    // Flagged like in Suggested links: only Cousin is nearly the same text.
+    const dup = within(panel).getByText("duplicate?");
+    expect(dup.closest("li")).toHaveTextContent("Cousin");
+    expect(within(panel).getAllByText("duplicate?")).toHaveLength(1);
     expect(within(panel).getByRole("link", { name: "All suggested links of this note" })).toHaveAttribute(
       "href", "/connect/missing-links?note=Evergreen%2FMid.md",
     );

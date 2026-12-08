@@ -1003,6 +1003,11 @@ export interface components {
             linked: boolean;
             /** Path */
             path: string;
+            /**
+             * Possible Duplicate
+             * @default false
+             */
+            possible_duplicate: boolean;
             /** Score */
             score: number;
             /** Subtype */

@@ -60,6 +60,7 @@ class SimilarNote(BaseModel):
     to_heading: str = ""  # the chunk of the similar note
     to_excerpt: str = ""
     linked: bool  # an edge of any type joins the two notes
+    possible_duplicate: bool = False  # score at or above duplicate_score, as in the missing links
 
 
 class ChunkText(BaseModel):
@@ -291,6 +292,7 @@ def similar_notes(client: GraphClient, settings: Settings, path: str, limit: int
             from_heading=r["from_heading"] or "", from_excerpt=excerpt(r["from_text"]),
             to_heading=r["to_heading"] or "", to_excerpt=excerpt(r["to_text"]),
             linked=r["linked"],
+            possible_duplicate=r["score"] >= cfg.duplicate_score,
         )
         for r in rows
     ]

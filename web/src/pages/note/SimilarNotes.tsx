@@ -28,6 +28,11 @@ export function SimilarNotes({ path }: { path: string }) {
               <NoteLink path={r.path} label={r.label} />
               <span className="similar-meta">
                 <span className="muted num">{r.score.toFixed(3)}</span>
+                {r.possible_duplicate ? (
+                  <span className="badge duplicate" title="The two notes are nearly the same text">
+                    duplicate?
+                  </span>
+                ) : null}
                 <span className={r.linked ? "muted" : "unlinked"}>{r.linked ? "linked" : "not linked"}</span>
                 <DetailsButton a={path} b={r.path} label="Compare" />
               </span>
