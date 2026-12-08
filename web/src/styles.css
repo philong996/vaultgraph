@@ -1118,6 +1118,20 @@ mark {
 }
 
 /* Edge groups: a sub-header line per relation type, then its notes as rows. */
+/* Out and In on the note page: a fixed height, scrolling inside, so a hub note's
+   hundreds of links don't push the rest of the page down. The type headers stay in view. */
+.edge-panel > .panel-body {
+  max-height: 24rem;
+  overflow-y: auto;
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+}
+
+.edge-panel .edge-type {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
 .edge-group + .edge-group {
   border-top: 1px solid var(--frame);
 }

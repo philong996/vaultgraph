@@ -28,6 +28,7 @@ function EdgeColumn({ title, groups, empty, all }: { title: string; groups: S["E
       count={total}
       actions={total ? <Link to={all}>All {total} {title.toLowerCase()}</Link> : undefined}
       flush
+      className="edge-panel"
     >
       {groups.length === 0 ? <p className="muted panel-pad">{empty}</p> : null}
       {groups.map((g) => (

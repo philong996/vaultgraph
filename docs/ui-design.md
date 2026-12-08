@@ -223,7 +223,7 @@ Every feature eventually says something about a single note, so the note page gr
 | --- | --- | --- |
 | Header | Title, label, subtype, path, words, chunks, mtime, open in Obsidian | now |
 | Properties | Aliases, tags, entity properties | now |
-| Edges | Out and in, grouped by type, `LINKS_TO` last | now |
+| Edges | Out and in, grouped by type, `LINKS_TO` last; each panel a fixed height that scrolls inside, the type headers pinned | now |
 | Unresolved links | Targets, with how many notes want each | now |
 | Hierarchy | Ancestors and children | now |
 | Similar notes | Nearest notes by chunk vectors, unlinked ones marked; links to the note's missing links. Directly above Neighbourhood | now |

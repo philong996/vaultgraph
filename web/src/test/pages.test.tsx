@@ -48,6 +48,13 @@ describe("note page", () => {
     expect(screen.getByRole("link", { name: "All 2 in" })).toHaveAttribute("href", "/edges?to=Evergreen%2FMid.md");
   });
 
+  it("caps Out and In at a fixed height, scrolling inside (.edge-panel in styles.css)", async () => {
+    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, notePage);
+    const out = await screen.findByRole("region", { name: "Out" });
+    expect(out).toHaveClass("edge-panel");
+    expect(screen.getByRole("region", { name: "In" })).toHaveClass("edge-panel");
+  });
+
   it("shows the breadcrumb of the page the note was opened from", async () => {
     renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, notePage);
     const crumb = await screen.findByRole("navigation", { name: "Breadcrumb" });
