@@ -48,6 +48,7 @@ log = logging.getLogger("vaultgraph.mcp")
 
 HOST = "127.0.0.1"
 PATH = "/mcp"
+SHUTDOWN_SECONDS = 3  # the longest open connections may delay stopping the HTTP server
 
 T = TypeVar("T")
 
@@ -423,6 +424,15 @@ def http_app(rt: Runtime, port: int):
     return build_server(rt).streamable_http_app(streamable_http_path=PATH, transport_security=security, host=HOST)
 
 
+def http_config(rt: Runtime, port: int):
+    """How `make serve-mcp` runs the app. On Ctrl-C or `kill`, connections still open after
+    SHUTDOWN_SECONDS are closed: a stalled client would otherwise keep the server running."""
+    import uvicorn
+
+    return uvicorn.Config(http_app(rt, port), host=HOST, port=port, log_level="warning",
+                          timeout_graceful_shutdown=SHUTDOWN_SECONDS)
+
+
 def run(http: bool = False, port: int | None = None) -> None:
     """Serve until stopped (HTTP) or until the client closes the connection (stdio). Over stdio,
     stdout carries the protocol, so logs go to stderr either way."""
@@ -439,7 +449,7 @@ def run(http: bool = False, port: int | None = None) -> None:
 
             port = port or settings.mcp.port
             log.info("serving on %s", url(port))
-            uvicorn.run(http_app(rt, port), host=HOST, port=port, log_level="warning")
+            uvicorn.Server(http_config(rt, port)).run()
         else:
             build_server(rt).run("stdio")
     finally:

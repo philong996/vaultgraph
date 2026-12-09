@@ -20,7 +20,7 @@ from vaultgraph.config import Neo4jSettings
 from vaultgraph.embed import runner as embed_runner
 from vaultgraph.graph import client as client_mod
 from vaultgraph.graph.client import GraphClient, ReadOnly
-from vaultgraph.mcp.server import NEO4J_DOWN, NO_INDEX, build_server
+from vaultgraph.mcp.server import NEO4J_DOWN, NO_INDEX, SHUTDOWN_SECONDS, build_server
 from vaultgraph.runtime import Runtime, read_only_client
 
 pytestmark = pytest.mark.integration
@@ -257,12 +257,12 @@ def test_over_http_on_127_0_0_1_only(rt):
     import httpx
     import uvicorn
 
-    from vaultgraph.mcp.server import http_app, url
+    from vaultgraph.mcp.server import http_config, url
 
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(http_app(rt, port), host="127.0.0.1", port=port, log_level="warning"))
+    server = uvicorn.Server(http_config(rt, port))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     try:
@@ -281,6 +281,16 @@ def test_over_http_on_127_0_0_1_only(rt):
         body = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
         assert httpx.post(url(port), json=body, headers={**headers, "Host": "evil.example:80"}).status_code == 421
         assert httpx.post(url(port), json=body, headers={**headers, "Origin": "http://evil.example"}).status_code == 403
+
+        # A client that stalls mid-request doesn't keep the server from stopping.
+        stalled = socket.create_connection(("127.0.0.1", port))
+        stalled.sendall(b"POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nContent-Length: 500\r\n\r\n{" % port)
+        time.sleep(0.5)
+        start = time.monotonic()
+        server.should_exit = True
+        thread.join(SHUTDOWN_SECONDS + 5)
+        assert not thread.is_alive() and time.monotonic() - start < SHUTDOWN_SECONDS + 3
+        stalled.close()
     finally:
         server.should_exit = True
         thread.join(5)
