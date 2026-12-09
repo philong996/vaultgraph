@@ -8,7 +8,7 @@ The database holds three graphs with different levels of trust. Each graph has i
 | Graph | Holds | Trust | Nodes | Edges inside | Built in |
 | --- | --- | --- | --- | --- | --- |
 | **Domain graph** | Notes and the relationships written in them | Curated: the vault is the source of truth | `:Evergreen`, `:Literature`, `:Reference`, `:Artifact` (each also `:Note`) | `:LINKS_TO`, typed relations, frontmatter edges | Phase 2 |
-| **Lexical graph** | The text of each note, split into chunks | Derived deterministically from the text | `:Chunk` (the `:Note` is the document) | `:PART_OF` | Phase 4 |
+| **Lexical graph** | The text of each note, split into chunks | Derived deterministically from the text | `:Chunk`, some also `:Block` (the `:Note` is the document) | `:PART_OF` | Phase 4 |
 | **Subject graph** | Entities extracted from the chunks, and their links to notes | Inferred by an LLM and entity resolution | `:Entity` | `:RELATES_TO` | Not scheduled yet |
 
 How the graphs connect:
@@ -170,9 +170,22 @@ A piece of a kept section, used for embeddings, entity extraction, and answer ci
 | `model` | string | Model id, e.g. `local:Qwen3-Embedding-0.6B`. Vectors of different models never share the index. |
 | `embedded_at` | datetime | |
 
-On `:Note`, `chunked_hash` is the `body_hash` the note's chunks were built from; `embed` chunks a note again when they differ.
+On `:Note`, `chunked_hash` is the `body_hash` the note's chunks were built from, and `chunked_with` a hash of the chunking rules' version and the settings that move chunk boundaries (`chunking` in `config.yaml`). `embed` chunks a note again when either differs, so changing the rules or the settings re-chunks every note on the next normal `embed`; chunks whose text didn't change keep their vectors through `text_hash`.
 
-Chunking: one chunk per top-level kept section, subheadings included. Sections over 800 tokens split between subheadings first, then at blank lines and top-level bullets, then at words. Notes with `is_empty = true` get no chunks. Details: `03-embedding-chunks/spec.md`.
+Chunking: one chunk per top-level kept section, subheadings included. Sections over 800 tokens split between subheadings first, then at blank lines and top-level bullets, then at words. Notes with `is_empty = true` get no chunks.
+
+The sections listed in `chunking.split_by_block` (`Literature.Content`) are cut differently: one chunk per **block**, a top-level bullet with its nested lines or a paragraph outside a bullet, in the order written. A block over 800 tokens splits as above, its parts sharing one `block` number.
+
+### `:Block`
+A `:Chunk` from a `split_by_block` section: one idea as written. It has every `:Chunk` property, is in the `chunk_embedding` index like any chunk, and adds:
+
+| Property | Type | Notes |
+| --- | --- | --- |
+| `block` | int | The block's index in the note, from 0. The parts of a split block share it. |
+| `text_tokens` | int | Token count of `text`, without the `<title> > <heading_path>` prefix that `tokens` includes. Blocks under `blocks.min_tokens` aren't matched. |
+| `link_keys` | list<string> | The `title_key` of each link anywhere in the block (a bullet's nested lines included), in order. A block is linked to a note when one matches its `title_key`. |
+
+Each block of a `blocks.from` note (Literature) is matched, when read, against the notes of the `blocks.to` entities (Evergreen): see [Lexical graph](#lexical-graph-1) under Queries.
 
 ### Edges
 | Type | From → To | Properties | Rule |
@@ -344,6 +357,18 @@ WITH a, b, score, c, node ORDER BY score DESC
 WITH a, b, collect({score: score, from: c, to: node})[0] AS best
 RETURN b.path AS path, best.score AS score, EXISTS { (a)--(b) } AS linked
 ORDER BY score DESC LIMIT $limit;
+```
+
+Blocks of one note (`queries/blocks/nearest.cypher`, `linked.cypher`): for each `:Block`, the nearest chunks of the `blocks.to` notes, best chunk per note. The vector index only finds the candidates: it quantizes vectors, so its scores are approximate, and each candidate is scored again exactly with `vector.similarity.cosine`, the same function that scores the notes the block links.
+```cypher
+MATCH (c:Block)-[:PART_OF]->(n:Note {path: $path})
+CALL db.index.vector.queryNodes('chunk_embedding', $neighbours, c.embedding) YIELD node
+MATCH (node)-[:PART_OF]->(t:Note)
+WHERE t <> n AND any(l IN labels(t) WHERE l IN $to)
+WITH c, t, node, vector.similarity.cosine(c.embedding, node.embedding) AS score
+ORDER BY score DESC
+WITH c, t, collect({score: score, chunk: node})[0] AS best
+RETURN c.block AS block, t.path AS path, best.score AS score;
 ```
 
 ### Subject graph

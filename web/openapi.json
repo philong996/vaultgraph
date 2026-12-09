@@ -1,6 +1,189 @@
 {
   "components": {
     "schemas": {
+      "Block": {
+        "properties": {
+          "block": {
+            "title": "Block",
+            "type": "integer"
+          },
+          "heading_path": {
+            "title": "Heading Path",
+            "type": "string"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/BlockMatch"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "linked",
+              "short",
+              "similar",
+              "new"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          },
+          "unresolved": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved",
+            "type": "array"
+          }
+        },
+        "required": [
+          "block",
+          "heading_path",
+          "text",
+          "tokens",
+          "state",
+          "unresolved",
+          "matches"
+        ],
+        "title": "Block",
+        "type": "object"
+      },
+      "BlockMatch": {
+        "description": "A note of a `to` entity close to a block, or linked from it.",
+        "properties": {
+          "empty": {
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "path",
+          "label",
+          "score",
+          "heading",
+          "excerpt",
+          "linked",
+          "empty"
+        ],
+        "title": "BlockMatch",
+        "type": "object"
+      },
+      "BlocksEval": {
+        "properties": {
+          "best_other_score": {
+            "$ref": "#/components/schemas/ScoreSpread"
+          },
+          "blocks": {
+            "title": "Blocks",
+            "type": "integer"
+          },
+          "evaluated": {
+            "title": "Evaluated",
+            "type": "integer"
+          },
+          "linked_score": {
+            "$ref": "#/components/schemas/ScoreSpread"
+          },
+          "min_score": {
+            "title": "Min Score",
+            "type": "number"
+          },
+          "min_tokens": {
+            "title": "Min Tokens",
+            "type": "integer"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "recall": {
+            "items": {
+              "$ref": "#/components/schemas/RecallAtK"
+            },
+            "title": "Recall",
+            "type": "array"
+          },
+          "short": {
+            "title": "Short",
+            "type": "integer"
+          },
+          "short_evaluated": {
+            "title": "Short Evaluated",
+            "type": "integer"
+          },
+          "short_recall": {
+            "items": {
+              "$ref": "#/components/schemas/RecallAtK"
+            },
+            "title": "Short Recall",
+            "type": "array"
+          },
+          "unlinked": {
+            "title": "Unlinked",
+            "type": "integer"
+          },
+          "unlinked_similar": {
+            "title": "Unlinked Similar",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notes",
+          "blocks",
+          "short",
+          "evaluated",
+          "recall",
+          "linked_score",
+          "best_other_score",
+          "short_evaluated",
+          "short_recall",
+          "unlinked",
+          "unlinked_similar",
+          "min_score",
+          "min_tokens"
+        ],
+        "title": "BlocksEval",
+        "type": "object"
+      },
       "Check": {
         "properties": {
           "name": {
@@ -1153,6 +1336,62 @@
         "title": "Neighbourhood",
         "type": "object"
       },
+      "NoteBlocks": {
+        "properties": {
+          "applies": {
+            "title": "Applies",
+            "type": "boolean"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "min_score": {
+            "title": "Min Score",
+            "type": "number"
+          },
+          "min_tokens": {
+            "title": "Min Tokens",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "label",
+          "applies",
+          "min_score",
+          "min_tokens",
+          "blocks",
+          "counts"
+        ],
+        "title": "NoteBlocks",
+        "type": "object"
+      },
       "NoteDetail": {
         "properties": {
           "aliases": {
@@ -1709,9 +1948,17 @@
       },
       "ReadingGapRow": {
         "properties": {
+          "blocks": {
+            "title": "Blocks",
+            "type": "integer"
+          },
           "empty": {
             "title": "Empty",
             "type": "boolean"
+          },
+          "linked_blocks": {
+            "title": "Linked Blocks",
+            "type": "integer"
           },
           "path": {
             "title": "Path",
@@ -1749,7 +1996,9 @@
           "subtype",
           "status",
           "words",
-          "empty"
+          "empty",
+          "blocks",
+          "linked_blocks"
         ],
         "title": "ReadingGapRow",
         "type": "object"
@@ -1865,6 +2114,55 @@
           "suggest"
         ],
         "title": "RuleRow",
+        "type": "object"
+      },
+      "ScoreSpread": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "p10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10"
+          },
+          "p90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90"
+          }
+        },
+        "required": [
+          "count",
+          "p10",
+          "median",
+          "p90"
+        ],
+        "title": "ScoreSpread",
         "type": "object"
       },
       "SeveralParents": {
@@ -2137,6 +2435,25 @@
           }
         },
         "summary": "All Edges"
+      }
+    },
+    "/api/eval/blocks": {
+      "get": {
+        "description": "How often the vectors alone rank first the note a block already links; sets min_score.",
+        "operationId": "evaluation_api_eval_blocks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlocksEval"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Evaluation"
       }
     },
     "/api/eval/missing-links": {
@@ -2516,6 +2833,48 @@
           }
         },
         "summary": "Get Note"
+      }
+    },
+    "/api/note/blocks": {
+      "get": {
+        "description": "Each block of the note with its state (linked, short, similar, new) and its closest notes.",
+        "operationId": "note_blocks_api_note_blocks_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path",
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteBlocks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Note Blocks"
       }
     },
     "/api/note/similar": {

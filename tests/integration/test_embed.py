@@ -33,7 +33,8 @@ def chunks(db, path: str | None = None) -> list[dict]:
 
 
 def expected_chunks(settings, records) -> dict[str, list]:
-    return {p: chunker.chunk(r, word_count, settings.chunking.max_chunk_tokens) for p, r in records.items()}
+    c = settings.chunking
+    return {p: chunker.chunk(r, word_count, c.max_chunk_tokens, c.block_sections) for p, r in records.items()}
 
 
 def test_first_embed_matches_the_chunker(vault_settings, db, records):
@@ -156,3 +157,42 @@ def test_search_finds_the_note_whose_chunk_it_repeats(vault_settings, db, record
         hits = search_chunks(g, fake_embedder(DIMS), target.embed_text, limit=3)
     assert hits[0].path == "Evergreen/Photosynthesis.md"
     assert len({h.path for h in hits}) == len(hits) <= 3
+
+
+def test_block_chunks_are_blocks_and_other_chunks_are_not(vault_settings, db, records):
+    sync(vault_settings)
+    embed(vault_settings)
+    rows = [r.data() for r in db.execute_query(
+        "MATCH (c:Chunk)-[:PART_OF]->(n:Note) RETURN n.path AS path, [l IN labels(n) WHERE l <> 'Note'][0] AS label, "
+        "c.section AS section, c:Block AS is_block, c.block AS block, c.text_tokens AS text_tokens, c.link_keys AS link_keys"
+    ).records]
+    blocks = [r for r in rows if r["is_block"]]
+    assert blocks and {(r["label"], r["section"]) for r in blocks} == {("Literature", "Content")}
+    assert all(r["block"] is not None and r["text_tokens"] is not None and r["link_keys"] is not None for r in blocks)
+    others = [r for r in rows if not r["is_block"]]
+    assert others and all(r["block"] is None and r["text_tokens"] is None and r["link_keys"] is None for r in others)
+    assert {r["section"] for r in others if r["label"] == "Literature"} >= {"Summary"}
+    # Blocks stay in the vector index.
+    hits = db.execute_query(
+        "MATCH (c:Block) WITH c LIMIT 1 CALL db.index.vector.queryNodes('chunk_embedding', 5, c.embedding) "
+        "YIELD node RETURN count(node) AS n").records
+    assert hits[0]["n"] == 5
+
+
+def test_changed_chunking_settings_chunk_every_note_again_on_the_next_embed(vault_settings, db):
+    sync(vault_settings)
+    old = vault_settings.model_copy(update={"chunking": vault_settings.chunking.model_copy(update={"split_by_block": []})})
+    embed(old)
+    assert db.execute_query("MATCH (c:Block) RETURN count(c) AS n").records[0]["n"] == 0
+    e = fake_embedder(DIMS)
+    report = embed(vault_settings, e)
+    assert report.notes["chunked again: chunking settings changed"] == report.notes["changed"] > 0
+    assert db.execute_query("MATCH (c:Block) RETURN count(c) AS n").records[0]["n"] > 0
+    # Only the new block texts were embedded; every other chunk kept its vector.
+    reached = chunks(db)
+    db.execute_query("MATCH (n) DETACH DELETE n")
+    sync(vault_settings)
+    embed(vault_settings)
+    assert [(c["uid"], c["h"]) for c in chunks(db)] == [(c["uid"], c["h"]) for c in reached]
+    assert len(e.backend.calls) and report.chunks["reused vectors"] > 0
+    assert embed(vault_settings).notes["changed"] == 0

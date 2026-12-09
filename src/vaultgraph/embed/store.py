@@ -31,6 +31,7 @@ class NoteState:
     path: str
     body_hash: str | None
     chunked_hash: str | None
+    chunked_with: str | None = None
 
 
 @dataclass
@@ -103,10 +104,14 @@ def rebuild(client: GraphClient) -> int:
     return deleted
 
 
-def write(client: GraphClient, notes: list[NoteChunks], model_id: str, embedded_at: datetime) -> tuple[int, int]:
-    """Replace the chunks of `notes` in one transaction. Returns (deleted, created)."""
+def write(
+    client: GraphClient, notes: list[NoteChunks], model_id: str, embedded_at: datetime, chunked_with: str
+) -> tuple[int, int]:
+    """Replace the chunks of `notes` in one transaction, and mark them chunked at their
+    body_hash with these chunking settings (`chunked_with`). Returns (deleted, created)."""
     rows = [
-        {**c.model_dump(include={"uid", "path", "section", "heading_path", "order", "text", "text_hash", "tokens"}),
+        {**c.model_dump(include={"uid", "path", "section", "heading_path", "order", "text", "text_hash", "tokens",
+                                 "block", "text_tokens", "link_keys"}),
          "text_plain": plain(c.text), "embedding": v}
         for n in notes for c, v in zip(n.chunks, n.vectors, strict=True)
     ]
@@ -124,6 +129,7 @@ def write(client: GraphClient, notes: list[NoteChunks], model_id: str, embedded_
         marked = tx.run(
             load_query("embed/set_chunked_hash"),
             rows=[{"path": n.path, "body_hash": n.body_hash} for n in notes],
+            chunked_with=chunked_with,
         ).single()["n"]
         if marked != len(notes):
             raise WriteError(f"marked {marked} of {len(notes)} notes: a note is missing from Neo4j (run `vaultgraph sync`)")

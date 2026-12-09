@@ -116,6 +116,8 @@ class ReadingGapRow(BaseModel):
     status: str | None
     words: int
     empty: bool
+    blocks: int  # blocks of its Content (chunking.split_by_block), 0 before the first embed
+    linked_blocks: int  # those linking a note of a blocks.to entity
 
 
 class OpenQuestionRow(BaseModel):
@@ -270,8 +272,9 @@ def orphans(client: GraphClient, include_empty: bool = True) -> Rows:
     return rows if include_empty else [r for r in rows if not r["empty"]]
 
 
-def reading_gap(client: GraphClient) -> Rows:
-    return client.run_named("knowledge/reading_gap")
+def reading_gap(client: GraphClient, settings: Settings) -> Rows:
+    """Literature notes with no Evergreen link, and every Literature note with blocks to review."""
+    return client.run_named("knowledge/reading_gap", to=settings.blocks.to)
 
 
 def open_questions(client: GraphClient) -> Rows:
@@ -314,7 +317,7 @@ def collect(client: GraphClient, settings: Settings, hub_limit: int = HUB_LIMIT)
         last_synced_at=last_synced(client),
         most_wanted=most_wanted(client),
         orphans=orphans(client),
-        reading_gap=reading_gap(client),
+        reading_gap=reading_gap(client, settings),
         open_questions=open_questions(client),
         hierarchy=forest(client),
         rules=rule_candidates(client),

@@ -30,7 +30,7 @@ TWIN_A, TWIN_B = "Evergreen/Twin A.md", "Evergreen/Twin B.md"
 TOOLS = {
     "overview", "note_edges", "neighbourhood", "list_edges",
     "most_wanted", "orphans", "reading_gap", "open_questions", "hub_notes", "hierarchy", "rule_candidates",
-    "search", "similar_notes", "suggest_links", "compare_notes", "explain_path",
+    "search", "similar_notes", "extraction_coverage", "suggest_links", "compare_notes", "explain_path",
 }
 
 

@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eval/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evaluation
+         * @description How often the vectors alone rank first the note a block already links; sets min_score.
+         */
+        get: operations["evaluation_api_eval_blocks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eval/missing-links": {
         parameters: {
             query?: never;
@@ -248,6 +268,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/note/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Note Blocks
+         * @description Each block of the note with its state (linked, short, similar, new) and its closest notes.
+         */
+        get: operations["note_blocks_api_note_blocks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/note/similar": {
         parameters: {
             query?: never;
@@ -383,6 +423,73 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Block */
+        Block: {
+            /** Block */
+            block: number;
+            /** Heading Path */
+            heading_path: string;
+            /** Matches */
+            matches: components["schemas"]["BlockMatch"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "linked" | "short" | "similar" | "new";
+            /** Text */
+            text: string;
+            /** Tokens */
+            tokens: number;
+            /** Unresolved */
+            unresolved: string[];
+        };
+        /**
+         * BlockMatch
+         * @description A note of a `to` entity close to a block, or linked from it.
+         */
+        BlockMatch: {
+            /** Empty */
+            empty: boolean;
+            /** Excerpt */
+            excerpt: string;
+            /** Heading */
+            heading: string;
+            /** Label */
+            label: string;
+            /** Linked */
+            linked: boolean;
+            /** Path */
+            path: string;
+            /** Score */
+            score: number | null;
+        };
+        /** BlocksEval */
+        BlocksEval: {
+            best_other_score: components["schemas"]["ScoreSpread"];
+            /** Blocks */
+            blocks: number;
+            /** Evaluated */
+            evaluated: number;
+            linked_score: components["schemas"]["ScoreSpread"];
+            /** Min Score */
+            min_score: number;
+            /** Min Tokens */
+            min_tokens: number;
+            /** Notes */
+            notes: number;
+            /** Recall */
+            recall: components["schemas"]["RecallAtK"][];
+            /** Short */
+            short: number;
+            /** Short Evaluated */
+            short_evaluated: number;
+            /** Short Recall */
+            short_recall: components["schemas"]["RecallAtK"][];
+            /** Unlinked */
+            unlinked: number;
+            /** Unlinked Similar */
+            unlinked_similar: number;
+        };
         /** Check */
         Check: {
             /** Name */
@@ -765,6 +872,25 @@ export interface components {
              */
             truncated: boolean;
         };
+        /** NoteBlocks */
+        NoteBlocks: {
+            /** Applies */
+            applies: boolean;
+            /** Blocks */
+            blocks: components["schemas"]["Block"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Label */
+            label: string | null;
+            /** Min Score */
+            min_score: number;
+            /** Min Tokens */
+            min_tokens: number;
+            /** Path */
+            path: string;
+        };
         /** NoteDetail */
         NoteDetail: {
             /**
@@ -981,8 +1107,12 @@ export interface components {
         };
         /** ReadingGapRow */
         ReadingGapRow: {
+            /** Blocks */
+            blocks: number;
             /** Empty */
             empty: boolean;
+            /** Linked Blocks */
+            linked_blocks: number;
             /** Path */
             path: string;
             /** Status */
@@ -1033,6 +1163,17 @@ export interface components {
             c: string;
             /** Suggest */
             suggest: string;
+        };
+        /** ScoreSpread */
+        ScoreSpread: {
+            /** Count */
+            count: number;
+            /** Median */
+            median: number | null;
+            /** P10 */
+            p10: number | null;
+            /** P90 */
+            p90: number | null;
         };
         /** SeveralParents */
         SeveralParents: {
@@ -1153,6 +1294,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EdgeRow"][];
+                };
+            };
+        };
+    };
+    evaluation_api_eval_blocks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlocksEval"];
                 };
             };
         };
@@ -1453,6 +1614,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoteDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    note_blocks_api_note_blocks_get: {
+        parameters: {
+            query: {
+                /** @description Vault-relative path */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteBlocks"];
                 };
             };
             /** @description Validation Error */

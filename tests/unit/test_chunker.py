@@ -150,3 +150,136 @@ def test_reuse_keeps_vectors_of_unchanged_text_after_an_insert(parse):
     assert [c.order for c in after] == [0, 1, 2]
     # The preamble is new, Notes moved from order 0 to 1 and keeps its vector, Summary changed.
     assert store.reuse(after, stored) == [None, [0.0], None]
+
+
+# --- Blocks: sections in chunking.split_by_block ----------------------------
+
+BLOCKS = frozenset({("Literature", "Content")})
+LIT = "Literature/Phép lạ của sự tỉnh thức.md"
+
+
+@pytest.fixture
+def lit(settings):
+    def _parse(body: str, path: str = LIT):
+        return parse_note(path, "---\ntags: [literature/book]\n---\n" + body, settings.parser, settings.relations)
+    return _parse
+
+
+def blocks_of(note, max_tokens: int = MAX):
+    return chunker.chunk(note, word_count, max_tokens, BLOCKS)
+
+
+def test_each_top_level_bullet_and_paragraph_is_its_own_block(lit):
+    cs = blocks_of(lit(
+        "# Summary\nA summary.\n"
+        "# Content\nOpening paragraph\nstill the same paragraph.\n\n"
+        "- [[Quán niệm]] first idea\n\t- nested detail\n\t\t- deeper\n"
+        "- second idea\n\nClosing paragraph.\n"
+        "## Practice\n- third idea\n"
+    ))
+    assert [(c.section, c.block) for c in cs] == [
+        ("Summary", None), ("Content", 0), ("Content", 1), ("Content", 2), ("Content", 3), ("Content", 4),
+    ]
+    assert [c.text for c in cs[1:]] == [
+        "Opening paragraph\nstill the same paragraph.",
+        "- [[Quán niệm]] first idea\n\t- nested detail\n\t\t- deeper",
+        "- second idea",
+        "Closing paragraph.",
+        "- third idea",
+    ]
+    assert cs[5].heading_path == "Content > Practice"
+    assert cs[5].embed_text == "Phép lạ của sự tỉnh thức > Content > Practice\n\n- third idea"
+    assert [c.order for c in cs] == list(range(6))
+    assert cs[0].text_tokens is None and cs[0].link_keys == []
+    assert [c.text_tokens for c in cs[1:]] == [word_count(c.text) for c in cs[1:]]
+
+
+def test_a_blank_line_inside_a_bullet_keeps_its_indented_lines(lit):
+    cs = blocks_of(lit("# Content\n- idea\n\n\t- detail after a blank line\n\nNot indented: a paragraph.\n"))
+    assert [c.text for c in cs] == ["- idea\n\n\t- detail after a blank line", "Not indented: a paragraph."]
+
+
+def test_fenced_code_with_blank_lines_stays_in_one_block(lit):
+    cs = blocks_of(lit("# Content\n```\nline one\n\nline two\n```\n"))
+    assert len(cs) == 1
+
+
+def test_other_entities_and_sections_chunk_as_before(lit, parse):
+    evergreen = parse("# Notes\n- one\n- two\n")
+    assert [c.block for c in blocks_of(evergreen)] == [None]
+    summary = lit("# Summary\n- one\n- two\n")
+    assert [c.text for c in blocks_of(summary)] == ["- one\n- two"]
+
+
+def test_a_long_block_splits_and_its_parts_share_the_block(lit):
+    nested = "\n".join(f"\t- detail {i} " + " ".join(["w"] * 8) for i in range(6))
+    cs = blocks_of(lit(f"# Content\n- [[Big idea]] root\n{nested}\n- next\n"), max_tokens=30)
+    big = [c for c in cs if c.block == 0]
+    assert len(big) > 1
+    assert all(word_count(c.text) <= 30 for c in big)
+    assert all(c.link_keys == ["big idea"] for c in big)
+    assert [c.block for c in cs if c not in big] == [1]
+    assert lines("\n".join(c.text for c in big)) == lines(f"- [[Big idea]] root\n{nested}")
+    # Lines are packed together, not one chunk per line.
+    assert len(big) < 7
+
+
+def test_link_keys_on_a_bullet_include_its_nested_lines():
+    block = (
+        "- [[Tham ái - Tanha|Tham ái]] and ![[Kinh Pháp Cú - Dhamapada#^334]]\n"
+        "\t- [[Dục ái - Kamatanha]]\n\t\t- [[Tôn giả Ananda]] and [[Tham ái - Tanha]] again"
+    )
+    assert chunker.link_keys(block) == [
+        "tham ái - tanha", "kinh pháp cú - dhamapada", "dục ái - kamatanha", "tôn giả ananda",
+    ]
+
+
+def test_link_keys_in_a_paragraph_come_from_every_line():
+    block = "See [[Evergreen/Quán niệm.md#Định nghĩa|quán]],\nthen [[Chân tâm]] and [[Quán niệm]] again; [[#^local]]."
+    assert chunker.link_keys(block) == ["quán niệm", "chân tâm"]
+
+
+def test_link_keys_skip_inline_code_and_normalize_nfd():
+    nfd = unicodedata.normalize("NFD", "- [[Tham ái]] `[[Not a link]]`")
+    assert chunker.link_keys(nfd) == [unicodedata.normalize("NFC", "tham ái")]
+
+
+def test_every_word_of_a_block_section_is_in_some_block(records):
+    for note in records.values():
+        cs = chunker.chunk(note, word_count, 15, frozenset({(note.node.label, s.section) for s in note.sections}))
+        assert all(word_count(c.text) <= 15 for c in cs), note.path
+        got = [w for c in cs for w in c.text.split()]
+        want = [w for s in note.sections for w in s.text.split()]
+        assert sorted(got) == sorted(want), note.path
+
+
+def test_stamp_changes_with_the_rules_and_the_settings_that_move_boundaries(settings, monkeypatch):
+    cfg = settings.chunking
+    base = chunker.stamp(cfg)
+    assert chunker.stamp(cfg.model_copy()) == base
+    assert chunker.stamp(cfg.model_copy(update={"max_chunk_tokens": 500})) != base
+    assert chunker.stamp(cfg.model_copy(update={"split_by_block": []})) != base
+    assert chunker.stamp(cfg.model_copy(update={"split_by_block": ["Literature.Content", "Artifact.Learnings"]})) != base
+    monkeypatch.setattr(chunker, "CHUNKING_VERSION", chunker.CHUNKING_VERSION + 1)
+    assert chunker.stamp(cfg) != base
+
+
+@pytest.mark.parametrize("bad", ["Content", "Literature.", "Book.Content"])
+def test_split_by_block_entries_are_entity_dot_section(bad):
+    from pydantic import ValidationError
+
+    from vaultgraph.config import ChunkingConfig
+
+    with pytest.raises(ValidationError):
+        ChunkingConfig(split_by_block=[bad])
+
+
+@pytest.mark.parametrize("field", ["from", "to"])
+def test_blocks_entities_must_be_note_entities(field):
+    from pydantic import ValidationError
+
+    from vaultgraph.config import BlocksConfig
+
+    with pytest.raises(ValidationError):
+        BlocksConfig.model_validate({field: ["Book"]})
+    assert BlocksConfig.model_validate({field: ["Reference"]})

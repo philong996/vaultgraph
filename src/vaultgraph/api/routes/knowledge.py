@@ -31,8 +31,8 @@ def orphans(g: GraphClient = Depends(client)):
 
 
 @router.get("/reading-gap", response_model=list[ReadingGapRow])
-def reading_gap(g: GraphClient = Depends(client)):
-    return knowledge.reading_gap(g)
+def reading_gap(st: Runtime = Depends(state)):
+    return knowledge.reading_gap(st.client, st.settings)
 
 
 @router.get("/open-questions", response_model=list[OpenQuestionRow])

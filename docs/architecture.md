@@ -37,8 +37,8 @@ The results reach people and other programs through three interfaces over the sa
 | `api` | HTTP JSON API over the feature functions, on its own port; serves no HTML | feature functions | | UI |
 | `web` | React web app on its own port: browse and filter the results, explore the hierarchy and a note's neighbourhood, search; later Q&A and the suggestion review queue | `api` | | UI |
 | `mcp` | MCP server: the feature functions as tools for chat applications | feature functions | | UI, grows with 4–7 |
-| `embed` | Chunker, token counter, embedder interface and backends, chunk store, `search_chunks` | records, `graph` | `:Chunk` nodes, `Note.chunked_hash` | 4 |
-| `suggestions` | Phase 4: `missing_links.py`, read-only: unlinked pairs of similar notes from the stored chunk vectors, similar notes, and recall@k on the typed relations. Phase 7: rule, entity, and LLM methods, and the `:Suggestion` store | `graph`, `llm` | Phase 7: `:Suggestion` nodes | 4, 7 |
+| `embed` | Chunker (one chunk per section, or per block in `chunking.split_by_block` sections), token counter, embedder interface and backends, chunk store, `search_chunks` | records, `graph` | `:Chunk` and `:Block` nodes, `Note.chunked_hash`, `Note.chunked_with` | 4 |
+| `suggestions` | Phase 4: `missing_links.py`, read-only: unlinked pairs of similar notes from the stored chunk vectors, similar notes, and recall@k on the typed relations; `blocks.py`, read-only: each block of a Literature note beside the Evergreen notes that hold it, and the evaluation behind `blocks.min_score`. Phase 7: rule, entity, and LLM methods, and the `:Suggestion` store | `graph`, `llm` | Phase 7: `:Suggestion` nodes | 4, 7 |
 | `llm` | LLM client interface and prompt templates | config | | 5 |
 | `qa` | Local Q&A pipeline: vector hit → graph expansion → rerank → answer with citations | `graph`, `embed`, `llm` | | 6 |
 | `writeback` | Write accepted suggestions into notes as `(relation:: [[X]])` | `:Suggestion` | vault | 7 |
@@ -101,6 +101,8 @@ The shared layer of principle 4. Each function takes a `GraphClient` and plain p
 | `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | API (both), MCP (by meaning) |
 | `similar_notes`, `pair_detail` (`suggestions/missing_links.py`) | The notes nearest a note; one pair's chunk pairs and the notes linked to both | API, MCP |
 | `missing_link_pairs`, `cached_evaluation` (`suggestions/missing_links.py`) | The unlinked similar pairs and their recall, cached in the `Runtime` by graph stamp | API, MCP (pairs) |
+| `note_blocks` (`suggestions/blocks.py`) | Each block of a note with its state (linked, short, similar, new) and its closest `blocks.to` notes | API, MCP |
+| `evaluate_blocks`, `cached_evaluation` (`suggestions/blocks.py`) | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
 | `explain_path` (`paths.py`) | The shortest paths between two notes over every edge, typed steps first, each step with its evidence; the distance when longer | API, MCP |
 
 The features have no CLI command or Markdown file: a table in a file was hard to read, so the API and the web app show them (the CLI's Markdown reports were removed on 2026-12-07):
@@ -131,7 +133,7 @@ The endpoints fall into a few general groups. Exact paths, parameters, and respo
 | Notes | One note with its edges, and its neighbourhood for the graph view | UI |
 | Search | Vector and full-text search over chunks | 4 |
 | Paths | The shortest paths between two notes (relationship explanation) | 3 |
-| Suggestions | Phase 4: similar notes of one note, every missing link, one pair in full with its chunks, and their recall@k, computed on read and cached until the graph changes. Phase 7: the review queue; accepting a suggestion calls `writeback` | 4, 7 |
+| Suggestions | Phase 4: similar notes of one note, every missing link, one pair in full with its chunks, and their recall@k, computed on read and cached until the graph changes; the blocks of one note and their evaluation. Phase 7: the review queue; accepting a suggestion calls `writeback` | 4, 7 |
 | Topics | Clusters and the topic map | 5 |
 | Ask | Local Q&A with citations | 6 |
 
@@ -176,6 +178,7 @@ The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't
 | `most_wanted`, `orphans`, `reading_gap`, `open_questions`, `hub_notes`, `hierarchy`, `rule_candidates` | The knowledge features | `knowledge.*` |
 | `search` | By meaning only: the best passage of each nearest note | `search_chunks` |
 | `similar_notes` | The notes nearest a note, linked or not | `similar_notes` |
+| `extraction_coverage` | Each block of a Literature note with the Evergreen notes it links or that are close, to decide whether to link, extend a note, or write a new one | `note_blocks` |
 | `suggest_links` | Unlinked similar pairs, optionally for one note | `missing_link_pairs` |
 | `compare_notes` | Why two notes are close: their best chunk pairs and the notes linked to both | `pair_detail` |
 | `explain_path` | The shortest paths between two notes, typed steps first, with evidence | `paths.explain_path` |
@@ -207,6 +210,7 @@ obsidian_knowledge_base/
 │   ├── hubs/                   # P3: GDS check, project, PageRank stream, drop
 │   ├── rules/                  # P3: inference rules, return candidates only
 │   ├── embed/                  # P4: chunk state and writes, vector index, search
+│   ├── blocks/                 # P4: one note's blocks, their nearest and linked notes (suggestions/blocks.py)
 │   ├── notes/                  # UI: one note, its neighbourhood, find by title
 │   └── paths/                  # P3: shortest paths between two notes, their steps and notes
 ├── src/vaultgraph/
@@ -215,7 +219,7 @@ obsidian_knowledge_base/
 │   ├── flow.py                 # P4: `vaultgraph pipeline`: sync, then embed
 │   ├── models/                 # records, one module per graph
 │   │   ├── domain.py           # P1: note nodes (NoteBase + one class per entity), ParsedNote, Link, TypedRelation, FrontmatterLink, sync records
-│   │   ├── lexical.py          # P1: Section; P4: Chunk
+│   │   ├── lexical.py          # P1: Section; P4: Chunk (with its block fields)
 │   │   └── subject.py          # Entity, mentions, resolution (not scheduled yet)
 │   ├── text.py                 # P1: NFC + case-fold keys, link target parsing
 │   ├── vault/                  # P1: read the vault (no Neo4j)
@@ -253,11 +257,11 @@ obsidian_knowledge_base/
 │   │   ├── server.py           # the app uvicorn runs for `vaultgraph serve`
 │   │   ├── openapi.py          # print the OpenAPI schema for web/
 │   │   ├── models.py           # response models (shared with the OpenAPI schema)
-│   │   └── routes/             # one module per area: health, graph health, knowledge, notes, edges, search, suggestions, paths; later topics, ask
+│   │   └── routes/             # one module per area: health, graph health, knowledge, notes, edges, search, suggestions, blocks, paths; later topics, ask
 │   ├── mcp/                    # UI: MCP server
 │   │   └── server.py           # tools over the feature functions, paging, HTTP or stdio
 │   ├── embed/                  # P4: chunking + embeddings
-│   │   ├── chunker.py          # ParsedNote → chunks (pure)
+│   │   ├── chunker.py          # ParsedNote → chunks (pure); blocks, link_keys, the chunking stamp
 │   │   ├── tokens.py           # token counter over chunking.tokenizer
 │   │   ├── embedder.py         # Backend protocol, Embedder (instruction, batching, checks, normalization)
 │   │   ├── backends/           # make_embedder(); local.py (sentence-transformers)
@@ -265,6 +269,8 @@ obsidian_knowledge_base/
 │   │   ├── runner.py           # one `embed` run, output/embed-run.md
 │   │   └── search.py           # search_chunks() feature function
 │   ├── suggestions/            # P4, P7: candidate edges for review
+│   │   ├── missing_links.py    # P4: similar notes, missing links, their evaluation
+│   │   └── blocks.py           # P4: note_blocks(), evaluate_blocks()
 │   ├── llm/                    # P5: LLM client, prompts
 │   ├── qa/                     # P6: local Q&A with citations
 │   └── writeback/              # P7: accepted suggestions → vault

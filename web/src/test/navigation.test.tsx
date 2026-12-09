@@ -20,7 +20,7 @@ describe("navigation", () => {
     const tabs = await screen.findByRole("navigation", { name: "Evaluate pages" });
     const links = await within(tabs).findAllByRole("link");
     // The feature map's order (docs/feature-map.md, Evaluate).
-    expect(links.map((a) => a.textContent)).toEqual(["Reading gap156", "Most-wanted796", "Orphans156", "Open questions20"]);
+    expect(links.map((a) => a.textContent)).toEqual(["Reading gap404", "Most-wanted796", "Orphans156", "Open questions20"]);
   });
 
   it("shows no tab bar for a section with one page", async () => {

@@ -25,7 +25,7 @@ from vaultgraph.text import nfc, plain, words
 Rows = list[dict[str, Any]]
 
 # :Note properties that are internal bookkeeping, not shown on the note page.
-HIDDEN = {"body_hash", "title_key", "chunked_hash", "synced_at"}
+HIDDEN = {"body_hash", "title_key", "chunked_hash", "chunked_with", "synced_at"}
 # Properties every note has; the rest are entity-specific and go to `properties`.
 SHARED = {"path", "title", "subtype", "aliases", "tags", "word_count", "is_empty", "mtime", "unresolved_targets"}
 

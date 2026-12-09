@@ -62,7 +62,7 @@ list cut short.
 uv sync --extra embed --extra analytics   # torch, sentence-transformers, tokenizers
 uv run vaultgraph sync                     # embed reads the notes Neo4j holds
 uv run vaultgraph embed --dry-run          # chunks and tokens that would be embedded
-uv run vaultgraph embed                    # chunk and embed new or changed notes
+uv run vaultgraph embed                    # chunk and embed new or changed notes (all notes after a chunking change)
 uv run pytest -m model                     # smoke test with the real model
 ```
 

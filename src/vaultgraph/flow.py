@@ -2,8 +2,9 @@
 
 `sync` and `embed` stay separate commands; this only runs them in order. The
 notes sync parsed are handed to embed, so they aren't read and parsed twice.
-Embed still picks its notes by `chunked_hash != body_hash`, so notes changed by
-an earlier sync that wasn't followed by an embed are caught up too.
+Embed still picks its notes by `chunked_hash != body_hash` (or chunking settings
+that changed), so notes changed by an earlier sync that wasn't followed by an
+embed are caught up too.
 """
 
 from __future__ import annotations

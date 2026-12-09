@@ -128,8 +128,12 @@ def run(
             if not rebuild:
                 store.check_model(client, embedder.model_id, embedder.dimensions)
 
-        changed = [s for s in state if full or rebuild or s.chunked_hash != s.body_hash]
+        chunked_with = chunker.stamp(settings.chunking)
+        changed = [s for s in state if full or rebuild or s.chunked_hash != s.body_hash or s.chunked_with != chunked_with]
         report.notes["changed"] = len(changed)
+        restamped = sum(1 for s in changed if s.chunked_hash == s.body_hash and s.chunked_with != chunked_with)
+        if restamped and not (full or rebuild):
+            report.notes["chunked again: chunking settings changed"] = restamped
         report.notes["unchanged"] = len(state) - len(changed)
 
         with report.timed("parse and chunk"):
@@ -142,6 +146,7 @@ def run(
             n.vectors = store.reuse(n.chunks, stored.get(n.path, {}))  # type: ignore[assignment]
             to_embed += sum(v is None for v in n.vectors)
         report.chunks["chunks of changed notes"] = sum(len(n.chunks) for n in notes)
+        report.chunks["block chunks of changed notes"] = sum(c.block is not None for n in notes for c in n.chunks)
         report.chunks["reused vectors"] = report.chunks["chunks of changed notes"] - to_embed
         report.chunks["to embed"] = to_embed
         report.token_counts = [c.tokens for n in notes for c in n.chunks]
@@ -172,7 +177,7 @@ def run(
                     n.vectors[i] = v
                 done += len(todo)
             with report.timed("write"):
-                deleted, created = store.write(client, batch, embedder.model_id, embedded_at)
+                deleted, created = store.write(client, batch, embedder.model_id, embedded_at, chunked_with)
             report.chunks["deleted"] += deleted
             report.chunks["created"] += created
         report.chunks["newly embedded"] = done
@@ -211,7 +216,7 @@ def _chunk_notes(
             report.notes["read from file"] += 1
         else:
             report.notes["taken from sync"] += 1
-        chunks = chunker.chunk(note, count_tokens, settings.chunking.max_chunk_tokens)
+        chunks = chunker.chunk(note, count_tokens, settings.chunking.max_chunk_tokens, settings.chunking.block_sections)
         for c in chunks:
             if c.tokens > max_input_tokens:
                 raise ChunkTooLong(

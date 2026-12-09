@@ -15,7 +15,7 @@ from neo4j.exceptions import AuthError, ServiceUnavailable, SessionExpired
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from vaultgraph.api.models import Root
-from vaultgraph.api.routes import edges, graph_health, health, knowledge, notes, paths, search, suggestions
+from vaultgraph.api.routes import blocks, edges, graph_health, health, knowledge, notes, paths, search, suggestions
 from vaultgraph.config import Settings
 from vaultgraph.embed.embedder import EmbedError, Embedder
 from vaultgraph.graph.client import GraphClient
@@ -104,6 +104,6 @@ def create_app(
         web = settings.api.cors_origins[0] if settings.api.cors_origins else None
         return Root(api="/api", docs="/docs", web=web)
 
-    for module in (health, graph_health, knowledge, notes, edges, search, suggestions, paths):
+    for module in (health, graph_health, knowledge, notes, edges, search, suggestions, blocks, paths):
         app.include_router(module.router, prefix="/api")
     return app

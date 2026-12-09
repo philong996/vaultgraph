@@ -1,7 +1,7 @@
 import { Suspense, lazy, useMemo } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
-import { useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote } from "../../api/hooks";
+import { useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote, useNoteBlocks } from "../../api/hooks";
 import { NoteLink, type FromState } from "../../components/NoteLink";
 import { NoteSearchBox } from "../../components/NoteSearchBox";
 import { Panel } from "../../components/Panel";
@@ -10,6 +10,7 @@ import { ErrorBox, QueryState } from "../../components/QueryState";
 import { edgesUrl } from "../../edgeFilters";
 import { fold, noteName, obsidianUrl, relationName } from "../../names";
 import { PairDetail } from "../connect/PairDetail";
+import { reviewUrl } from "../evaluate/BlocksReview";
 import { relationshipUrl } from "../understand/Relationship";
 import { SimilarNotes } from "./SimilarNotes";
 
@@ -166,6 +167,13 @@ function Neighbourhood({ path }: { path: string }) {
   );
 }
 
+// For a note whose blocks are matched (Literature): a link to review them on Reading gap.
+function ReviewBlocksLink({ path }: { path: string }) {
+  const q = useNoteBlocks(path);
+  const n = q.data?.applies ? q.data.blocks.length : 0;
+  return n ? <Link to={reviewUrl(path)}>Review {n} blocks</Link> : null;
+}
+
 export function Note() {
   const [params] = useSearchParams();
   const path = params.get("path") ?? "";
@@ -196,6 +204,7 @@ export function Note() {
                 <span>{n.chunks} chunks</span>
                 {n.mtime ? <span>edited {new Date(n.mtime).toLocaleDateString()}</span> : null}
                 {health.data ? <a href={obsidianUrl(health.data.vault_name, n.path)}>Open in Obsidian</a> : null}
+                <ReviewBlocksLink path={n.path} />
               </p>
               <p className="path">{n.path}</p>
               {n.is_empty ? <p className="notice">This note has no content yet in its kept sections.</p> : null}

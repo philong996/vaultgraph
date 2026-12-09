@@ -40,7 +40,9 @@ from vaultgraph.reports.knowledge import (
     Hierarchy, Hubs, KnowledgeSummary, MostWantedRow, OpenQuestionRow, OrphanRow, ReadingGapRow, Rule,
 )
 from vaultgraph.runtime import Runtime
+from vaultgraph.suggestions import blocks as bl
 from vaultgraph.suggestions import missing_links as ml
+from vaultgraph.suggestions.blocks import NoteBlocks
 from vaultgraph.suggestions.missing_links import ChunkPair, ChunkText, MissingLink, PairDetail, SimilarNote
 from vaultgraph.text import note_title
 
@@ -66,7 +68,7 @@ with or without accents, in any case. Results give each note's vault path; a not
 is its file name without .md, so cite it as [[title]]. This server doesn't read notes: \
 read a note's text and frontmatter, or search by exact words, through the Obsidian MCP \
 server, by the path given here. Passages from the chunk index (search, similar_notes, \
-compare_notes) are excerpts, the start of a passage cut to a few hundred characters: \
+compare_notes, extraction_coverage) are excerpts, the start of a passage cut to a few hundred characters: \
 before quoting or summarising what a note says, read the whole note through the Obsidian \
 server. List tools return `limit` rows from `offset`, with `total` and `has_more`.
 """
@@ -142,6 +144,12 @@ class SimilarNotes(BaseModel):
 class Comparison(PairDetail):
     chunk_pairs_total: int  # chunk pairs scored; `chunk_pairs` holds the best of them
     excerpt_chars: int = Field(description="Passages longer than this are cut, ending in \"…\": read the "
+                                           "notes through the Obsidian MCP server for their full text")
+
+
+class Blocks(NoteBlocks):
+    note: NoteRef
+    excerpt_chars: int = Field(description="Block texts longer than this are cut, ending in \"…\": read the "
                                            "notes through the Obsidian MCP server for their full text")
 
 
@@ -302,9 +310,11 @@ def build_server(rt: Runtime) -> MCPServer:
 
     @tool
     def reading_gap(limit: Limit = None, offset: Offset = 0) -> Page[ReadingGapRow]:
-        """Literature notes (books, articles, courses) captured but not yet turned into any
-        Evergreen note; `empty` ones have no text yet."""
-        return page([ReadingGapRow(**r) for r in knowledge.reading_gap(g)], limit, offset, cfg)
+        """Literature notes (books, articles, courses) not yet turned into any Evergreen note,
+        and every Literature note with blocks to review (`blocks`, of which `linked_blocks`
+        already link an Evergreen note); `empty` ones have no text yet. `extraction_coverage` shows
+        one note's blocks."""
+        return page([ReadingGapRow(**r) for r in knowledge.reading_gap(g, s)], limit, offset, cfg)
 
     @tool
     def open_questions(limit: Limit = None, offset: Offset = 0) -> Page[OpenQuestionRow]:
@@ -359,6 +369,20 @@ def build_server(rt: Runtime) -> MCPServer:
         ref = resolve(note)
         found = ml.similar_notes(g, s, ref.path, min(limit, cfg.max_limit) if limit else None)
         return SimilarNotes(note=ref, notes=found)
+
+    @tool
+    def extraction_coverage(note: NoteArg) -> Blocks:
+        """Each block of a Literature note (a top-level bullet with its sub-bullets, or a
+        paragraph, from its Content) with the Evergreen notes closest to it: `linked` (the
+        block links one), `similar` (an unlinked one scores `min_score` or more), `new`
+        (nothing close: a candidate for a new Evergreen note), or `short` (too few words to
+        match). Use it to decide, block by block, whether to add a link, extend an existing
+        Evergreen note, or write a new one. Texts are excerpts: read the notes through the
+        Obsidian MCP server before writing anything."""
+        ref = resolve(note)
+        found = bl.note_blocks(g, s, ref.path)
+        blocks = [b.model_copy(update={"text": cut(b.text, cfg.excerpt_chars)[0]}) for b in found.blocks]
+        return Blocks(**found.model_dump(exclude={"blocks"}), blocks=blocks, note=ref, excerpt_chars=cfg.excerpt_chars)
 
     @tool
     def suggest_links(

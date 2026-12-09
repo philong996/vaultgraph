@@ -6,7 +6,7 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -87,10 +87,30 @@ def _anchor(v: Path) -> Path:
 DEFAULT_MODEL_DIR = Path("resources/embedding_models/qwen3-embedding-0.6b")
 
 
+NOTE_LABELS: tuple[str, ...] = get_args(NoteLabel)
+
+
 class ChunkingConfig(BaseModel):
     # Tokenizer used to measure chunk sizes, independent of the embedding backend.
     tokenizer: Path = DEFAULT_MODEL_DIR
     max_chunk_tokens: int = Field(800, gt=0)
+    # Sections cut into one chunk per block (top-level bullet or paragraph), as <Entity>.<Section>.
+    split_by_block: list[str] = []
+
+    @field_validator("split_by_block")
+    @classmethod
+    def _check_split_by_block(cls, v: list[str]) -> list[str]:
+        for item in v:
+            entity, dot, section = item.partition(".")
+            if not dot or not section.strip() or entity not in NOTE_LABELS:
+                raise ValueError(
+                    f"split_by_block entries are <Entity>.<Section> with an entity of {', '.join(NOTE_LABELS)}: {item!r}"
+                )
+        return v
+
+    @property
+    def block_sections(self) -> frozenset[tuple[str, str]]:
+        return frozenset(tuple(item.split(".", 1)) for item in self.split_by_block)  # type: ignore[misc]
 
     @field_validator("tokenizer", mode="after")
     @classmethod
@@ -127,6 +147,19 @@ class MissingLinksConfig(BaseModel):
     min_score: float = Field(0.80, ge=-1, le=1)  # pairs below this aren't listed; scores only rank
     duplicate_score: float = Field(0.97, ge=-1, le=1)  # at or above: marked as a possible duplicate
     similar_limit: int = Field(10, gt=0)  # notes in the note page's Similar notes panel
+
+
+class BlocksConfig(BaseModel):
+    """Blocks: each block chunk of a `from` note matched against the notes of the `to` entities."""
+
+    model_config = {"populate_by_name": True}
+
+    from_: list[NoteLabel] = Field(["Literature"], alias="from")
+    to: list[NoteLabel] = ["Evergreen"]
+    neighbours: int = Field(50, gt=0)  # chunks asked of the vector index per block
+    matches: int = Field(3, gt=0)  # target notes listed per block
+    min_tokens: int = Field(15, ge=0)  # shorter blocks (prefix excluded) are listed as short, not matched
+    min_score: float = Field(0.85, ge=-1, le=1)  # a block whose best match scores this or more is similar
 
 
 class EvaluationConfig(BaseModel):
@@ -210,6 +243,7 @@ class Settings(BaseModel):
     chunking: ChunkingConfig = Field(default_factory=ChunkingConfig)
     embedding: EmbeddingConfig = Field(default_factory=EmbeddingConfig)
     suggestions: SuggestionsConfig = Field(default_factory=SuggestionsConfig)
+    blocks: BlocksConfig = Field(default_factory=BlocksConfig)
     paths: PathsConfig = Field(default_factory=PathsConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
     mcp: McpConfig = Field(default_factory=McpConfig)

@@ -53,7 +53,7 @@ export const SECTIONS: Section[] = [
     path: "/evaluate",
     question: "Where is my knowledge strong or weak?",
     tabs: [
-      { id: "reading-gap", label: "Reading gap", count: (s) => s.reading_gap - s.reading_gap_not_started },
+      { id: "reading-gap", label: "Reading gap", count: (s) => s.reading_gap },
       { id: "most-wanted", label: "Most-wanted", count: (s) => s.most_wanted },
       { id: "orphans", label: "Orphans", count: (s) => s.orphans - s.orphans_empty },
       { id: "open-questions", label: "Open questions", count: (s) => s.open_questions },

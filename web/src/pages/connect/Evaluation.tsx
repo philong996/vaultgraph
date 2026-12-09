@@ -7,7 +7,7 @@ import { NoIndexOr } from "../../components/NoIndex";
 // Open while ?evaluate=1 is in the URL, so Back closes it.
 const PARAM = "evaluate";
 
-function useEvaluateParam() {
+export function useEvaluateParam() {
   const [params, setParams] = useSearchParams();
   const set = (on: boolean) =>
     setParams((prev) => {

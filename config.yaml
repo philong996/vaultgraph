@@ -43,13 +43,18 @@ relations:
     - {entity: Literature, field: author, type: AUTHORED_BY}
     - {entity: Reference, field: people, type: INVOLVES, subtypes: [event]}
 
-# Phase 4 (specs/03-embedding-chunks/spec.md). Kept here so Phases 4 and 6
+# Phase 4. Kept here so Phases 4 and 6
 # share the same strings.
 chunking:
   # Tokenizer used to measure chunk sizes. Independent of the embedding
   # backend, so switching backends doesn't move chunk boundaries.
   tokenizer: resources/embedding_models/qwen3-embedding-0.6b
   max_chunk_tokens: 800 # sections longer than this are split
+  # Sections cut into one chunk per block (a top-level bullet with its nested
+  # lines, or a paragraph outside a bullet), as <Entity>.<Section>. Changing this,
+  # or anything else here, re-chunks every note on the next embed.
+  split_by_block:
+    - Literature.Content
 
 embedding:
   backend: local        # the only backend for now; a hosted one adds its own name and block
@@ -76,13 +81,26 @@ suggestions:
   evaluation:
     k: [5, 10, 20]            # recall@k on the typed relations, each held out in turn
 
+# Blocks: each block chunk of a `from` note matched against the `to` notes, on the
+# note page and through MCP. Computed by the API from the stored chunk vectors.
+blocks:
+  from: [Literature]   # entities whose blocks are matched (chunking.split_by_block says which sections have blocks)
+  to: [Evergreen]      # entities a block is matched against, and whose links mark it as linked
+  neighbours: 50       # chunks asked of the vector index per block; only chunks of `to` notes are kept
+  matches: 3           # target notes listed per block
+  min_tokens: 15       # shorter blocks (title prefix excluded) are listed as short and not matched
+  # On the real vault (2026-12-09), of the 153 blocks linked to one Evergreen note, the
+  # linked note scores 0.85 or more for 61%, the best other note for 36%; 18% of the
+  # 901 unlinked blocks score 0.85 or more. Recall@1 0.65, @3 0.75.
+  min_score: 0.85
+
 # Relationship explanation: the shortest paths between two notes, over every note-to-note edge.
 paths:
   max_hops: 6        # default length of the paths shown; the page can ask for up to search_hops
   search_hops: 12    # how far the distance is looked for; the bound written in queries/paths/*.cypher
   max_paths: 5       # shortest paths shown, typed-richest first
 
-# Backend API for the web app (specs/04-web-ui/spec.md). Listens on 127.0.0.1 only.
+# Backend API for the web app. Listens on 127.0.0.1 only.
 api:
   port: 8765
   # Origins the browser may call the API from: the web app's server

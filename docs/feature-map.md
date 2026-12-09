@@ -58,7 +58,7 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 	- Technique: Graph statistics per cluster (note count, share of stubs, typed-relation density, Evergreen vs Literature ratio)
 - **Reading gap**
 	- Question: What have I read but never turned into my own notes?
-	- Technique: Graph (Literature notes with no linked Evergreen notes)
+	- Technique: Graph (Literature notes with no linked Evergreen notes, and every Literature note with Content); per note, each block of its Content (a top-level bullet or a paragraph) beside the Evergreen notes it links or that are close by chunk vectors: linked, similar, new, or too short to match
 - **Most-wanted notes**
 	- Question: Which unwritten notes do many of my notes link to?
 	- Technique: Graph (`unresolved_targets` ranked by how many notes link to them)

@@ -43,6 +43,16 @@ export const useMissingLinks = () =>
     queryFn: () => getJson<S["MissingLink"][]>("/suggestions/missing-links"),
   });
 
+export const useNoteBlocks = (path: string) =>
+  useQuery({
+    queryKey: ["note", "blocks", path],
+    queryFn: () => getJson<S["NoteBlocks"]>("/note/blocks", { path }),
+    enabled: !!path,
+  });
+
+export const useBlocksEval = () =>
+  useQuery({ queryKey: ["eval", "blocks"], queryFn: () => getJson<S["BlocksEval"]>("/eval/blocks") });
+
 export const useMissingLinkEval = () =>
   useQuery({ queryKey: ["eval", "missing-links"], queryFn: () => getJson<S["MissingLinkEval"]>("/eval/missing-links") });
 

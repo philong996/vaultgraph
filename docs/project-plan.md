@@ -48,6 +48,7 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 
 ## Phase 4: Embeddings and missing links
 - Split notes into chunks by section, then embed each chunk with Qwen3-Embedding-0.6B (`resources/embedding_models/qwen3-embedding-0.6b`). Built: `03-embedding-chunks/spec.md`.
+- Blocks: a Literature note's Content is chunked per block (a top-level bullet or a paragraph), and each block is shown beside the Evergreen notes it links or that are close by vector, on the note page and through MCP. Built.
   - Use the full 1024 dimensions. The model can output fewer (32–1024), but the vault yields only about a thousand chunks, so storage isn't a concern. If the evaluation shows the 0.6B model misses too much, the 4B model (2560 dimensions) is a config change plus `vaultgraph embed --rebuild`.
   - The dimension is fixed when the vector index is created. Changing it later means re-embedding every chunk and rebuilding the index.
   - The model expects a task instruction on queries only, e.g. `Instruct: Given a question, retrieve notes that answer it\nQuery: <text>`. Embed note chunks without an instruction. Keep the instruction strings in config so Phases 4 and 6 use the same ones.

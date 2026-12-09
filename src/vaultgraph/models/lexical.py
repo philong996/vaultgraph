@@ -1,7 +1,7 @@
 """Lexical graph records: the text of a note (see 02-graph-design.md, Lexical graph).
 
 `Section` comes from the parser; `Chunk` is what `embed.chunker` builds from
-the sections and what becomes a `:Chunk` node (specs/03-embedding-chunks/spec.md).
+the sections and what becomes a `:Chunk` node (a `:Chunk:Block` when it has a `block`).
 """
 
 from __future__ import annotations
@@ -27,6 +27,10 @@ class Chunk(BaseModel):
     embed_text: str  # "<title> > <heading_path>", a blank line, then `text`
     text_hash: str  # SHA-256 of embed_text
     tokens: int  # token count of embed_text
+    # Block chunks only (a section in chunking.split_by_block); None/[] on other chunks.
+    block: int | None = None  # the block's index in the note; parts of a split block share it
+    text_tokens: int | None = None  # token count of `text`, without the prefix
+    link_keys: list[str] = []  # title keys of the links anywhere in the block, nested lines included
 
 
 class ChunkHit(BaseModel):

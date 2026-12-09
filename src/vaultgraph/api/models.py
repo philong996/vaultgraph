@@ -19,6 +19,7 @@ from vaultgraph.reports.knowledge import (
     ReadingGapRow, Rule, RuleRow, SeveralParents, TreeNode,
 )
 from vaultgraph.paths import NotePath, PathExplanation, PathStep, StepEdge
+from vaultgraph.suggestions.blocks import Block, BlockMatch, BlocksEval, NoteBlocks, ScoreSpread
 from vaultgraph.suggestions.missing_links import (
     ChunkPair, ChunkText, LinkEdge, LinkedToBoth, MissingLink, MissingLinkEval, PairDetail, RecallAtK, RelationRecall,
     SimilarNote,
@@ -32,6 +33,7 @@ __all__ = [
     "Check", "DuplicateTitle", "EdgeCount", "GraphHealth", "LabelCount", "SubtypeCount",
     "Hierarchy", "HierarchyEdge", "HubRow", "Hubs", "KnowledgeSummary", "MostWantedRow", "OpenQuestionRow", "OrphanRow",
     "ReadingGapRow", "Rule", "RuleRow", "SeveralParents", "TreeNode",
+    "Block", "BlockMatch", "BlocksEval", "NoteBlocks", "ScoreSpread",
 ]
 
 
