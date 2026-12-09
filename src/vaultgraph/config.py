@@ -195,7 +195,7 @@ class PathsConfig(BaseModel):
 
 
 class ApiConfig(BaseModel):
-    """`vaultgraph serve`. The host is always 127.0.0.1 (specs/04-web-ui/spec.md, Ports)."""
+    """`vaultgraph serve`. The host is always 127.0.0.1 (local only: see docs/architecture.md, Principles)."""
 
     port: int = Field(8765, gt=0, lt=65536)
     # Origins the browser may call the API from: the web app's own server.

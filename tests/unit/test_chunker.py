@@ -1,4 +1,4 @@
-"""Chunking (specs/03-embedding-chunks/spec.md, Chunking). A word counter stands in for the tokenizer."""
+"""Chunking. A word counter stands in for the tokenizer."""
 
 from __future__ import annotations
 

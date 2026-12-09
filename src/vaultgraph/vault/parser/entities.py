@@ -4,7 +4,7 @@
 
 Fields not read for the note's entity, or not read for its subtype, are
 reported in `unknown_frontmatter`, so new fields get noticed and added
-deliberately (see 02-graph-design.md).
+deliberately (see docs/graph-design.md).
 """
 
 from __future__ import annotations

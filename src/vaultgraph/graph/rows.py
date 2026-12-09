@@ -1,7 +1,4 @@
-"""Turn sync entries into the rows the loader writes. Pure: no Neo4j.
-
-See specs/01-graph-build/spec.md, Load.
-"""
+"""Turn sync entries into the rows the loader writes. Pure: no Neo4j."""
 
 from __future__ import annotations
 

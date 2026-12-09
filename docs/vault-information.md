@@ -113,6 +113,6 @@ Daily notes also carry inline fields (`material::`, `project::`, `area::`, `dura
 
 ## Language
 
-Bilingual Vietnamese + English. Many Buddhist notes use `Vietnamese term - Pali term` titles (e.g. `Tham ái - Tanha`, `Vô Minh - Avijja`) with English aliases. Content of those notes is in Vietnamese. Use a multilingual embedding model (Qwen3-Embedding, see `01-project-plan.md`) and a multilingual extraction LLM; keep titles exactly as-is (Unicode, diacritics).
+Bilingual Vietnamese + English. Many Buddhist notes use `Vietnamese term - Pali term` titles (e.g. `Tham ái - Tanha`, `Vô Minh - Avijja`) with English aliases. Content of those notes is in Vietnamese. Use a multilingual embedding model (Qwen3-Embedding, see `project-plan.md`) and a multilingual extraction LLM; keep titles exactly as-is (Unicode, diacritics).
 
 

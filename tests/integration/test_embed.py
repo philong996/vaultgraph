@@ -1,4 +1,4 @@
-"""`embed` and `search` on a throwaway Neo4j with a FakeBackend (specs/03-embedding-chunks/spec.md, Tests)."""
+"""`embed` and `search` on a throwaway Neo4j with a FakeBackend."""
 
 from __future__ import annotations
 

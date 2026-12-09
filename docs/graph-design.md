@@ -1,6 +1,6 @@
 # Graph design (Neo4j)
 
-The Neo4j schema for the vault graph. It follows `00-vault-information.md` (what the vault contains) and `01-project-plan.md` (when each part gets built).
+The Neo4j schema for the vault graph. It follows `vault-information.md` (what the vault contains) and `project-plan.md` (when each part gets built).
 
 ## Three-graph architecture
 The database holds three graphs with different levels of trust. Each graph has its own nodes and edges, and they meet only through a few bridge edges.
@@ -56,7 +56,7 @@ Every note node carries two labels: its entity label and `:Note`. The entity lab
 | Reference | `:Reference` | `#reference/<subtype>` | `Reference/` | `event`, `people`, `tool`, `company`, `observation`, `fact`, `scripture` | `# Note` / `# Notes` |
 | Artifact | `:Artifact` | `#artifact/<subtype>` | `Artifact/` | `project`, `solution`, `writing`, `visual`, `code-snippet`, `trip` | `# Context`, `# Learnings` |
 
-The tag wins when tag and folder disagree. The `subtype` is the tag part after the `/` and is stored as a property, not a label. The values above come from `00-vault-information.md`; the parser takes whatever the tag says, and the stats report counts notes per subtype so new values show up. Some names are guesses, because the vault spec doesn't give the exact tag: `article`, `video`, `paper`, `dharma-talk`, `code-snippet`. A note with no type tag gets its entity from the folder and `subtype = null`.
+The tag wins when tag and folder disagree. The `subtype` is the tag part after the `/` and is stored as a property, not a label. The values above come from `vault-information.md`; the parser takes whatever the tag says, and the stats report counts notes per subtype so new values show up. Some names are guesses, because `vault-information.md` doesn't give the exact tag: `article`, `video`, `paper`, `dharma-talk`, `code-snippet`. A note with no type tag gets its entity from the folder and `subtype = null`.
 
 Frontmatter fields not listed for an entity are ignored, and counted per entity in the stats report so new fields get noticed and added deliberately. The same goes for a field whose "Applies to" column names other subtypes, e.g. `date` on a Reference `tool` note. A note with no subtype reads every field of its entity, since there is nothing to check against. An Evergreen note with no subtype is reported as a parse error.
 

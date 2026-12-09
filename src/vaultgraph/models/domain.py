@@ -1,4 +1,4 @@
-"""Domain graph records (see 02-graph-design.md, Domain graph): one node class
+"""Domain graph records (see docs/graph-design.md, Domain graph): one node class
 per note entity on a shared `:Note` base, the links written in notes, the
 parser output that carries them, and the sync records that track `:Note`
 state between runs.
@@ -64,7 +64,7 @@ class FrontmatterLink(Resolved):
 
 
 class NoteBase(BaseModel):
-    """Shared `:Note` properties (02-graph-design.md, Shared properties)."""
+    """Shared `:Note` properties (docs/graph-design.md, Shared properties)."""
 
     path: str  # vault-relative, NFC, "/" separated
     title: str

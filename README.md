@@ -2,8 +2,7 @@
 
 GraphRAG over an Obsidian vault, with Neo4j holding the graph and the vectors.
 Design documents live in `docs/` (the phases in `docs/project-plan.md`, the
-components in `docs/architecture.md`, the browser UI in `docs/ui-design.md`);
-build specs for each piece of work live in `specs/`.
+components in `docs/architecture.md`, the browser UI in `docs/ui-design.md`).
 
 ## Setup (Phase 0)
 
@@ -42,8 +41,7 @@ make test-integration         # needs Docker: syncs the fixture vault into a thr
 `sync` stops without writing if it would delete more than 10 notes and more
 than 20% of the stored ones (a wrong or empty vault path). Pass
 `--allow-deletes` when that is intended. Its report ends with what was written
-to Neo4j and how long each step took. The build is specified in
-`specs/01-graph-build/spec.md`.
+to Neo4j and how long each step took.
 
 ## Run output
 
@@ -75,11 +73,26 @@ fails, the graph stays synced and the next run catches up.
 and `--dry-run` stay CLI-only.
 
 The model runs locally from `resources/embedding_models/qwen3-embedding-0.6b/`
-(gitignored), a full Hugging Face snapshot of Qwen3-Embedding-0.6B; setup is in
-`specs/03-embedding-chunks/spec.md`, Model files. It needs an arm64 Python on
+(gitignored), a full Hugging Face snapshot of Qwen3-Embedding-0.6B (setup below). It needs an arm64 Python on
 Apple Silicon (PyTorch has no macOS x86_64 wheels). `embed` re-embeds only
 chunks whose text changed, writes `output/embed-run.md`, and stops if the
 stored vectors come from another model or dimension until `--rebuild`.
+
+### Model files
+
+sentence-transformers loads the model from a folder holding the whole snapshot:
+the weights, `config.json`, the tokenizer files, `modules.json`
+(Transformer → Pooling → Normalize) and `1_Pooling/config.json` (last-token
+pooling). Download it once:
+
+```sh
+cd resources/embedding_models
+uvx --from huggingface_hub hf download Qwen/Qwen3-Embedding-0.6B --local-dir qwen3-embedding-0.6b
+```
+
+Loading is offline (`local_files_only`): if a file is missing, `embed` stops
+and names it. The check reads the folder's own `modules.json`, so any
+sentence-transformers model works.
 
 ## Web UI
 
@@ -115,7 +128,6 @@ npm run gen:api               # after changing an API response model
 
 `web/openapi.json` and `web/src/api/schema.ts` are generated from the API's
 response models and committed; `make test` fails when they are out of date.
-Specified in `specs/04-web-ui/spec.md`.
 
 ## MCP server for chat applications
 

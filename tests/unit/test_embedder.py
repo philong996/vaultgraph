@@ -1,4 +1,4 @@
-"""Embedder wrapper, backend factory, and embed config (specs/03-embedding-chunks/spec.md, Embedder)."""
+"""Embedder wrapper, backend factory, and embed config."""
 
 from __future__ import annotations
 

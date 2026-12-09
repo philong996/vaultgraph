@@ -1,4 +1,4 @@
-"""The real local model (specs/03-embedding-chunks/spec.md, Tests). Run with `uv run pytest -m model`.
+"""The real local model. Run with `uv run pytest -m model`.
 
 Skipped when the model folder is incomplete or the `embed` extra isn't installed.
 """

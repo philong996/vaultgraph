@@ -107,7 +107,7 @@ class LocalBackend:
         if missing:
             raise BackendUnavailable(
                 f"model folder {self.cfg.path} is incomplete, missing: {', '.join(missing)}. "
-                "See specs/03-embedding-chunks/spec.md, Model files."
+                "See README.md, Model files."
             )
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
         os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")

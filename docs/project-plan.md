@@ -1,8 +1,8 @@
 # Project plan: GraphRAG over the Obsidian vault
 
-Goal: build the data foundation and the non-LLM features first, so the later agents for the use cases in `00-feature-map.md` sit on a tested graph, a vector index, and an evaluation baseline.
+Goal: build the data foundation and the non-LLM features first, so the later agents for the use cases in `feature-map.md` sit on a tested graph, a vector index, and an evaluation baseline.
 
-Source specs: `00-feature-map.md`, `00-vault-information.md`.
+Sources: `feature-map.md`, `vault-information.md`.
 
 ## Phase 0: Setup (½ day)
 - **Stack:** Python with `uv`, `python-frontmatter`, the official `neo4j` driver, and Qwen3-Embedding-0.6B for embeddings, run locally through `sentence-transformers` behind a backend interface, so a hosted service can replace it later.
@@ -27,13 +27,13 @@ Turn each note into a `Note` record with these fields: `path`, `title`, `aliases
 - **Output:** `notes.jsonl`.
 
 ## Phase 2: Graph build in Neo4j
-Full schema: `02-graph-design.md`.
+Full schema: `graph-design.md`.
 
 - **Schema:**
   - Nodes: `:Note` with a second label for the type (`:Evergreen`, `:Literature`, `:Reference`, `:Artifact`) and a `subtype` property. Links to notes that don't exist yet are not nodes. Their targets are kept in the source note's `unresolved_targets` list.
   - Edges: `:LINKS_TO` for every wikilink and embed, in the body or in frontmatter, and frontmatter edges such as `:AUTHORED_BY` and `:INVOLVES`. Each typed relation gets its own relationship type (`:BELONG_TO`, `:INSTANCE_OF`, `:LEAD_TO`, …) with `source: "user"`. Machine-made candidates are stored as separate `:Suggestion` nodes (from Phase 7) and only become edges after they are accepted and written into the vault.
 - **Constraints:** a unique `path` on `:Note`, and an index on `title_key`.
-- **Loader:** idempotent. It takes the parsed notes from the sync pipeline (`notes.jsonl` stays a debug artifact) and `MERGE`s every node and edge, so a re-run updates the graph without duplicating anything. Build spec: `01-graph-build/spec.md`.
+- **Loader:** idempotent. It takes the parsed notes from the sync pipeline (`notes.jsonl` stays a debug artifact) and `MERGE`s every node and edge, so a re-run updates the graph without duplicating anything.
 - **Link resolution:** the target is the text before any `|`, `#`, or `^`. Match it against note titles (or the path, for `[[folder/Note]]` links), NFC-normalized and case-insensitive, against a list of every file in the vault. Frontmatter aliases are not used, because Obsidian doesn't resolve links by alias either. Links to excluded folders and non-note files are dropped and counted.
 - **Stats report:** Cypher queries for node counts by type, edge counts by relation, unresolved targets, dropped links. Read through it and fix the parser until the numbers look right.
 
@@ -47,7 +47,7 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 - **Output:** one markdown report, which becomes an early version of the weekly knowledge report.
 
 ## Phase 4: Embeddings and missing links
-- Split notes into chunks by section, then embed each chunk with Qwen3-Embedding-0.6B (`resources/embedding_models/qwen3-embedding-0.6b`). Built: `03-embedding-chunks/spec.md`.
+- Split notes into chunks by section, then embed each chunk with Qwen3-Embedding-0.6B (`resources/embedding_models/qwen3-embedding-0.6b`). Built.
 - Blocks: a Literature note's Content is chunked per block (a top-level bullet or a paragraph), and each block is shown beside the Evergreen notes it links or that are close by vector, on the note page and through MCP. Built.
   - Use the full 1024 dimensions. The model can output fewer (32–1024), but the vault yields only about a thousand chunks, so storage isn't a concern. If the evaluation shows the 0.6B model misses too much, the 4B model (2560 dimensions) is a config change plus `vaultgraph embed --rebuild`.
   - The dimension is fixed when the vector index is created. Changing it later means re-embedding every chunk and rebuilding the index.

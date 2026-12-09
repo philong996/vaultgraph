@@ -1,4 +1,4 @@
-"""Sync the fixture vault into a throwaway Neo4j (specs/01-graph-build/spec.md, Tests)."""
+"""Sync the fixture vault into a throwaway Neo4j."""
 
 from __future__ import annotations
 

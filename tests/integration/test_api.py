@@ -1,4 +1,4 @@
-"""Every endpoint on a throwaway Neo4j, through FastAPI's TestClient (specs/04-web-ui/spec.md, Tests)."""
+"""Every endpoint on a throwaway Neo4j, through FastAPI's TestClient."""
 
 from __future__ import annotations
 

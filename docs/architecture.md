@@ -1,6 +1,6 @@
 # Architecture and code structure
 
-The components, data flow, and repository layout for the project. It builds on `01-project-plan.md` (phases) and `02-graph-design.md` (Neo4j schema). Phases 0–3 are built: the parser, sync into Neo4j, and the graph health and knowledge features. Phase 4 is built: chunks, embeddings, search, and missing link suggestions with their evaluation. The backend API and the web app are built (`04-web-ui/spec.md`, design in `ui-design.md`). Later components appear here so their place is known; their folders are created when their work starts.
+The components, data flow, and repository layout for the project. It builds on `project-plan.md` (phases) and `graph-design.md` (Neo4j schema). Phases 0–3 are built: the parser, sync into Neo4j, and the graph health and knowledge features. Phase 4 is built: chunks, embeddings, search, and missing link suggestions with their evaluation. The backend API and the web app are built (design in `ui-design.md`). Later components appear here so their place is known; their folders are created when their work starts.
 
 The results reach people and other programs through three interfaces over the same code:
 
@@ -44,7 +44,7 @@ The results reach people and other programs through three interfaces over the sa
 | `writeback` | Write accepted suggestions into notes as `(relation:: [[X]])` | `:Suggestion` | vault | 7 |
 | `cli` | Command-line entry point for every component | | | 0 onward |
 
-"UI" is not a phase in `01-project-plan.md`: the API, web app, and MCP server can start now, with the Phase 3 features, and each later phase adds its endpoints, pages, and tools.
+"UI" is not a phase in `project-plan.md`: the API, web app, and MCP server can start now, with the Phase 3 features, and each later phase adds its endpoints, pages, and tools.
 
 ## Data flow
 
@@ -190,7 +190,7 @@ The Python package and the CLI command are both named `vaultgraph`.
 
 ```
 obsidian_knowledge_base/
-├── specs/                      # project documents
+├── docs/                       # design documents
 ├── pyproject.toml              # P0: uv project, `vaultgraph` CLI entry point
 ├── docker-compose.yml          # P0: Neo4j 5 + APOC + GDS
 ├── config.yaml                 # P0: folders, exclusions, vocabulary, frontmatter edges; UI: api.port, api.cors_origins

@@ -1,5 +1,4 @@
-"""/api/edges/all on the fixture vault, which has typed relations and an event's `people`
-(specs/05-page-for-edges/spec.md, Tests)."""
+"""/api/edges/all on the fixture vault, which has typed relations and an event's `people`."""
 
 from __future__ import annotations
 

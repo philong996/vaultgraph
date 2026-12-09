@@ -1,4 +1,4 @@
-"""Write a sync's changes to Neo4j in one transaction (specs/01-graph-build/spec.md, Load)."""
+"""Write a sync's changes to Neo4j in one transaction."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Every note-to-note edge, for the Edges page (specs/05-page-for-edges/spec.md).
+"""Every note-to-note edge, for the Edges page.
 
 `edge_list()` returns one row per stored edge with its two notes. What wrote an
 edge (`kind`) and where in the note (`origin`) depend on the config's frontmatter

@@ -1,4 +1,4 @@
-"""The embedder interface (principle 5 in specs/03-architecture.md).
+"""The embedder interface (principle 5 in docs/architecture.md).
 
 A `Backend` only turns texts into raw vectors. `Embedder` wraps one backend and
 does what every backend shares: the query instruction, batching, the checks, and
