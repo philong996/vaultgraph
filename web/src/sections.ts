@@ -53,7 +53,7 @@ export const SECTIONS: Section[] = [
     path: "/evaluate",
     question: "Where is my knowledge strong or weak?",
     tabs: [
-      { id: "read-vs-written", label: "Read vs. written", count: (s) => s.reading_gap - s.reading_gap_not_started },
+      { id: "reading-gap", label: "Reading gap", count: (s) => s.reading_gap - s.reading_gap_not_started },
       { id: "most-wanted", label: "Most-wanted", count: (s) => s.most_wanted },
       { id: "orphans", label: "Orphans", count: (s) => s.orphans - s.orphans_empty },
       { id: "open-questions", label: "Open questions", count: (s) => s.open_questions },
@@ -70,10 +70,11 @@ export const SECTIONS: Section[] = [
 
 // Routes from before the sections followed the feature map, kept so bookmarks still work.
 export const MOVED: Record<string, string> = {
-  "/gaps": "/evaluate/read-vs-written",
+  "/gaps": "/evaluate/reading-gap",
   "/gaps/most-wanted": "/evaluate/most-wanted",
   "/gaps/orphans": "/evaluate/orphans",
-  "/gaps/reading-gap": "/evaluate/read-vs-written",
+  "/gaps/reading-gap": "/evaluate/reading-gap",
+  "/evaluate/read-vs-written": "/evaluate/reading-gap",
   "/gaps/open-questions": "/evaluate/open-questions",
   "/structure": "/understand/hubs",
   "/structure/hubs": "/understand/hubs",

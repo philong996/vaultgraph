@@ -39,7 +39,7 @@ Full schema: `02-graph-design.md`.
 
 ## Phase 3: Graph-only features (no LLM)
 These are cheap to build, and they show quickly whether the graph is correct. Keep each one as a named `.cypher` file so the MCP tools can reuse them later.
-- **Plain Cypher:** orphan notes, most-wanted notes (`unresolved_targets` ranked by how many notes link to them), read vs. written gap, open questions
+- **Plain Cypher:** orphan notes, most-wanted notes (`unresolved_targets` ranked by how many notes link to them), reading gap, open questions
 - **GDS:** hub notes (PageRank, degree)
 - **Hierarchy view:** variable-length paths over `:BELONG_TO|INSTANCE_OF`, including cycle and conflicting-parent detection
 - **Logical inference rules** (transitivity, symmetry, chains): Cypher queries that return candidate edges. They write nothing to the graph.

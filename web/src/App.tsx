@@ -21,7 +21,7 @@ import { firstTab, MOVED, SECTIONS } from "./sections";
 const PAGES: Record<string, Record<string, () => React.JSX.Element>> = {
   connect: { "missing-links": MissingLinks, "logical-inference": Rules },
   understand: { hubs: Hubs, hierarchy: Hierarchy, relationship: Relationship },
-  evaluate: { "read-vs-written": ReadingGap, "most-wanted": MostWanted, orphans: Orphans, "open-questions": OpenQuestions },
+  evaluate: { "reading-gap": ReadingGap, "most-wanted": MostWanted, orphans: Orphans, "open-questions": OpenQuestions },
   recall: { search: Search },
 };
 

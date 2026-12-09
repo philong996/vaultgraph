@@ -271,7 +271,7 @@ def orphans(client: GraphClient, include_empty: bool = True) -> Rows:
 
 
 def reading_gap(client: GraphClient) -> Rows:
-    return client.run_named("knowledge/read_vs_written")
+    return client.run_named("knowledge/reading_gap")
 
 
 def open_questions(client: GraphClient) -> Rows:

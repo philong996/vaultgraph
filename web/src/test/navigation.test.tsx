@@ -7,7 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("navigation", () => {
   it("redirects a section route without a tab to its first tab", async () => {
     renderApp("/evaluate", { "/knowledge/reading-gap": [] });
-    expect(await screen.findByTestId("where")).toHaveTextContent("/evaluate/read-vs-written");
+    expect(await screen.findByTestId("where")).toHaveTextContent("/evaluate/reading-gap");
   });
 
   it("sends the routes from before the feature-map groups to their new place, keeping the query", async () => {
@@ -20,7 +20,7 @@ describe("navigation", () => {
     const tabs = await screen.findByRole("navigation", { name: "Evaluate pages" });
     const links = await within(tabs).findAllByRole("link");
     // The feature map's order (docs/feature-map.md, Evaluate).
-    expect(links.map((a) => a.textContent)).toEqual(["Read vs. written156", "Most-wanted796", "Orphans156", "Open questions20"]);
+    expect(links.map((a) => a.textContent)).toEqual(["Reading gap156", "Most-wanted796", "Orphans156", "Open questions20"]);
   });
 
   it("shows no tab bar for a section with one page", async () => {

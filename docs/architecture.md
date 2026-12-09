@@ -148,7 +148,7 @@ The API does not run `sync`. Syncing stays a CLI command, so a browser tab can't
 | Home | One page: health strip, a card per section, the Recall search box | "This week" card (5+) |
 | Connect | Suggested links, Logical inference | Typed relations, Cross-domain analogies, Contradictions (7) |
 | Understand | Hub notes, Hierarchy, Relationship explanation | Topics with the topic map, Bridge notes (5) |
-| Evaluate | Read vs. written, Most-wanted, Orphans, Open questions | Topic depth (5), Self-quiz (7) |
+| Evaluate | Reading gap, Most-wanted, Orphans, Open questions | Topic depth (5), Self-quiz (7) |
 | Recall | Search, by meaning or by words | Local Q&A (6), Global Q&A, Position summary, Timeline |
 | Act | Appears with its first feature | Review queue (7), Weekly report (5+), Next actions, Bridge note drafts |
 
@@ -201,7 +201,7 @@ obsidian_knowledge_base/
 │   ├── knowledge/              # P3: one query per knowledge feature (reports/knowledge.py)
 │   │   ├── most_wanted.cypher
 │   │   ├── orphans.cypher
-│   │   ├── read_vs_written.cypher
+│   │   ├── reading_gap.cypher
 │   │   ├── open_questions.cypher
 │   │   └── hierarchy.cypher    # hierarchy edges; trees and cycles built in Python
 │   ├── hubs/                   # P3: GDS check, project, PageRank stream, drop

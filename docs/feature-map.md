@@ -56,7 +56,7 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 - **Topic depth score**
 	- Question: How deep is my knowledge of topic X?
 	- Technique: Graph statistics per cluster (note count, share of stubs, typed-relation density, Evergreen vs Literature ratio)
-- **Read vs. written gap**
+- **Reading gap**
 	- Question: What have I read but never turned into my own notes?
 	- Technique: Graph (Literature notes with no linked Evergreen notes)
 - **Most-wanted notes**
