@@ -421,7 +421,11 @@ def http_app(rt: Runtime, port: int):
     security = TransportSecuritySettings(
         enable_dns_rebinding_protection=True, allowed_hosts=[f"{HOST}:{port}", f"localhost:{port}"], allowed_origins=[],
     )
-    return build_server(rt).streamable_http_app(streamable_http_path=PATH, transport_security=security, host=HOST)
+    cfg = rt.settings.mcp
+    return build_server(rt).streamable_http_app(
+        streamable_http_path=PATH, transport_security=security, host=HOST,
+        max_sessions=cfg.max_sessions, session_idle_timeout=cfg.session_idle_minutes * 60,
+    )
 
 
 def http_config(rt: Runtime, port: int):

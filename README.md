@@ -129,7 +129,9 @@ own process, like the API, and point the chat applications at its URL:
 make serve-mcp                # http://127.0.0.1:8766/mcp (mcp.port in config.yaml)
 ```
 
-- Claude Code: `claude mcp add --transport http vaultgraph http://127.0.0.1:8766/mcp`
+- Claude Code: `claude mcp add --transport http vaultgraph http://127.0.0.1:8766/mcp`,
+  or for one project, a `.mcp.json` in its folder:
+  `{"mcpServers": {"vaultgraph": {"type": "http", "url": "http://127.0.0.1:8766/mcp"}}}`
 - Claude Desktop: its config file only starts commands, so bridge to the URL
   with `mcp-remote`: `"command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:8766/mcp"]`
   (give the full path to `npx`; Claude Desktop doesn't use your shell's `PATH`).
@@ -139,8 +141,19 @@ first `search` (about 5 s), and results follow the latest `sync` and `embed`
 without a restart; restart it after changing its code. Neo4j must be running
 (`make up`). It listens on `127.0.0.1` only and refuses another Host header or
 a browser Origin; it has no authentication, so any program on this machine can
-read through it. Limits and excerpt length are in the `mcp:` block of
+read through it. Ctrl-C stops it within 3 s, even with chat sessions still
+connected. Limits and excerpt length are in the `mcp:` block of
 `config.yaml`.
+
+It keeps at most `mcp.max_sessions` (10) chat sessions open. A client that
+connects when that many are open is refused with a 503, and the server logs
+`Refusing to open a new session`, until a session ends: raise the setting or
+close chat applications. A session with nothing in flight and no open stream
+for `mcp.session_idle_minutes` (10) is closed; its client's next call gets a
+404 and has to open a new session. A session that keeps a stream open never
+counts as idle, and the server can't end a client's process: a chat
+application that keeps one process per chat (Claudian in Obsidian, for one)
+can hold its sessions until you quit it.
 
 Run an Obsidian MCP server (e.g. `mcp-obsidian`) beside it: this server
 doesn't read notes or search them by words. Its results give each note's vault

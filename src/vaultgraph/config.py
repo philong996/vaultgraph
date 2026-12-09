@@ -178,6 +178,10 @@ class McpConfig(BaseModel):
     max_limit: int = Field(100, gt=0)  # the most rows one call may ask for
     excerpt_chars: int = Field(400, gt=0)  # chunk texts are cut to this
     sources_per_row: int = Field(5, gt=0)  # source notes listed per most-wanted target
+    # HTTP only: chat sessions open at once (one more is refused until one ends), and the
+    # minutes a session may sit with nothing in flight and no open stream before it is closed.
+    max_sessions: int = Field(10, gt=0)
+    session_idle_minutes: float = Field(10, gt=0)
 
     @model_validator(mode="after")
     def _limits(self) -> McpConfig:

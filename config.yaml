@@ -99,5 +99,9 @@ mcp:
   max_limit: 100        # the most rows one call may ask for
   excerpt_chars: 400    # chunk texts are cut to this; the agent reads whole notes through the Obsidian MCP server
   sources_per_row: 5    # source notes listed per most-wanted target (the count is always whole)
+  # HTTP only. A client over max_sessions is refused until a session ends; a session with
+  # nothing in flight and no open stream for session_idle_minutes is closed.
+  max_sessions: 10
+  session_idle_minutes: 10
 
 output_dir: output
