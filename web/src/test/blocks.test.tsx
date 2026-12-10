@@ -52,6 +52,10 @@ const rows: S["ReadingGapRow"][] = [
 const reviewPage = { "/knowledge/reading-gap": rows, "/note/blocks": blocks };
 const REVIEW = `/evaluate/reading-gap?review=${encodeURIComponent(PATH)}`;
 
+// A block's line as rendered: the text after its bullet, the Markdown read.
+const line = (text: string) => (_: string, el: Element | null) =>
+  !!el?.classList.contains("md-text") && el.textContent === text;
+
 describe("blocks review", () => {
   it("opens from a row's Blocks count and puts the note in the URL", async () => {
     renderApp("/evaluate/reading-gap", reviewPage);
@@ -60,7 +64,7 @@ describe("blocks review", () => {
     const where = screen.getByTestId("where").textContent ?? "";
     expect(new URLSearchParams(where.split("?")[1]).get("review")).toBe(PATH);
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("- [[Compost basics]] feeds the soil")).toBeInTheDocument();
+    expect(await within(dialog).findByText(line("Compost basics feeds the soil"))).toBeInTheDocument();
     // A row without blocks has nothing to open.
     expect(within(table).queryByRole("button", { name: /Unread/ })).not.toBeInTheDocument();
   });
@@ -69,7 +73,7 @@ describe("blocks review", () => {
     renderApp(REVIEW, reviewPage);
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByRole("heading", { name: "Watering" })).toBeInTheDocument();
-    const linked = within(dialog).getByText("- [[Compost basics]] feeds the soil").closest("li") as HTMLElement;
+    const linked = within(dialog).getByText(line("Compost basics feeds the soil")).closest("li") as HTMLElement;
     expect(within(linked).getByText("Linked")).toBeInTheDocument();
     expect(within(linked).getByRole("link", { name: "Compost basics" })).toBeInTheDocument();
     expect(within(linked).getByText("0.900")).toBeInTheDocument();
@@ -108,8 +112,8 @@ describe("blocks review", () => {
     ]);
     await userEvent.click(within(filter).getByRole("button", { name: "1 new" }));
     expect(screen.getByTestId("where")).toHaveTextContent("state=new");
-    expect(within(dialog).queryByText("- [[Compost basics]] feeds the soil")).not.toBeInTheDocument();
-    expect(within(dialog).getByText("- block 3")).toBeInTheDocument();
+    expect(within(dialog).queryByText(line("Compost basics feeds the soil"))).not.toBeInTheDocument();
+    expect(within(dialog).getByText(line("block 3"))).toBeInTheDocument();
   });
 
   it("says why a note has no blocks", async () => {

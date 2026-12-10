@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import type { S } from "../../api/client";
 import { useNoteBlocks } from "../../api/hooks";
 import { Dialog } from "../../components/Dialog";
+import { Markdown } from "../../components/Markdown";
 import { NoIndexOr } from "../../components/NoIndex";
 import { NoteLink } from "../../components/NoteLink";
 import { noteName } from "../../names";
@@ -111,14 +112,14 @@ function Match({ m }: { m: S["BlockMatch"] }) {
   );
 }
 
-// One block: its text on the left; its state and the notes that hold it on the right.
+// One block: its text, rendered as Markdown, on the left; its state and the notes that hold it on the right.
 function BlockRow({ b }: { b: Block }) {
   const [all, setAll] = useState(false);
   const long = b.text.split("\n").length > 4 || b.text.length > 400;
   return (
     <li className={`review-block block-${b.state}`}>
       <div className="review-text">
-        <div className={long && !all ? "block-text clamped" : "block-text"}>{b.text}</div>
+        <Markdown source={b.text} className={long && !all ? "block-text clamped" : "block-text"} />
         {long ? (
           <button type="button" className="link-button small" onClick={() => setAll(!all)}>
             {all ? "Show less" : "Show all"}
@@ -200,6 +201,7 @@ export function BlocksReview() {
   if (!path) return null;
   return (
     <Dialog
+      wide
       onClose={close}
       title={
         <>
