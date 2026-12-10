@@ -373,8 +373,8 @@ def build_server(rt: Runtime) -> MCPServer:
     @tool
     def extraction_coverage(note: NoteArg) -> Blocks:
         """Each block of a Literature note (a top-level bullet with its sub-bullets, or a
-        paragraph, from its Content) with the Evergreen notes closest to it: `linked` (the
-        block links one), `similar` (an unlinked one scores `min_score` or more), `new`
+        paragraph, from its Content) with the Evergreen notes it links and those closest to
+        it (only those scoring `min_match_score` or more): `linked` (the block links one), `similar` (an unlinked one scores `min_score` or more), `new`
         (nothing close: a candidate for a new Evergreen note), or `short` (too few words to
         match). Use it to decide, block by block, whether to add a link, extend an existing
         Evergreen note, or write a new one. Texts are excerpts: read the notes through the

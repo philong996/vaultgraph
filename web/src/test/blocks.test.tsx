@@ -25,7 +25,7 @@ const block = (i: number, state: S["Block"]["state"], more: Partial<S["Block"]> 
 });
 
 const blocks: S["NoteBlocks"] = {
-  path: PATH, label: "Literature", applies: true, min_score: 0.8, min_tokens: 15,
+  path: PATH, label: "Literature", applies: true, min_score: 0.85, min_match_score: 0.8, min_tokens: 15,
   blocks: [
     block(0, "linked", { text: "- [[Compost basics]] feeds the soil", matches: [match("Evergreen/Compost basics.md", { linked: true, score: 0.9 })] }),
     block(1, "short", { text: "- Tiny", tokens: 3 }),

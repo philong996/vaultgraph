@@ -93,6 +93,7 @@ blocks:
   # linked note scores 0.85 or more for 61%, the best other note for 36%; 18% of the
   # 901 unlinked blocks score 0.85 or more. Recall@1 0.65, @3 0.75.
   min_score: 0.85
+  min_match_score: 0.80  # unlinked notes scoring less are not listed; linked notes always are
 
 # Relationship explanation: the shortest paths between two notes, over every note-to-note edge.
 paths:

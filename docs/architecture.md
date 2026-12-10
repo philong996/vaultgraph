@@ -101,7 +101,7 @@ The shared layer of principle 4. Each function takes a `GraphClient` and plain p
 | `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | API (both), MCP (by meaning) |
 | `similar_notes`, `pair_detail` (`suggestions/missing_links.py`) | The notes nearest a note; one pair's chunk pairs and the notes linked to both | API, MCP |
 | `missing_link_pairs`, `cached_evaluation` (`suggestions/missing_links.py`) | The unlinked similar pairs and their recall, cached in the `Runtime` by graph stamp | API, MCP (pairs) |
-| `note_blocks` (`suggestions/blocks.py`) | Each block of a note with its state (linked, short, similar, new) and its closest `blocks.to` notes | API, MCP |
+| `note_blocks` (`suggestions/blocks.py`) | Each block of a note with its state (linked, short, similar, new), the `blocks.to` notes it links, and its closest others scoring `blocks.min_match_score` or more | API, MCP |
 | `evaluate_blocks`, `cached_evaluation` (`suggestions/blocks.py`) | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
 | `explain_path` (`paths.py`) | The shortest paths between two notes over every edge, typed steps first, each step with its evidence; the distance when longer | API, MCP |
 

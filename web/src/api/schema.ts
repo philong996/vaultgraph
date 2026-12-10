@@ -884,6 +884,8 @@ export interface components {
             };
             /** Label */
             label: string | null;
+            /** Min Match Score */
+            min_match_score: number;
             /** Min Score */
             min_score: number;
             /** Min Tokens */

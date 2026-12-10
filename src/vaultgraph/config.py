@@ -160,6 +160,13 @@ class BlocksConfig(BaseModel):
     matches: int = Field(3, gt=0)  # target notes listed per block
     min_tokens: int = Field(15, ge=0)  # shorter blocks (prefix excluded) are listed as short, not matched
     min_score: float = Field(0.85, ge=-1, le=1)  # a block whose best match scores this or more is similar
+    min_match_score: float = Field(0.80, ge=-1, le=1)  # unlinked notes scoring less are not listed
+
+    @model_validator(mode="after")
+    def _match_floor_below_similar(self) -> BlocksConfig:
+        if self.min_match_score > self.min_score:
+            raise ValueError("blocks.min_match_score must not exceed blocks.min_score")
+        return self
 
 
 class EvaluationConfig(BaseModel):

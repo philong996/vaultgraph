@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from vaultgraph.config import BlocksConfig
 from vaultgraph.suggestions import blocks as bl
 
@@ -38,6 +40,24 @@ def test_states_in_order_of_precedence():
     bl.add_nearest(m, [near(1, "E/1.md", 0.99), near(2, "E/2.md", 0.8), near(3, "E/3.md", 0.79)])
     bl.add_linked(m, [linked(0, "e", "E/e.md")], ["Evergreen"])
     assert [bl.to_block(b, CFG).state for b in m.values()] == ["linked", "short", "similar", "new", "new"]
+
+
+def test_unlinked_notes_under_min_match_score_are_not_listed_but_linked_ones_are():
+    cfg = BlocksConfig(min_tokens=15, min_score=0.85, min_match_score=0.80, matches=3)
+    m = bl.merge_chunks([chunk(0, "- an idea", 40)])
+    bl.add_nearest(m, [near(0, "E/a.md", 0.84), near(0, "E/b.md", 0.80), near(0, "E/c.md", 0.79)])
+    bl.add_linked(m, [linked(0, "l", "E/l.md", 0.60)], ["Evergreen"])
+    b = bl.to_block(m[0], cfg)
+    assert [(x.path, x.linked) for x in b.matches] == [("E/l.md", True), ("E/a.md", False), ("E/b.md", False)]
+    m = bl.merge_chunks([chunk(0, "- an idea", 40)])
+    bl.add_nearest(m, [near(0, "E/c.md", 0.79)])
+    b = bl.to_block(m[0], cfg)
+    assert (b.state, b.matches) == ("new", [])
+
+
+def test_min_match_score_may_not_exceed_min_score():
+    with pytest.raises(ValueError):
+        BlocksConfig(min_score=0.80, min_match_score=0.85)
 
 
 def test_matches_put_linked_notes_first_then_the_nearest_others_up_to_the_limit():

@@ -1367,6 +1367,10 @@
             ],
             "title": "Label"
           },
+          "min_match_score": {
+            "title": "Min Match Score",
+            "type": "number"
+          },
           "min_score": {
             "title": "Min Score",
             "type": "number"
@@ -1385,6 +1389,7 @@
           "label",
           "applies",
           "min_score",
+          "min_match_score",
           "min_tokens",
           "blocks",
           "counts"

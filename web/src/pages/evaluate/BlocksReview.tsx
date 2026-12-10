@@ -130,6 +130,7 @@ function BlockRow({ b }: { b: Block }) {
           {STATE_LABEL[b.state]}
         </span>
         {b.state === "short" ? <p className="muted small">Too short to match ({b.tokens} tokens).</p> : null}
+        {b.state === "new" && !b.matches.length ? <p className="muted small">No note close enough to list.</p> : null}
         {b.matches.length ? (
           <ul className="review-matches">
             {b.matches.map((m) => (
@@ -174,7 +175,8 @@ function Body({ path }: { path: string }) {
           ))}
         </div>
         <span className="muted small">
-          Similar: a note scores {data.min_score.toFixed(2)} or more. Short: under {data.min_tokens} tokens.
+          Notes listed: linked, or scoring {data.min_match_score.toFixed(2)} or more. Similar: a note scores{" "}
+          {data.min_score.toFixed(2)} or more. Short: under {data.min_tokens} tokens.
         </span>
       </div>
       {blocks.length === 0 ? <p className="muted">No {state} blocks.</p> : null}

@@ -5,12 +5,15 @@ bullet with its nested lines, or a paragraph (`:Chunk:Block`). For a note of a
 `blocks.from` entity (Literature by default), each block is compared with the
 notes of the `blocks.to` entities (Evergreen by default):
 
-- **linked**: a link anywhere in the block, its nested lines included
-  points at a `to` note;
+- **linked**: a link anywhere in the block (nested lines included) points at a
+  `to` note;
 - **short**: not linked, and under `blocks.min_tokens`: listed, not matched, since
   a few words make a vector that scores high against anything sharing a word;
 - **similar**: not linked, and its closest `to` note scores `blocks.min_score` or more;
 - **new**: none of these.
+
+A block lists the `to` notes it links, then up to `blocks.matches` other `to` notes
+scoring `blocks.min_match_score` or more, closest first.
 
 Like the missing links, everything comes from the stored chunk vectors: no model
 is loaded and nothing is written. `note_blocks()` reads one note;
@@ -74,6 +77,7 @@ class NoteBlocks(BaseModel):
     label: str | None  # the note's entity
     applies: bool  # its entity is in blocks.from: its blocks are matched (it may have none yet)
     min_score: float
+    min_match_score: float  # unlinked notes scoring less are not listed
     min_tokens: int
     blocks: list[Block]
     counts: dict[str, int]  # per state, every state present
@@ -148,7 +152,8 @@ def to_block(b: _Block, cfg: BlocksConfig) -> Block:
     matches = list(linked)
     if state != "short":
         near = sorted(b.nearest.values(), key=lambda r: -r["score"])
-        matches += [_match(r, False) for r in near if r["path"] not in b.linked][: cfg.matches]
+        kept = [r for r in near if r["path"] not in b.linked and r["score"] >= cfg.min_match_score]
+        matches += [_match(r, False) for r in kept[: cfg.matches]]
     return Block(
         block=b.block, heading_path=b.heading_path, text="\n".join(b.texts), tokens=b.tokens, state=state,
         unresolved=[k for k, found in b.keys.items() if not found], matches=matches,
@@ -193,7 +198,8 @@ def note_blocks(client: GraphClient, settings: Settings, path: str) -> NoteBlock
         _rows(client, cfg, [path], merged)
         blocks = [to_block(b, cfg) for b in merged[path].values()]
     return NoteBlocks(
-        path=path, label=note["label"], applies=applies, min_score=cfg.min_score, min_tokens=cfg.min_tokens,
+        path=path, label=note["label"], applies=applies, min_score=cfg.min_score,
+        min_match_score=cfg.min_match_score, min_tokens=cfg.min_tokens,
         blocks=blocks, counts=count_states(blocks),
     )
 
