@@ -2,7 +2,8 @@
 
 GraphRAG over an Obsidian vault, with Neo4j holding the graph and the vectors.
 Design documents live in `docs/` (the phases in `docs/project-plan.md`, the
-components in `docs/architecture.md`, the browser UI in `docs/ui-design.md`).
+components in `docs/architecture.md`, the CLI in `docs/cli.md`, the API and MCP
+server in `docs/backend.md`, the web app in `docs/frontend.md` and `docs/ui-design.md`).
 
 ## Setup (Phase 0)
 

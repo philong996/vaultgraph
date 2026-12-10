@@ -1,6 +1,6 @@
 """The FastAPI app: one Neo4j client for the process, a Host check, CORS for the
 web app's origin, and errors as `{"detail": ...}`. Read-only: every route is a GET.
-See docs/ui-design.md, Backend.
+See docs/backend.md.
 """
 
 from __future__ import annotations

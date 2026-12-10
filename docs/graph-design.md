@@ -25,7 +25,7 @@ Lexical graph       (:Chunk) ──:MENTIONS──▶ (:Entity)        Subject g
 - **Lexical → Subject:** `(:Chunk)-[:MENTIONS]->(:Entity)`, written by entity extraction.
 - **Subject → Domain:** `(:Entity)-[:RESOLVES_TO]->(:Note)`, written by entity resolution.
 
-Outside the three graphs sit two kinds of derived data: `:Topic` (Leiden communities over the domain graph, Phase 5) and `:Suggestion` (candidate domain edges waiting for review, Phase 7; Phase 4's missing links are computed on read and not stored). See [Derived data](#derived-data).
+Outside the three graphs sits one kind of derived data: `:Suggestion` (candidate domain edges waiting for review, Phase 7). Analytics are computed on read and not stored: hub notes (PageRank), Phase 4's missing links, and Phase 5's topics (Leiden). See [Derived data](#derived-data).
 
 ## Design rules
 1. **The vault is the source of truth for the domain graph.** Every note-to-note edge in the domain graph comes from something written in a note. Machine output (vector, rule, entity, or LLM suggestions) lives in `:Suggestion` nodes until it is accepted. Once accepted, it is written into the vault and comes back as a normal domain edge on the next sync.
@@ -78,7 +78,7 @@ Every note has these, whatever its entity.
 | `synced_at` | datetime | Last sync that touched the node |
 | `unresolved_targets` | list<string> | Normalized keys of links in this note whose target note doesn't exist yet |
 
-Properties written by algorithms: `pagerank`, `betweenness`, `participation`, `community` (Phase 3 and Phase 5).
+No algorithm writes properties to notes: PageRank, betweenness, participation, and communities are streamed from a temporary GDS graph when they are read.
 
 #### `:Evergreen`
 A timeless, reusable idea, typed by what kind of idea it is.
@@ -231,25 +231,9 @@ Each entity is matched to a note in this order. The first step that matches wins
 The subject graph never adds note-to-note edges (design rule 2). When the subject graph connects two unlinked notes, for example a chunk of note A mentions an entity resolved to note B, or a `:RELATES_TO` joins entities resolved to A and B, the pair becomes a `:Suggestion` with `method = entity`.
 
 ## Derived data
-Analytics and review data computed from the three graphs. Not part of any of them.
+Review data computed from the three graphs. Not part of any of them.
 
-### `:Topic`
-A Leiden community over the domain graph, with an LLM-written name and summary (Phase 5).
-
-| Property | Type | Notes |
-| --- | --- | --- |
-| `uid` | string | |
-| `name`, `summary` | string | From the LLM |
-| `size` | int | Member count |
-| `depth_score` | map / props | Statistics for the topic depth score feature |
-| `run_id` | string | Leiden run that produced it |
-
-Leiden IDs change between runs. To keep names stable, match each new topic to the previous run's topic with the highest member overlap (Jaccard ≥ 0.5) and reuse its `uid`, `name`, and `summary` unless the membership changed a lot.
-
-| Type | From → To | Properties | Rule |
-| --- | --- | --- | --- |
-| `:IN_TOPIC` | Note → Topic | | Phase 5 |
-| `:LINKED_TOPIC` | Topic → Topic | `weight` (edge count between the topics) | Phase 5 topic map |
+Topics (Phase 5) are not stored. Like hub notes, Leiden streams its communities from a temporary GDS graph (`links_undirected`) when the topics are read; the API and the MCP server cache them, with their LLM-written names and summaries, until a sync changes the graph. A topic's id is only valid for that cache.
 
 ### `:Suggestion`
 A candidate domain edge waiting for review. This is the data behind the suggestion review queue.
@@ -296,7 +280,6 @@ FOR (e:Entity) ON e.embedding
 OPTIONS {indexConfig: {`vector.dimensions`: 1024, `vector.similarity_function`: 'cosine'}};
 
 // Derived data
-CREATE CONSTRAINT topic_uid      IF NOT EXISTS FOR (t:Topic)      REQUIRE t.uid IS UNIQUE;
 CREATE CONSTRAINT suggestion_uid IF NOT EXISTS FOR (s:Suggestion) REQUIRE s.uid IS UNIQUE;
 CREATE INDEX suggestion_status   IF NOT EXISTS FOR (s:Suggestion) ON (s.status);
 ```
@@ -395,7 +378,7 @@ Each sync compares the vault files against the `path`, `mtime`, and `body_hash` 
 | Modified | Delete all the note's outgoing note-to-note edges, rebuild them from the new parse, mark affected suggestions `stale` | Re-embed only chunks whose `text_hash` changed; delete chunks that no longer exist | Re-extract only changed chunks, replacing their `:MENTIONS` and `:RELATES_TO` edges |
 | Added | Create the node. Re-resolve the links of every note whose `unresolved_targets` contains the new `title_key`, so those links become edges. | Chunk and embed the note | Extract its chunks. Re-run resolution for unresolved entities, since the new note may match them. |
 | Deleted | Delete the node. Notes that linked to it get its key added to their `unresolved_targets`. | Delete its chunks | Delete its chunks' `:MENTIONS` and `:RELATES_TO`. Entities that resolved to it become unresolved. |
-| Renamed | Handled as a deleted note plus an added note, because notes are matched by `path`. The renamed note loses its suggestions and `community`. | Re-embedded, as an added note | Re-extracted, as an added note; its entities are resolved again |
+| Renamed | Handled as a deleted note plus an added note, because notes are matched by `path`. The renamed note loses its suggestions. | Re-embedded, as an added note | Re-extracted, as an added note; its entities are resolved again |
 
 After every sync, entities with no remaining `:MENTIONS` are deleted.
 

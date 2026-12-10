@@ -58,13 +58,13 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 - **Evaluation:** measure how many of the existing typed relations the suggestions recover (recall@k). Each typed relation is held out in turn (leave-one-out) rather than a random 20%: the vectors don't depend on edges, so this is cheap, deterministic, and uses every relation. It opens in a window from Connect › Suggested links and is the baseline for every later relation feature.
 
 ## Phase 5: Clusters
-- Project the note graph into GDS, run Leiden, and write the result back as a `community` property on each `:Note`.
-- Build the topic map by aggregating edges between communities in Cypher.
+- Computed on read, as hub notes are: project the note graph into a temporary GDS graph, stream Leiden, and keep the communities in the API's and the MCP server's cache until a sync changes the graph. Nothing is written to Neo4j, and there is no CLI command for it.
+- Build the topic map by aggregating the edges between communities.
 - Find bridge notes by combining GDS betweenness with a participation coefficient computed in Python (GDS has no built-in for it). Exclude notes with chapters (Literature `book` and `course` notes).
-- Have an LLM name and summarize each cluster. This is the first LLM call in the project, and it's small and easy to check.
+- Have an LLM name and summarize each cluster, cached with the clusters. This is the first LLM call in the project, and it's small and easy to check.
 
 ## Phase 6: Simple Local Q&A as a fixed pipeline
-- Vector index hit → Cypher expansion to 1–2 hop neighbors → rerank → answer with wikilink citations, run from a CLI.
+- Vector index hit → Cypher expansion to 1–2 hop neighbors → rerank → answer with wikilink citations, asked from the web app (Recall › Local Q&A) or the MCP server's `ask` tool.
 - Write 20–30 golden questions that the notes can answer, half in Vietnamese and half in English, and use them for regression testing.
 
 ## Phase 7: Agents
@@ -72,5 +72,5 @@ With the pieces above tested, add the LLM-heavy features one at a time, each wit
 1. Typed relation inference, using the existing relations as few-shot examples and the Phase 4 split for scoring
 2. The suggestion review queue, which writes `(relation:: [[X]])` to the vault only when a suggestion is accepted
 3. Contradiction finder, cross-domain analogies, global Q&A
-4. MCP tools: built for Phases 1–4 (`vaultgraph mcp`: the graph, the knowledge features, search by meaning, `suggest_links`, `explain_path`; see `architecture.md`); `cluster_report` and `ask` arrive with Phases 5 and 6
+4. MCP tools: built for Phases 1–4 (`vaultgraph mcp`: the graph, the knowledge features, search by meaning, `suggest_links`, `explain_path`; see `backend.md`); `cluster_report` and `ask` arrive with Phases 5 and 6
 
