@@ -44,7 +44,7 @@ src/vaultgraph/api/
 FastAPI runs on uvicorn. FastAPI runs plain `def` routes in a thread pool, so a slow query or a model load doesn't block other requests. Routes stay `def` (not `async def`) because the Neo4j driver and the embedder are synchronous.
 
 ### Endpoint conventions
-- **Paths** are nouns under `/api/`: `/api/orphans`, `/api/note/similar`, `/api/suggestions/missing-links`.
+- **Paths** are nouns under `/api/`: `/api/knowledge/orphans`, `/api/note/similar`, `/api/suggestions/missing-links`.
 - **A note is named by a query parameter**, `?path=<vault path>`, never a URL segment, because vault paths contain `/`, spaces, and Vietnamese characters.
 - **Lists** come back whole when they stay under about a thousand rows (every list in the vault today). Suggested links (about 3300 rows) also come back whole, so the browser can filter and count them.
 - **Optional features** return their result with an `error` field set where the cause is expected (hub notes without GDS: `{rows: [], error: "GDS is not installed in this Neo4j"}`), and an HTTP error where it isn't.
