@@ -39,7 +39,6 @@ const notePage = {
   "/note": note,
   "/note/blocks": blocks,
   "/knowledge/most-wanted": [],
-  "/knowledge/hierarchy": { roots: [], cycles: [], several_parents: [], edges: [] },
   "/neighbourhood": { center: PATH, nodes: [], edges: [], truncated: false },
   "/note/similar": [],
 };

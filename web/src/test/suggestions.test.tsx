@@ -88,7 +88,6 @@ const notePage = {
     is_empty: false, mtime: "2026-11-20T10:00:00Z", unresolved_targets: [], properties: {}, out_edges: [], in_edges: [], chunks: 1,
   },
   "/knowledge/most-wanted": [],
-  "/knowledge/hierarchy": { roots: [], cycles: [], several_parents: [], edges: [] },
   "/neighbourhood": { center: "Evergreen/Mid.md", nodes: [], edges: [], truncated: false },
 };
 

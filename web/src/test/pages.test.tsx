@@ -48,7 +48,6 @@ const notePage = {
   "/note": note,
   "/note/compass": compass,
   "/knowledge/most-wanted": [{ target: "missing note", notes: 2, sources: [] }],
-  "/knowledge/hierarchy": { roots: [], cycles: [], several_parents: [], edges: [] },
   "/neighbourhood": { center: "Evergreen/Mid.md", nodes: [], edges: [], truncated: false },
 };
 
@@ -63,6 +62,7 @@ describe("note page", () => {
     expect(screen.queryByRole("region", { name: "Out" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "In" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Links that don't exist" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Hierarchy" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "https://example.org" })).toBeInTheDocument();
   });
 

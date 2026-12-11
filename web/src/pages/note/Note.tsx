@@ -1,15 +1,15 @@
 import { Suspense, lazy, useMemo } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
-import { useCompass, useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote, useNoteBlocks } from "../../api/hooks";
+import { useCompass, useHealth, useMostWanted, useNeighbourhood, useNote, useNoteBlocks } from "../../api/hooks";
 import { Compass } from "../../components/Compass";
-import { NoteLink, type FromState } from "../../components/NoteLink";
+import type { FromState } from "../../components/NoteLink";
 import { NoteSearchBox } from "../../components/NoteSearchBox";
 import { Panel } from "../../components/Panel";
 import { LABELS, LabelMark } from "../../components/LabelMark";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { edgesUrl } from "../../edgeFilters";
-import { fold, noteName, obsidianUrl, relationName } from "../../names";
+import { fold, noteName, obsidianUrl } from "../../names";
 import { PairDetail } from "../connect/PairDetail";
 import { reviewUrl } from "../evaluate/BlocksReview";
 import { relationshipUrl } from "../understand/Relationship";
@@ -42,48 +42,6 @@ function RelationsPanel({ n, wanted }: { n: S["NoteDetail"]; wanted: (target: st
       }
     >
       <QueryState query={q}>{(c) => <Compass c={c} wanted={wanted} />}</QueryState>
-    </Panel>
-  );
-}
-
-function HierarchyPanel({ path }: { path: string }) {
-  const h = useHierarchy(path);
-  const edges = h.data?.edges ?? [];
-  const parents = edges.filter((e) => e.child === path);
-  const children = edges.filter((e) => e.parent === path);
-  // Ancestors up to the root, along the first parent at each step.
-  const ancestors = useMemo(() => {
-    const up = new Map<string, string>();
-    for (const root of h.data?.roots ?? []) {
-      const walk = (n: S["TreeNode"]) => n.children.forEach((c) => (up.has(c.path) || up.set(c.path, n.path), walk(c)));
-      walk(root);
-    }
-    const chain: string[] = [];
-    let cur = up.get(path);
-    while (cur && !chain.includes(cur) && chain.length < 10) {
-      chain.unshift(cur);
-      cur = up.get(cur);
-    }
-    return chain;
-  }, [h.data, path]);
-  if (!parents.length && !children.length) return null;
-  return (
-    <Panel title="Hierarchy">
-      {ancestors.length ? (
-        <p className="inline-list path-chain">
-          {ancestors.map((a) => <NoteLink key={a} path={a} showLabel={false} />)}
-          <strong>{noteName(path)}</strong>
-        </p>
-      ) : null}
-      {children.length ? (
-        <ul className="plain-list rows">
-          {children.map((c) => (
-            <li key={`${c.child}-${c.relation}`}>
-              <NoteLink path={c.child} showLabel={false} /> <span className="relation">{relationName(c.relation)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </Panel>
   );
 }
@@ -216,7 +174,6 @@ export function Note() {
 
             <RelationsPanel n={n} wanted={(t) => wantedCount.get(fold(t))} />
 
-            <HierarchyPanel path={n.path} />
             <SimilarNotes path={n.path} />
             <PairDetail />
             <Neighbourhood path={n.path} />

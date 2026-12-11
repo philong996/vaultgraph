@@ -124,7 +124,6 @@ describe("links into Relationship explanation", () => {
         is_empty: false, mtime: null, unresolved_targets: [], properties: {}, out_edges: [], in_edges: [], chunks: 0,
       },
       "/knowledge/most-wanted": [],
-      "/knowledge/hierarchy": { roots: [], cycles: [], several_parents: [], edges: [] },
       "/neighbourhood": { center: MID.path, nodes: [], edges: [], truncated: false },
       "/note/similar": [],
       "/notes": [ROOT],
