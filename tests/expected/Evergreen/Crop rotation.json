@@ -10,7 +10,7 @@
     ],
     "is_empty": false,
     "word_count": 49,
-    "body_hash": "8d592166c889cc95663e879b965cb6612889e454d0bdd1a86489d96bc4b96ae2",
+    "body_hash": "ade9403fe8136d33753e41186a7269c296d05151048c3d5fc9869b0ad997b5a5",
     "unresolved_targets": [
       "pest control",
       "soil fertility",
@@ -31,7 +31,7 @@
       "heading_path": "Notes",
       "level": 1,
       "order": 0,
-      "text": "- It is a method of growing different crops on the same land in planned seasons instead of one crop every year.\n\n- This leads to (lead-to:: [[Soil Fertility]]) and (lead-to:: [[Pest Control]]) because each crop takes and returns different nutrients.\n\n- This supports (supports:: [[Sustainable Farming|sustainable farming practice]])"
+      "text": "- It is a method of growing different crops on the same land in planned seasons instead of one crop every year.\n\n- This leads to (lead-to:: [[Soil Fertility]]) and (lead-to:: [[Pest Control]]) because each crop takes and returns different nutrients.\n\n- This supports (support:: [[Sustainable Farming|sustainable farming practice]])"
     }
   ],
   "links": [
@@ -87,11 +87,11 @@
     {
       "resolution": "unresolved",
       "resolved_path": null,
-      "key": "supports",
-      "type": "SUPPORTS",
+      "key": "support",
+      "type": "SUPPORT",
       "target": "Sustainable Farming",
       "display": "sustainable farming practice",
-      "evidence": "This supports (supports:: [[Sustainable Farming|sustainable farming practice]])",
+      "evidence": "This supports (support:: [[Sustainable Farming|sustainable farming practice]])",
       "section": "Notes"
     }
   ],

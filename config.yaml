@@ -27,7 +27,7 @@ relations:
     - instance-of
     - belong-to
     - contribute-to
-    - supports
+    - support
     - lead-to
     - explain-for
     - compete-with
@@ -35,7 +35,9 @@ relations:
     - opposite-to
     - depend-on
     - come-from
-  symmetric: [compete-with, similar-to, opposite-to]
+    - raise-question
+    - analogous-to
+  symmetric: [compete-with, similar-to, opposite-to, analogous-to]
   # Frontmatter fields whose wikilinks become edges. `type` is the
   # relationship type (UPPER_SNAKE_CASE). `subtypes` limits the field to
   # those subtypes; leave it out to read it on every subtype.

@@ -96,7 +96,7 @@ tags:
 
 - This leads to (lead-to:: [[Soil Fertility]]) and (lead-to:: [[Pest Control]]) because each crop takes and returns different nutrients.
 
-- This supports (supports:: [[Sustainable Farming|sustainable farming practice]])
+- This supports (support:: [[Sustainable Farming|sustainable farming practice]])
 """,
 
     # block ID at the end of a line
@@ -248,7 +248,7 @@ tags:
   - evergreen/method
 ---
 {DATES}# Notes
-- Mind mapping is a way to lay out ideas around a centre, which helps (supports:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])
+- Mind mapping is a way to lay out ideas around a centre, which helps (support:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])
 - Common branch labels
 \t- `belong-to`: which group does the idea belong to?
 \t- `lead-to`: what does the idea cause?
@@ -270,7 +270,7 @@ Updated: `= dateformat(this.file.mtime, "yyyy-MM-dd HH:mm")`
 
 # Notes
 Intro line that links [[Fermentation]] by name, and [[Literature/Fermentation]] by path.
-- Several links in one value (supports:: [[Crop rotation]], [[Photosynthesis]])
+- Several links in one value (support:: [[Crop rotation]], [[Photosynthesis]])
 - Unknown key (inspired-by:: [[Moon phases]]) and a bracket field [area:: Mind]
 - Inline query `$= dv.current().file.name` and code `[[Not A Link]]` are ignored
 - Same-note link [[#Details]] and an image ![[soil layers.png]]

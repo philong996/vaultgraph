@@ -10,7 +10,7 @@
     ],
     "is_empty": false,
     "word_count": 44,
-    "body_hash": "98b97f3f8fde6401cfb89b1c0265f79361acad053f1c46398a37edbf0e847feb",
+    "body_hash": "2dc4edcf4a093457a3e3e173aa3b6ad320f3919912d5bf9b25724fcc87370e90",
     "unresolved_targets": [
       "brainstorming",
       "visual thinking"
@@ -30,7 +30,7 @@
       "heading_path": "Notes",
       "level": 1,
       "order": 0,
-      "text": "- Mind mapping is a way to lay out ideas around a centre, which helps (supports:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])\n- Common branch labels\n\t- `belong-to`: which group does the idea belong to?\n\t- `lead-to`: what does the idea cause?"
+      "text": "- Mind mapping is a way to lay out ideas around a centre, which helps (support:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])\n- Common branch labels\n\t- `belong-to`: which group does the idea belong to?\n\t- `lead-to`: what does the idea cause?"
     }
   ],
   "links": [
@@ -57,11 +57,11 @@
     {
       "resolution": "unresolved",
       "resolved_path": null,
-      "key": "supports",
-      "type": "SUPPORTS",
+      "key": "support",
+      "type": "SUPPORT",
       "target": "Brainstorming",
       "display": "brainstorming sessions",
-      "evidence": "Mind mapping is a way to lay out ideas around a centre, which helps (supports:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])",
+      "evidence": "Mind mapping is a way to lay out ideas around a centre, which helps (support:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])",
       "section": "Notes"
     },
     {
@@ -71,7 +71,7 @@
       "type": "CONTRIBUTE_TO",
       "target": "Visual thinking",
       "display": null,
-      "evidence": "Mind mapping is a way to lay out ideas around a centre, which helps (supports:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])",
+      "evidence": "Mind mapping is a way to lay out ideas around a centre, which helps (support:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])",
       "section": "Notes"
     }
   ],

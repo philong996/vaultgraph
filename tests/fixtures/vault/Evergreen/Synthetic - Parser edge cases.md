@@ -11,7 +11,7 @@ Updated: `= dateformat(this.file.mtime, "yyyy-MM-dd HH:mm")`
 
 # Notes
 Intro line that links [[Fermentation]] by name, and [[Literature/Fermentation]] by path.
-- Several links in one value (supports:: [[Crop rotation]], [[Photosynthesis]])
+- Several links in one value (support:: [[Crop rotation]], [[Photosynthesis]])
 - Unknown key (inspired-by:: [[Moon phases]]) and a bracket field [area:: Mind]
 - Inline query `$= dv.current().file.name` and code `[[Not A Link]]` are ignored
 - Same-note link [[#Details]] and an image ![[soil layers.png]]

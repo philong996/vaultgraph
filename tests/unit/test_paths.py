@@ -72,7 +72,7 @@ def test_a_step_lists_every_typed_relation_and_a_frontmatter_field(settings):
 def test_rank_paths_prefers_typed_steps_then_paths_and_counts_the_rest(settings):
     fields = frontmatter_fields(settings)
     plain = edges_of(edge("E/A.md", "E/B.md"), edge("E/B.md", "R/D.md"), edge("E/A.md", "E/C.md"),
-                     edge("E/C.md", "R/D.md", "SUPPORTS"))
+                     edge("E/C.md", "R/D.md", "SUPPORT"))
     via_b = build_path(["E/A.md", "E/B.md", "R/D.md"], plain, NOTES, fields)
     via_c = build_path(["E/A.md", "E/C.md", "R/D.md"], plain, NOTES, fields)
     kept, more = rank_paths([via_b, via_c], 5)

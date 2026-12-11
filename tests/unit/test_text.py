@@ -30,7 +30,7 @@ def test_parse_link_edge_cases():
 
 def test_relation_type():
     assert relation_type("belong-to") == "BELONG_TO"
-    assert relation_type("supports") == "SUPPORTS"
+    assert relation_type("support") == "SUPPORT"
 
 
 def test_plain_drops_case_and_accents_including_d_stroke():

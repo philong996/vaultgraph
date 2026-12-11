@@ -36,14 +36,14 @@ def test_several_relations_on_one_line_and_alias_link(records):
     assert rels(rec) == [
         ("lead-to", "Soil Fertility"),
         ("lead-to", "Pest Control"),
-        ("supports", "Sustainable Farming"),
+        ("support", "Sustainable Farming"),
     ]
     assert rec.typed_relations[2].display == "sustainable farming practice"
 
 
 def test_two_relation_keys_on_one_line_and_fields_in_inline_code(records):
     rec = records["Evergreen/Mind mapping.md"]
-    assert rels(rec) == [("supports", "Brainstorming"), ("contribute-to", "Visual thinking")]
+    assert rels(rec) == [("support", "Brainstorming"), ("contribute-to", "Visual thinking")]
     assert "`belong-to`" in all_text(rec)  # inline code is kept as text, not parsed
 
 
@@ -240,8 +240,8 @@ def test_synthetic_edge_cases(records):
     assert "Recipe note" in targets  # from a table with \|
 
     assert rels(rec) == [
-        ("supports", "Crop rotation"),
-        ("supports", "Photosynthesis"),
+        ("support", "Crop rotation"),
+        ("support", "Photosynthesis"),
         ("belong-to", "Kitchen stations"),  # full-line field
     ]
     assert rec.unknown_fields == ["inspired-by"]

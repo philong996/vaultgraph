@@ -2,7 +2,7 @@
 
 Forms handled:
 - `(belong-to:: [[X]])` and `(belong-to::[[X]])`, several per line
-- `(supports:: [[A]], [[B]])`, several links in one value
+- `(support:: [[A]], [[B]])`, several links in one value
 - a full-line field `belong-to:: [[X]]`, optionally as a bullet
 `[key:: value]` fields are removed by the cleaner before this runs.
 """

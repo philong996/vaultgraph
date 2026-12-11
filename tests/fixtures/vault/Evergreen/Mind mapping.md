@@ -6,7 +6,7 @@ tags:
 Created: `= dateformat(this.file.ctime, "yyyy-MM-dd HH:mm")`
 Updated: `= dateformat(this.file.mtime, "yyyy-MM-dd HH:mm")`
 # Notes
-- Mind mapping is a way to lay out ideas around a centre, which helps (supports:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])
+- Mind mapping is a way to lay out ideas around a centre, which helps (support:: [[Brainstorming|brainstorming sessions]]). This technique develops (contribute-to:: [[Visual thinking]])
 - Common branch labels
 	- `belong-to`: which group does the idea belong to?
 	- `lead-to`: what does the idea cause?

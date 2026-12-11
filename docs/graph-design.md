@@ -132,7 +132,7 @@ A synthesized output: a project, solution, piece of writing, visual, code snippe
 
 Typed relation types map one-to-one from the vault vocabulary by upper-casing and replacing `-` with `_`:
 
-`INSTANCE_OF`, `BELONG_TO`, `CONTRIBUTE_TO`, `SUPPORTS`, `LEAD_TO`, `EXPLAIN_FOR`, `COMPETE_WITH`, `SIMILAR_TO`, `OPPOSITE_TO`, `DEPEND_ON`, `COME_FROM`
+`INSTANCE_OF`, `BELONG_TO`, `CONTRIBUTE_TO`, `SUPPORT`, `LEAD_TO`, `EXPLAIN_FOR`, `COMPETE_WITH`, `SIMILAR_TO`, `OPPOSITE_TO`, `DEPEND_ON`, `COME_FROM`, `RAISE_QUESTION`, `ANALOGOUS_TO`
 
 Books and courses link to their chapters with plain links, so there is no chapter relation. PageRank ranks a note by the links into it, so a book that links to every chapter doesn't rise among the hub notes; bridge notes (Phase 5) leave out Literature `book` and `course` notes, whose links to their chapters would inflate betweenness.
 

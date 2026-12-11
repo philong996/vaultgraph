@@ -98,7 +98,7 @@ Observed vocabulary:
 | `instance-of` | is a kind/instance of | Kinetic Friction → Friction force; HNSW → ANN |
 | `belong-to` | is part of / branch of | Data Ingestion → Data Engineering Lifecycle |
 | `contribute-to` | is a component/contributor of | Chánh Nghiệp → Bát Chánh Đạo; Inference → 8 Elements of reasoning |
-| `supports` | supports / enables | Metadata Management → Data Governance; Belief in Free Will… → Free Will |
+| `support` | supports / enables | Metadata Management → Data Governance; Belief in Free Will… → Free Will |
 | `lead-to` | causes / results in | Hypothesis → Scientific Theory; Vô Minh → Tham ái |
 | `explain-for` | explains | Newton's 1st law → Inertia; GTD workflow → GTD |
 | `compete-with` | alternative / rival | Monolith ↔ Microservice; Postgres Logical ↔ Physical Replication |
@@ -106,6 +106,8 @@ Observed vocabulary:
 | `opposite-to` | contrasts with | Apeiron → "Water is the primary element…" |
 | `depend-on` | depends on | Gravity → Mass |
 | `come-from` | derived from a source | GTD's 6 levels of focus → The 6 Horizons of Focus |
+| `raise-question` | makes me wonder about | idea → question note |
+| `analogous-to` | the same relationship in another domain (symmetric) | |
 
 Notes: a line can hold several relations; occasionally written without a space (`belong-to::[[Mechanics]]`); alias links inside (`[[Approximate Nearest Neighbor - ANN|ANN]]`). Most evergreen notes don't have them yet, so the LLM extraction fills gaps for the rest.
 

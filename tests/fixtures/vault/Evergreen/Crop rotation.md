@@ -11,4 +11,4 @@ Updated: `= dateformat(this.file.mtime, "yyyy-MM-dd HH:mm")`
 
 - This leads to (lead-to:: [[Soil Fertility]]) and (lead-to:: [[Pest Control]]) because each crop takes and returns different nutrients.
 
-- This supports (supports:: [[Sustainable Farming|sustainable farming practice]])
+- This supports (support:: [[Sustainable Farming|sustainable farming practice]])
