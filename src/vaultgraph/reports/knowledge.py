@@ -31,7 +31,7 @@ RULES: dict[str, tuple[str, str, str]] = {
     "lead_chain": ("Causes chain", "A lead-to B, B lead-to C", "lead-to"),
 }
 
-HIERARCHY_RELATIONS = {"BELONG_TO": "belong-to", "INSTANCE_OF": "instance-of"}
+HIERARCHY_RELATIONS = {"BELONG_TO": "belong-to", "INSTANCE_OF": "instance-of", "CONTRIBUTE_TO": "contribute-to"}
 
 
 @dataclass
@@ -99,7 +99,7 @@ class Hubs(BaseModel):
 
 class TreeNode(BaseModel):
     path: str
-    relation: str | None  # to the parent: "belong-to" or "instance-of"; None for a root
+    relation: str | None  # to the parent: "belong-to", "instance-of" or "contribute-to"; None for a root
     children: list[TreeNode]
 
 
@@ -242,7 +242,7 @@ def forest(client: GraphClient) -> Forest:
 
 
 def hierarchy(client: GraphClient, path: str | None = None) -> Hierarchy:
-    """The belong-to and instance-of trees; with `path`, only those around that note."""
+    """The belong-to, instance-of, and contribute-to trees; with `path`, only those around that note."""
     return around(forest(client), path)
 
 

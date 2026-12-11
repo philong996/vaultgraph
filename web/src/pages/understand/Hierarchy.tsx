@@ -13,7 +13,7 @@ export function Hierarchy() {
   const needle = searchWords(text);
   return (
     <section>
-      <p className="lede">The trees of belong-to and instance-of relations.</p>
+      <p className="lede">The trees of belong-to, instance-of, and contribute-to relations.</p>
       <QueryState query={q}>
         {(h) => {
           const problems = h.cycles.length + h.several_parents.length;
@@ -66,7 +66,7 @@ export function Hierarchy() {
                 }
               >
               {roots.length === 0 ? (
-                <p className="muted empty">{h.roots.length ? "No tree contains that note." : "No belong-to or instance-of relations yet."}</p>
+                <p className="muted empty">{h.roots.length ? "No tree contains that note." : "No belong-to, instance-of, or contribute-to relations yet."}</p>
               ) : (
                 <ul className="tree">
                   {roots.map((r) => (

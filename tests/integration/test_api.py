@@ -43,13 +43,13 @@ def get(api, route, **params):
 def test_health(api):
     h = get(api, "/health")
     assert h["neo4j"] and h["vault_name"] == "small"
-    assert h["notes"] == 20 and h["chunks"] > 0 and h["vector_index"] is True
+    assert h["notes"] == 21 and h["chunks"] > 0 and h["vector_index"] is True
     assert h["last_synced_at"] and h["embedder_loaded"] is False
 
 
 def test_graph_health(api):
     h = get(api, "/graph-health")
-    assert h["notes"] == 20 and h["edges"] == sum(e["edges"] for e in h["edges_by_type"])
+    assert h["notes"] == 21 and h["edges"] == sum(e["edges"] for e in h["edges_by_type"])
     assert [c["passed"] for c in h["checks"]] == [True] * 4
     assert {r["label"] for r in h["by_label"]} == {"Evergreen", "Literature"}
 
@@ -79,6 +79,8 @@ def test_hierarchy_whole_and_around_a_note(api):
     assert {(c["path"], c["relation"]) for c in mid["children"]} == {
         ("Evergreen/Leaf.md", "belong-to"), ("Evergreen/Inst.md", "instance-of"),
     }
+    other = next(r for r in h["roots"] if r["path"] == "Evergreen/Other.md")
+    assert ("Evergreen/Part.md", "contribute-to") in {(c["path"], c["relation"]) for c in other["children"]}
     around = get(api, "/knowledge/hierarchy", path="Evergreen/Leaf.md")
     assert [r["path"] for r in around["roots"]] == ["Evergreen/Root.md"]
     assert around["cycles"] == []

@@ -46,7 +46,7 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 	- Question: How do my topics relate to each other?
 	- Technique: Graph (collapse each cluster to one node, keep the edges between clusters)
 - **Hierarchy view**
-	- Question: What does the tree of `belong-to` / `instance-of` relations look like?
+	- Question: What does the tree of `belong-to` / `instance-of` / `contribute-to` relations look like?
 	- Technique: Graph traversal, also flags cycles and conflicting parents
 - **Relationship explanation**
 	- Question: How is X related to Y?

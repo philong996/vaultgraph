@@ -327,7 +327,7 @@ def build_server(rt: Runtime) -> MCPServer:
 
     @tool
     def hierarchy(note: Annotated[str | None, Field(description="Only the trees around this note")] = None) -> Hierarchy:
-        """The belong-to and instance-of trees from their roots down, with cycles and notes
+        """The belong-to, instance-of, and contribute-to trees from their roots down, with cycles and notes
         that belong to several parents; with `note`, only the parts that hold that note."""
         return knowledge.hierarchy(g, resolve(note).path if note else None)
 

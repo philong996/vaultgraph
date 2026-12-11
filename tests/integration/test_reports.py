@@ -17,7 +17,7 @@ NOTES = {
     "Evergreen/Root.md": "concept", "Evergreen/Mid.md": "concept: (belong-to:: [[Root]])",
     "Evergreen/Leaf.md": "concept: (belong-to:: [[Mid]])",
     "Evergreen/Inst.md": "concept: (instance-of:: [[Mid]])",
-    "Evergreen/Other.md": "concept",
+    "Evergreen/Other.md": "concept", "Evergreen/Part.md": "concept: (contribute-to:: [[Other]])",
     "Evergreen/Two parents.md": "concept: (belong-to:: [[Root]]) and (belong-to:: [[Other]])",
     "Evergreen/Cyc A.md": "concept: (belong-to:: [[Cyc B]])", "Evergreen/Cyc B.md": "concept: (belong-to:: [[Cyc A]])",
     "Evergreen/Cause.md": "concept: (lead-to:: [[Effect]])", "Evergreen/Effect.md": "concept: (lead-to:: [[Final]])",

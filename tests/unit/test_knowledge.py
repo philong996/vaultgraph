@@ -27,8 +27,17 @@ def test_trees_from_several_roots():
     assert h.cycles == [] and h.several_parents == {}
 
 
+def test_contribute_to_builds_a_tree():
+    h = build_hierarchy([e("Part", "Whole", "CONTRIBUTE_TO"), e("Whole", "Root")])
+    assert [tree_paths(r) for r in h.roots] == [["Root", "  Whole (BELONG_TO)", "    Part (CONTRIBUTE_TO)"]]
+    assert knowledge.tree(h.roots[0]).children[0].children[0].relation == "contribute-to"
+
+
 def test_several_parents_counts_belong_to_only():
-    h = build_hierarchy([e("A", "P1"), e("A", "P2"), e("B", "P1"), e("B", "Class", "INSTANCE_OF")])
+    h = build_hierarchy([
+        e("A", "P1"), e("A", "P2"), e("B", "P1"), e("B", "Class", "INSTANCE_OF"),
+        e("C", "P1"), e("C", "W1", "CONTRIBUTE_TO"), e("C", "W2", "CONTRIBUTE_TO"),
+    ])
     assert h.several_parents == {"Evergreen/A.md": ["Evergreen/P1.md", "Evergreen/P2.md"]}
     # A note under two parents appears in both trees.
     assert sum("A (BELONG_TO)" in line for r in h.roots for line in tree_paths(r)) == 2
