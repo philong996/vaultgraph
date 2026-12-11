@@ -55,7 +55,7 @@ Both list pages share `listFilters.ts` and `FilterBar`, so a third list page is 
 - **Light and dark** through CSS variables and `prefers-color-scheme`.
 - **Text in both languages.** Note names are Vietnamese and English. The one typeface is Be Vietnam Pro (bundled through `@fontsource`, no network at run time), drawn for Vietnamese diacritics, with tabular numbers. Every search box (go-to-note, table filters, the Hierarchy filter, Words search) matches each word of the query, in any order, with or without accents (`plain()` in `text.py` and `names.ts`: "tham ai" finds "Tham ái", "duong" finds "Đường"); Words mode highlights the matches the same way.
 - **Long lists page** at 50 rows, the page in the URL, back to the first on a new filter or sort.
-- **The first vector search** loads the model for several seconds; a loading message shows after one second.
+- **A vector search that finds the model unloaded** (the first, or the first after a quiet spell) loads it for a few seconds; a loading message shows after one second.
 
 ## The note page as the hub
 Most features say something about a single note, so the note page grows a panel per feature instead of each feature getting its own detail page.

@@ -33,6 +33,9 @@ class Backend(Protocol):
         """Raw vectors, one per text, in input order."""
         ...
 
+    # Optional: `close()`, to free what the backend holds (a loaded model). Embedder.close
+    # calls it when the backend has one.
+
 
 class Embedder:
     def __init__(self, backend: Backend, dimensions: int, query_instruction: str, batch_size: int = 16):
@@ -65,6 +68,12 @@ class Embedder:
             if progress:
                 progress(min(start + self.batch_size, len(texts)))
         return out  # type: ignore[return-value]
+
+    def close(self) -> None:
+        """Free what the backend holds, if it holds anything."""
+        close = getattr(self.backend, "close", None)
+        if close is not None:
+            close()
 
     def embed_query(self, text: str) -> list[float]:
         return self._embed([self.query_instruction + text])[0]

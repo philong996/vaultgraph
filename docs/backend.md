@@ -11,7 +11,7 @@ The two servers over the feature functions: the HTTP JSON API that the web app c
 | Resource | Lifetime | Notes |
 | --- | --- | --- |
 | Neo4j driver (`GraphClient`) | Process; opened in the lifespan | Thread-safe. A failed connection at startup doesn't stop the server. |
-| Embedder | Created on the first request that needs it, then kept | Guarded by a lock so two first requests load the model once. Needs the `embed` extra. Each server loads its own copy. |
+| Embedder | Created on the first search by meaning; dropped after `embedding.unload_idle_minutes` (default 10) with no search, and created again by the next one | Each server loads its own copy (about 2–3 GB on MPS). Unloading empties torch's GPU cache, so the memory goes back to the system. A search and the unload take the same lock, so the model is loaded once and never dropped under a search. `0` keeps it loaded. Needs the `embed` extra. |
 | GDS projections | Per request, always dropped in `finally` | As `analytics/hubs.py` does today. |
 
 ## API
@@ -77,7 +77,7 @@ Shared shapes:
 Exact parameters and response shapes are in the OpenAPI schema (`/docs`, or `web/openapi.json`).
 
 ### Long-running requests
-Most requests finish in well under a second on this vault. The exception is the **first vector search**, which loads the model (a few seconds): it is a normal request, and the app shows a loading message after one second.
+Most requests finish in well under a second on this vault. The exception is a **vector search that finds the model unloaded** (the first one, or the first after `embedding.unload_idle_minutes` without a search), which loads it (a few seconds): it is a normal request, and the app shows a loading message after one second.
 No job queue: anything slower than an answer (re-embedding) stays a CLI command.
 
 ## MCP server

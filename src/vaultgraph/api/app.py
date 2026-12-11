@@ -53,10 +53,11 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         g = client or read_only_client(settings)
-        app.state.vaultgraph = Runtime(settings=settings, client=g, embedder_factory=embedder_factory)
+        rt = app.state.vaultgraph = Runtime(settings=settings, client=g, embedder_factory=embedder_factory)
         try:
             yield
         finally:
+            rt.close()
             if client is None:
                 g.close()
 

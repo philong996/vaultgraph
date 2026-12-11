@@ -481,4 +481,5 @@ def run(http: bool = False, port: int | None = None) -> None:
         else:
             build_server(rt).run("stdio")
     finally:
+        rt.close()
         rt.client.close()

@@ -61,6 +61,10 @@ embedding:
   dimensions: 1024
   batch_size: 16
   query_instruction: "Instruct: Given a question, retrieve notes that answer it\nQuery: "
+  # The API and the MCP server drop the model after this many minutes with no search
+  # by meaning, freeing its memory (about 2-3 GB on MPS); the next search loads it
+  # again in a few seconds. 0 keeps it loaded for the life of the server.
+  unload_idle_minutes: 10
 
   local:
     # Folder holding the full model snapshot, relative to the repo root.

@@ -139,6 +139,9 @@ class EmbeddingConfig(BaseModel):
     dimensions: int = Field(1024, gt=0)
     batch_size: int = Field(16, gt=0)
     query_instruction: str = ""
+    # The API and the MCP server drop the model after this long with no search by meaning,
+    # freeing its memory; the next search loads it again. 0 keeps it loaded.
+    unload_idle_minutes: float = Field(10, ge=0)
     local: LocalBackendConfig = Field(default_factory=LocalBackendConfig)
 
 

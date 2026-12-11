@@ -135,6 +135,22 @@ class LocalBackend:
         self._model.max_seq_length = MAX_SEQ_LENGTH
         self.device = device
 
+    def close(self) -> None:
+        """Drop the model and give its memory back. Dropping the reference isn't enough on
+        a GPU: torch keeps the freed blocks in its cache, so the cache is emptied too."""
+        if self._model is None:
+            return
+        self._model = None
+        import gc
+
+        import torch
+
+        gc.collect()
+        if self.device == "mps":
+            torch.mps.empty_cache()
+        elif self.device and self.device.startswith("cuda"):
+            torch.cuda.empty_cache()
+
     def embed(self, texts: list[str]) -> list[list[float]]:
         self.load()
         vectors = self._model.encode(

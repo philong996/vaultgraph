@@ -149,8 +149,9 @@ make serve-mcp                # http://127.0.0.1:8766/mcp (mcp.port in config.ya
   with `mcp-remote`: `"command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:8766/mcp"]`
   (give the full path to `npx`; Claude Desktop doesn't use your shell's `PATH`).
 
-One server serves every chat session: the embedding model loads once, on the
-first `search` (about 5 s), and results follow the latest `sync` and `embed`
+One server serves every chat session: the embedding model loads on the first
+`search` (a few seconds) and is dropped again after `embedding.unload_idle_minutes`
+(10 by default) without a search, to free its memory; results follow the latest `sync` and `embed`
 without a restart; restart it after changing its code. Neo4j must be running
 (`make up`). It listens on `127.0.0.1` only and refuses another Host header or
 a browser Origin; it has no authentication, so any program on this machine can
