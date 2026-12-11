@@ -67,7 +67,7 @@ Two paths meet only at `graph`: the CLI writes, the servers read. Left out to ke
 
 - **Two paths, one gate to Neo4j.** The write path runs only from the CLI: `sync` scans and parses the vault and loads the domain graph; `embed` chunks the same notes, sends new text to the embedding model, and writes the chunks; `pipeline` (`flow`) runs both. The read path runs in the two servers. Both go through `graph`, the only code that talks to Neo4j, and through the `.cypher` files in `queries/`.
 - **The servers hold a `Runtime`** (`backend.md`): the settings, a read-only `GraphClient`, the embedder (loaded on the first search, dropped after a quiet spell), and the caches by graph stamp. A route or a tool resolves its arguments, calls one feature function with what the `Runtime` holds, and returns the result. The feature functions don't know which interface called them.
-- **Feature functions call each other only downward:** `reports` uses `analytics` (PageRank) and `suggestions` (the missing-link count in the summary); `suggestions` reads the stored vectors through `embed.store`; `paths` builds on `notes` and `edges`.
+- **Feature functions call each other only downward:** `reports` uses `analytics` (PageRank); `suggestions` reads the stored vectors through `embed.store`; `paths` builds on `notes` and `edges`.
 - **`embed` reuses the sync's reading code:** the same scanner and parser, so a note is chunked from exactly what `sync` loaded. In `pipeline`, the notes `sync` parsed are handed to `embed` as they are.
 - **The CLI only starts the servers** (`serve`, `mcp`); it never calls a feature function. The web app reaches the data only through the API, and a chat application only through the MCP server.
 
@@ -100,7 +100,6 @@ The shared layer of principle 4. Each function takes a `GraphClient` and plain p
 | Function | Returns | Used by |
 | --- | --- | --- |
 | graph health (`reports/graph_health.py`: `report()`) | Counts by label, subtype, and edge type; the four checks; duplicate titles; last sync | API, MCP |
-| `summary`, `current_summary` (`reports/knowledge.py`) | A count for each knowledge feature; `current_summary` adds the missing links from the process's cache | API, MCP |
 | `most_wanted` | Unresolved targets with counts and linking notes | API, MCP |
 | `orphans`, `reading_gap`, `open_questions` | Note rows | API, MCP |
 | `hub_notes` (over `analytics/hubs.py`) | PageRank rows, or "GDS missing" | API, MCP |
@@ -232,7 +231,7 @@ obsidian_knowledge_base/
 5. **Types:** `npm run gen:api` in `web/`; commit `openapi.json` and `schema.ts`.
 6. **Hook:** one function in `web/src/api/hooks.ts`.
 7. **UI:** a tab page under `pages/<section>/` or a panel on the note page, built from the shared components (`frontend.md`); a Vitest test against a mocked response.
-8. **Navigation:** a tab in the section of its feature-map group, at its place in the group's order (`sections.ts` and `App.tsx`), named as the feature map names it, with its count if the summary has one, shown only when `/api/health` says the data exists (`ui-design.md`, Navigation).
+8. **Navigation:** a tab in the section of its feature-map group, at its place in the group's order (`sections.ts` and `App.tsx`), named as the feature map names it, with a one-sentence `description` of what it is for, which Home and the tab's tooltip show (`ui-design.md`, Navigation).
 9. **Docs:** the endpoint in `backend.md`, the page in `ui-design.md`, and the function in Feature functions above.
 
 ## Testing

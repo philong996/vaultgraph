@@ -52,7 +52,7 @@ FastAPI runs on uvicorn. FastAPI runs plain `def` routes in a thread pool, so a 
 - **Errors** have one shape everywhere: `{"detail": "<message a person can act on>"}`, e.g. "no chunk_embedding index yet: run `vaultgraph embed` first".
 
 ### Response models
-Each feature's records are Pydantic models that live beside the feature functions; `api/models.py` re-exports them for the routes and the OpenAPI schema, and the MCP server returns the same ones. Some knowledge features still return `dict` rows that the models validate; moving a feature to typed records is done when that feature is next touched. The knowledge summary, the hierarchy around one note, graph health, and the cached missing links are built in their feature modules, so a route only calls a function.
+Each feature's records are Pydantic models that live beside the feature functions; `api/models.py` re-exports them for the routes and the OpenAPI schema, and the MCP server returns the same ones. Some knowledge features still return `dict` rows that the models validate; moving a feature to typed records is done when that feature is next touched. The hierarchy around one note, graph health, and the cached missing links are built in their feature modules, so a route only calls a function.
 
 Shared shapes:
 
@@ -68,7 +68,7 @@ Shared shapes:
 | --- | --- | --- |
 | Health | System status: whether Neo4j and GDS are reachable, the vault path, the last sync, which optional data exists | UI |
 | Graph health | Counts by label, subtype, and edge type, the four checks, duplicate titles | UI |
-| Knowledge | A summary count for each knowledge feature, and one read endpoint per feature function (most-wanted, orphans, reading gap, open questions, hubs, hierarchy, rule candidates), with that function's parameters as query parameters | UI |
+| Knowledge | One read endpoint per feature function, under `/api/knowledge/` (most-wanted, orphans, reading gap, open questions, hubs, hierarchy, rule candidates), with that function's parameters as query parameters | UI |
 | Notes and edges | One note with its edges, its neighbourhood, find notes by title, every note (`/api/notes/all`), every edge (`/api/edges/all`) | UI |
 | Search | Vector and full-text search over chunks | 4 |
 | Paths | `GET /api/path?a=&b=&hops=` → `PathExplanation`: the distance (up to `paths.search_hops`), the shortest paths over every edge up to `hops` (default `paths.max_hops`), typed-richest first, at most `paths.max_paths` with the rest counted, a typed-only path when it isn't among them, and whether each end has links; each step lists its edges with their direction and evidence | 3 |
@@ -92,7 +92,7 @@ No job queue: anything slower than an answer (re-embedding) stays a CLI command.
 
 | Tool | Does | Feature function |
 | --- | --- | --- |
-| `overview` | Note and edge counts, the health checks, last sync, the knowledge summary, the chunk index | `graph_health.report`, `knowledge.current_summary` |
+| `overview` | Note and edge counts, the health checks, last sync, the chunk index; each knowledge feature is its own tool | `graph_health.report` |
 | `note_edges` | A note's edges in and out by relation, unresolved links, chunk count | `note_edges` |
 | `neighbourhood` | The notes and edges within 1–2 hops | `neighbourhood` |
 | `list_edges` | Edges with their evidence, by note, relation, or kind | `edge_list` |

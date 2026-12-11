@@ -68,7 +68,6 @@ def test_every_route_is_409_before_embed(vault):
             r = c.get(f"/api{route}")
             assert r.status_code == 409, route
             assert "vaultgraph embed" in r.json()["detail"]
-        assert c.get("/api/knowledge/summary").json()["missing_links"] is None
 
 
 def test_no_suggested_pair_has_an_edge(api):
@@ -86,10 +85,6 @@ def test_near_identical_notes_come_first_as_possible_duplicates(api):
     assert first["possible_duplicate"] is True
     assert first["a_heading"] == "Notes" and first["b_heading"] == "Notes"
     assert first["a_label"] == "Evergreen" and first["b_subtype"] == "concept"
-
-
-def test_summary_count_matches_the_list(api):
-    assert get(api, "/knowledge/summary")["missing_links"] == len(get(api, "/suggestions/missing-links"))
 
 
 def test_similar_notes_mark_linked_ones(api):

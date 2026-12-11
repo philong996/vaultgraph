@@ -7,9 +7,6 @@ export const useHealth = () => useQuery({ queryKey: ["health"], queryFn: () => g
 export const useGraphHealth = () =>
   useQuery({ queryKey: ["graph-health"], queryFn: () => getJson<S["GraphHealth"]>("/graph-health") });
 
-export const useSummary = () =>
-  useQuery({ queryKey: ["knowledge", "summary"], queryFn: () => getJson<S["KnowledgeSummary"]>("/knowledge/summary") });
-
 export const useMostWanted = () =>
   useQuery({ queryKey: ["knowledge", "most-wanted"], queryFn: () => getJson<S["MostWantedRow"][]>("/knowledge/most-wanted") });
 

@@ -143,15 +143,12 @@ def test_reading_gap_keeps_every_literature_note_with_blocks_and_counts_them(gar
     with GraphClient(garden.neo4j) as g:
         rows = {r["path"]: r for r in knowledge.reading_gap(g, garden)}
         nb = bl.note_blocks(g, garden, SOURCE)
-        summary = knowledge.summary(g, garden)
     # The course links an Evergreen note, so only its blocks keep it on the list.
     assert rows[SOURCE]["blocks"] == len(nb.blocks) == 6
     assert rows[SOURCE]["linked_blocks"] == nb.counts["linked"] == 2
     # A note without blocks and without an Evergreen link is there with zero blocks.
     no_blocks = [r for r in rows.values() if r["blocks"] == 0]
     assert no_blocks and all(r["linked_blocks"] == 0 for r in no_blocks)
-    assert summary.reading_gap == len(rows)
-    assert summary.reading_gap_not_started == sum(r["empty"] for r in rows.values())
 
 
 def test_every_literature_note_with_blocks_agrees_with_its_page(garden):

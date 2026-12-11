@@ -22,7 +22,7 @@ What the web app shows and how a person moves through it: the sections and tabs,
 
 | Section (feature map group) | Question | Tabs |
 | --- | --- | --- |
-| **Home** `/` | Is the graph healthy, and what needs attention? | One page: health strip, a card for Connect, Understand, and Evaluate, the Recall search box |
+| **Home** `/` | Is the graph healthy, and what needs attention? | One page: health strip; a card for Connect, Understand, and Evaluate, listing each tab with what it is for and a short preview; the Recall search box with what Search is for |
 | **Connect** `/connect/…` | Which relationships are not written yet? | Suggested links (unlinked pairs of similar notes), Logical inference (the rule candidates) |
 | **Understand** `/understand/…` | What is the shape of my knowledge? | Hub notes, Hierarchy, Relationship explanation (the paths between two notes) |
 | **Evaluate** `/evaluate/…` | Where is my knowledge strong or weak? | Reading gap, Most-wanted, Orphans, Open questions |
@@ -34,9 +34,9 @@ The feature map's MCP tools are not a page; they are the MCP server (`backend.md
 
 Rules:
 - **A section route without a tab** redirects to its first tab. A section with one tab shows no tab bar.
-- **Tab labels carry their count**, the non-empty count where a tab hides empty notes by default, so the number matches what the tab shows first.
+- **Each tab has a short description**: what it is for, in one sentence from the feature's question in the feature map, with no detail its page already gives and no relation names where the set can grow. Home lists it under the tab's name, and the tab bar shows it as the tooltip. It is set once, with the tab, in `web/src/sections.ts`. Tabs show no counts: a tab's page shows how many rows it has.
 - **One tab per feature, as the feature map lists it.** Two features share a tab only when one is a view of the other. A group of the feature map becomes a section with its first built feature; nothing else is a new section.
-- **A tab that waits for `embed`** (Suggested links) is always shown, with no count and a "run `vaultgraph embed`" message until the vector index exists. `/api/health` reports whether it does.
+- **A tab that waits for `embed`** (Suggested links) is always shown, with a "run `vaultgraph embed`" message until the vector index exists.
 - **Old routes redirect:** the routes from before the sections followed the feature map (`/gaps/…`, `/structure/…`, `/connections/…`, `/search`) go to their new place with their query, so bookmarks keep working (`MOVED` in `sections.ts`).
 - **The note page's breadcrumb** names the section and tab the note was opened from ("Evaluate › Orphans"), so the way back is one click.
 
@@ -51,7 +51,7 @@ Both list pages share `listFilters.ts` and `FilterBar`, so a third list page is 
 
 ## Visual design
 - **Dense and calm.** This is a working tool over ~1200 notes: tables, small type, little decoration, no shadows or card grids. One accent, a deep moss (`#2E6A58` light, `#7FC1AA` dark), on a pale lichen-grey page; label colors (Evergreen green, Literature ink blue, Reference ochre, Artifact plum) are the only other colors, and the same everywhere: dots beside note names, badges, graph nodes.
-- **One bold element:** each section's question, set large on Home, with its tab counts under it. Everything else stays quiet.
+- **One bold element:** each section's question, set large on Home, with its tabs and their descriptions under it in quiet text. Everything else stays quiet.
 - **Light and dark** through CSS variables and `prefers-color-scheme`.
 - **Text in both languages.** Note names are Vietnamese and English. The one typeface is Be Vietnam Pro (bundled through `@fontsource`, no network at run time), drawn for Vietnamese diacritics, with tabular numbers. Every search box (go-to-note, table filters, the Hierarchy filter, Words search) matches each word of the query, in any order, with or without accents (`plain()` in `text.py` and `names.ts`: "tham ai" finds "Tham ái", "duong" finds "Đường"); Words mode highlights the matches the same way.
 - **Long lists page** at 50 rows, the page in the URL, back to the first on a new filter or sort.

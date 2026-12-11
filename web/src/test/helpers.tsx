@@ -12,12 +12,6 @@ export const health: S["Health"] = {
   last_synced_at: "2026-11-27T05:29:47Z", notes: 4, chunks: 3, vector_index: true, embedder_loaded: false,
 };
 
-export const summary: S["KnowledgeSummary"] = {
-  last_synced_at: "2026-11-27T05:29:47Z", most_wanted: 796, orphans: 423, orphans_empty: 267, reading_gap: 404,
-  reading_gap_not_started: 248, open_questions: 20, hubs: 50, hubs_error: null, hierarchy_edges: 21,
-  hierarchy_roots: 10, hierarchy_problems: 0, rule_candidates: 2, missing_links: 3,
-};
-
 export const orphans: S["OrphanRow"][] = [
   { path: "Evergreen/Bốn mùa trong năm.md", label: "Evergreen", subtype: "concept", words: 120, empty: false },
   { path: "Reference/Ada Tran.md", label: "Reference", subtype: "person", words: 30, empty: false },
@@ -47,7 +41,7 @@ export function Where() {
 }
 
 export function renderApp(route: string, responses: Responses = {}) {
-  const fetchMock = mockApi({ "/health": health, "/knowledge/summary": summary, ...responses });
+  const fetchMock = mockApi({ "/health": health, ...responses });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
     <QueryClientProvider client={client}>

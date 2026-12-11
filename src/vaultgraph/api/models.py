@@ -15,7 +15,7 @@ from vaultgraph.models.lexical import ChunkHit
 from vaultgraph.notes import EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef, NoteRow
 from vaultgraph.reports.graph_health import Check, DuplicateTitle, EdgeCount, GraphHealth, LabelCount, SubtypeCount
 from vaultgraph.reports.knowledge import (
-    Hierarchy, HierarchyEdge, HubRow, Hubs, KnowledgeSummary, MostWantedRow, OpenQuestionRow, OrphanRow,
+    Hierarchy, HierarchyEdge, HubRow, Hubs, MostWantedRow, OpenQuestionRow, OrphanRow,
     ReadingGapRow, Rule, RuleRow, SeveralParents, TreeNode,
 )
 from vaultgraph.paths import NotePath, PathExplanation, PathStep, StepEdge
@@ -31,7 +31,7 @@ __all__ = [
     "ChunkPair", "ChunkText", "LinkEdge", "LinkedToBoth", "PairDetail",
     "NotePath", "PathExplanation", "PathStep", "StepEdge",
     "Check", "DuplicateTitle", "EdgeCount", "GraphHealth", "LabelCount", "SubtypeCount",
-    "Hierarchy", "HierarchyEdge", "HubRow", "Hubs", "KnowledgeSummary", "MostWantedRow", "OpenQuestionRow", "OrphanRow",
+    "Hierarchy", "HierarchyEdge", "HubRow", "Hubs", "MostWantedRow", "OpenQuestionRow", "OrphanRow",
     "ReadingGapRow", "Rule", "RuleRow", "SeveralParents", "TreeNode",
     "Block", "BlockMatch", "BlocksEval", "NoteBlocks", "ScoreSpread",
 ]

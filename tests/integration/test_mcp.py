@@ -116,8 +116,7 @@ def test_overview_matches_the_api(rt, embedded, api):
     assert [(c["name"], c["passed"], c["failing"]) for c in o["checks"]] == [
         (c["name"], c["passed"], len(c["rows"])) for c in h["checks"]]
     assert o["duplicate_titles"] == len(h["duplicate_titles"])
-    assert o["knowledge"] == api("/knowledge/summary")
-    assert o["knowledge"]["missing_links"] == len(api("/suggestions/missing-links"))
+    assert "knowledge" not in o
     health = api("/health")
     assert (o["chunk_index"], o["chunks"]) == (True, health["chunks"])
 
@@ -182,7 +181,7 @@ def test_search_and_suggestions_need_the_chunk_index(rt):
     assert error(rt, "similar_notes", note="Twin A").endswith(NO_INDEX)
     assert error(rt, "suggest_links").endswith(NO_INDEX)
     assert error(rt, "compare_notes", a="Twin A", b="Twin B").endswith(NO_INDEX)
-    assert ok(rt, "overview")["knowledge"]["missing_links"] is None
+    assert ok(rt, "overview")["chunk_index"] is False
 
 
 def test_search_by_meaning(rt, embedded):

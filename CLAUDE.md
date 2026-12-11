@@ -36,7 +36,7 @@ Read the relevant document before changing an area, and update it when the chang
 
 - The API and the web app run as two processes on two ports (see `README.md`).
 - The web app's types are generated from the API's response models. After changing a response model, regenerate them (`npm run gen:api` in `web/`); a test fails when they are stale.
-- Navigation follows `docs/feature-map.md`: a new feature goes where the feature map puts it.
+- Navigation follows `docs/feature-map.md`: a new feature goes where the feature map puts it, as a tab in `web/src/sections.ts` with a `description`: one short sentence on what the feature is for, from its question in the feature map. Home and the tab's tooltip show it.
 
 ## Before calling work done
 

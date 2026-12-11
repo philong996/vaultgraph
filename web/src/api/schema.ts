@@ -217,23 +217,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/knowledge/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Summary */
-        get: operations["summary_api_knowledge_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/neighbourhood": {
         parameters: {
             query?: never;
@@ -736,40 +719,6 @@ export interface components {
             error?: string | null;
             /** Rows */
             rows: components["schemas"]["HubRow"][];
-        };
-        /**
-         * KnowledgeSummary
-         * @description A count for each knowledge feature, with the non-empty counts the tabs show first.
-         */
-        KnowledgeSummary: {
-            /** Hierarchy Edges */
-            hierarchy_edges: number;
-            /** Hierarchy Problems */
-            hierarchy_problems: number;
-            /** Hierarchy Roots */
-            hierarchy_roots: number;
-            /** Hubs */
-            hubs: number;
-            /** Hubs Error */
-            hubs_error: string | null;
-            /** Last Synced At */
-            last_synced_at: string | null;
-            /** Missing Links */
-            missing_links?: number | null;
-            /** Most Wanted */
-            most_wanted: number;
-            /** Open Questions */
-            open_questions: number;
-            /** Orphans */
-            orphans: number;
-            /** Orphans Empty */
-            orphans_empty: number;
-            /** Reading Gap */
-            reading_gap: number;
-            /** Reading Gap Not Started */
-            reading_gap_not_started: number;
-            /** Rule Candidates */
-            rule_candidates: number;
         };
         /** LabelCount */
         LabelCount: {
@@ -1539,26 +1488,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Rule"][];
-                };
-            };
-        };
-    };
-    summary_api_knowledge_summary_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KnowledgeSummary"];
                 };
             };
         };

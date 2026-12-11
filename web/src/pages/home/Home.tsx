@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { useGraphHealth, useHealth, useHubs, useMostWanted, useRules, useSummary } from "../../api/hooks";
+import { useGraphHealth, useHealth, useHubs, useMostWanted, useRules } from "../../api/hooks";
 import { NoteLink } from "../../components/NoteLink";
 import { ErrorBox } from "../../components/QueryState";
 import { firstTab, SECTIONS, type Section } from "../../sections";
@@ -33,7 +33,6 @@ function HealthStrip() {
 }
 
 function SectionCard({ section, preview }: { section: Section; preview: ReactNode }) {
-  const summary = useSummary();
   return (
     <article className="section-card">
       <h2 className="question">
@@ -42,10 +41,8 @@ function SectionCard({ section, preview }: { section: Section; preview: ReactNod
       <ul className="card-tabs">
         {section.tabs.map((t) => (
           <li key={t.id}>
-            <Link to={`${section.path}/${t.id}`}>
-              <span className="card-count">{(summary.data && t.count?.(summary.data)) ?? "–"}</span>
-              <span>{t.label}</span>
-            </Link>
+            <Link to={`${section.path}/${t.id}`}>{t.label}</Link>
+            <p className="card-description">{t.description}</p>
           </li>
         ))}
       </ul>
@@ -135,6 +132,7 @@ export function Home() {
           <input id="home-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="tham ái là gì, data lineage, …" />
           <button type="submit">Search</button>
         </div>
+        <p className="card-description">{recall.tabs[0].description}</p>
       </form>
     </div>
   );

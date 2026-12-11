@@ -1,9 +1,8 @@
 """Knowledge features (Phase 3, no LLM): most-wanted notes, orphans, reading gap,
 open questions, hub notes, hierarchy, and inference-rule candidates.
 
-Each feature has one function that runs its named query; `collect()` calls them
-all, and `summary()` counts what it found. Hierarchy building, filtering it to one
-note, and rule suggestions are pure, so they can be tested without Neo4j. The
+Each feature has one function that runs its named query. Hierarchy building,
+filtering it to one note, and rule suggestions are pure, so they can be tested without Neo4j. The
 Pydantic models are the records the API and the MCP server return.
 """
 
@@ -11,21 +10,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import BaseModel
 
 from vaultgraph.analytics import hubs
 from vaultgraph.config import Settings
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.reports.graph_health import last_synced
-from vaultgraph.suggestions import missing_links as ml
 from vaultgraph.text import note_title
-
-if TYPE_CHECKING:
-    from vaultgraph.runtime import Runtime
 
 Rows = list[dict[str, Any]]
 
@@ -57,43 +49,7 @@ class Forest:
     several_parents: dict[str, list[str]] = field(default_factory=dict)  # child -> its BELONG_TO parents
 
 
-@dataclass
-class Knowledge:
-    vault: Path | None = None
-    last_synced_at: datetime | None = None
-    most_wanted: Rows = field(default_factory=list)
-    orphans: Rows = field(default_factory=list)
-    reading_gap: Rows = field(default_factory=list)
-    open_questions: Rows = field(default_factory=list)
-    hubs: hubs.Hubs = field(default_factory=hubs.Hubs)
-    hierarchy: Forest = field(default_factory=Forest)
-    rules: dict[str, Rows] = field(default_factory=dict)  # rule -> rows with a, b, c, suggest
-
-    @property
-    def rule_candidates(self) -> int:
-        return sum(len(rows) for rows in self.rules.values())
-
-
 # --- Records ---------------------------------------------------------------------
-
-
-class KnowledgeSummary(BaseModel):
-    """A count for each knowledge feature, with the non-empty counts the tabs show first."""
-
-    last_synced_at: datetime | None
-    most_wanted: int
-    orphans: int
-    orphans_empty: int
-    reading_gap: int
-    reading_gap_not_started: int
-    open_questions: int
-    hubs: int
-    hubs_error: str | None
-    hierarchy_edges: int
-    hierarchy_roots: int
-    hierarchy_problems: int
-    rule_candidates: int
-    missing_links: int | None = None  # None without a vector index
 
 
 class MostWantedRow(BaseModel):
@@ -309,46 +265,3 @@ def rules(client: GraphClient) -> list[Rule]:
         Rule(rule=rule, title=title, pattern=pattern, relation=relation, rows=found.get(rule, []))
         for rule, (title, pattern, relation) in RULES.items()
     ]
-
-
-def collect(client: GraphClient, settings: Settings, hub_limit: int = HUB_LIMIT) -> Knowledge:
-    return Knowledge(
-        vault=settings.vault.path,
-        last_synced_at=last_synced(client),
-        most_wanted=most_wanted(client),
-        orphans=orphans(client),
-        reading_gap=reading_gap(client, settings),
-        open_questions=open_questions(client),
-        hierarchy=forest(client),
-        rules=rule_candidates(client),
-        hubs=hubs.rank(client, limit=hub_limit),
-    )
-
-
-
-def summary(client: GraphClient, settings: Settings, missing_links: int | None = None) -> KnowledgeSummary:
-    """A count for each feature. `missing_links` is counted by the caller, which caches the
-    all-pairs pass behind it; None without a vector index."""
-    k = collect(client, settings)
-    return KnowledgeSummary(
-        last_synced_at=k.last_synced_at,
-        most_wanted=len(k.most_wanted),
-        orphans=len(k.orphans),
-        orphans_empty=sum(r["empty"] for r in k.orphans),
-        reading_gap=len(k.reading_gap),
-        reading_gap_not_started=sum(r["empty"] for r in k.reading_gap),
-        open_questions=len(k.open_questions),
-        hubs=len(k.hubs.rows),
-        hubs_error=k.hubs.error,
-        hierarchy_edges=len(k.hierarchy.edges),
-        hierarchy_roots=len(k.hierarchy.roots),
-        hierarchy_problems=len(k.hierarchy.cycles) + len(k.hierarchy.several_parents),
-        rule_candidates=k.rule_candidates,
-        missing_links=missing_links,
-    )
-
-
-def current_summary(rt: Runtime) -> KnowledgeSummary:
-    """The summary with the missing links counted from the process's cached all-pairs pass."""
-    count = len(ml.missing_link_pairs(rt)) if ml.has_index(rt.client) else None
-    return summary(rt.client, rt.settings, count)

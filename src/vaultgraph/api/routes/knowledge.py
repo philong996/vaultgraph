@@ -1,4 +1,4 @@
-"""The knowledge features: a summary, and one endpoint per feature."""
+"""The knowledge features: one endpoint per feature."""
 
 from __future__ import annotations
 
@@ -6,18 +6,13 @@ from fastapi import APIRouter, Depends, Query
 
 from vaultgraph.api.deps import client, state
 from vaultgraph.api.models import (
-    Hierarchy, Hubs, KnowledgeSummary, MostWantedRow, OpenQuestionRow, OrphanRow, ReadingGapRow, Rule,
+    Hierarchy, Hubs, MostWantedRow, OpenQuestionRow, OrphanRow, ReadingGapRow, Rule,
 )
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.reports import knowledge
 from vaultgraph.runtime import Runtime
 
 router = APIRouter(prefix="/knowledge")
-
-
-@router.get("/summary", response_model=KnowledgeSummary)
-def summary(st: Runtime = Depends(state)) -> KnowledgeSummary:
-    return knowledge.current_summary(st)
 
 
 @router.get("/most-wanted", response_model=list[MostWantedRow])

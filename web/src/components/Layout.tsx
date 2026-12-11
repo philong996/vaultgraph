@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { useHealth, useSummary } from "../api/hooks";
+import { useHealth } from "../api/hooks";
 import { firstTab, SECTIONS, sectionOf } from "../sections";
 import { GoToNote } from "./GoToNote";
 
@@ -26,14 +26,12 @@ function StatusDot() {
 function TabBar() {
   const { pathname } = useLocation();
   const section = sectionOf(pathname);
-  const summary = useSummary();
   if (!section || section.tabs.length < 2) return null;
   return (
     <nav className="tab-bar" aria-label={`${section.label} pages`}>
       {section.tabs.map((t) => (
-        <NavLink key={t.id} to={`${section.path}/${t.id}`} className="tab">
+        <NavLink key={t.id} to={`${section.path}/${t.id}`} className="tab" title={t.description}>
           {t.label}
-          {summary.data && t.count && t.count(summary.data) != null ? <span className="count">{t.count(summary.data)}</span> : null}
         </NavLink>
       ))}
     </nav>

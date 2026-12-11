@@ -28,7 +28,7 @@ web/
 └── src/
     ├── main.tsx        # router, QueryClient, fonts
     ├── App.tsx         # routes: sections and their tabs, note, notes, edges, health
-    ├── sections.ts     # the sections (the feature map's groups), their questions, tabs, tab counts, old routes
+    ├── sections.ts     # the sections (the feature map's groups), their questions, tabs with their descriptions, old routes
     ├── names.ts        # file names, relation names, obsidian:// URLs, NFC case-folding
     ├── listFilters.ts  # filter definitions shared by the list pages, with FilterBar
     ├── *Filters.ts     # one per filtered list: notes, edges, missing links, reading gap
@@ -57,7 +57,7 @@ These carry most of the app; a new feature page is mostly a composition of them.
 
 | Component | Does | First used |
 | --- | --- | --- |
-| `Layout` | Top bar (the feature map's groups, go-to-note box, status dot, refresh) and the current section's tab bar with counts | now |
+| `Layout` | Top bar (the feature map's groups, go-to-note box, status dot, refresh) and the current section's tab bar, each tab's description as its tooltip | now |
 | `NoteLink` | File name, its type as a short coloured tag (`LabelMark`: EVG, LIT, REF, ART; the full type on hover), link to the note page, "open in Obsidian" (`obsidian://open?vault=…&file=…`) | now |
 | `NoteSearchBox` | A box that finds a note by title; the go-to-note box and Relationship explanation's two ends | now |
 | `DataTable` | Sort by column, text filter, row count, toggles, pages (`pageSize`); state in the URL so a view can be bookmarked | now |

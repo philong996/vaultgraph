@@ -37,7 +37,7 @@ from vaultgraph.paths import PathExplanation
 from vaultgraph.reports import graph_health, knowledge
 from vaultgraph.reports.graph_health import EdgeCount, LabelCount, SubtypeCount
 from vaultgraph.reports.knowledge import (
-    Hierarchy, Hubs, KnowledgeSummary, MostWantedRow, OpenQuestionRow, OrphanRow, ReadingGapRow, Rule,
+    Hierarchy, Hubs, MostWantedRow, OpenQuestionRow, OrphanRow, ReadingGapRow, Rule,
 )
 from vaultgraph.runtime import Runtime
 from vaultgraph.suggestions import blocks as bl
@@ -116,7 +116,6 @@ class Overview(BaseModel):
     edges_by_type: list[EdgeCount]
     checks: list[CheckResult]
     duplicate_titles: int
-    knowledge: KnowledgeSummary  # the count behind each knowledge tool
     chunk_index: bool  # whether search, similar_notes, suggest_links, compare_notes can run
     chunks: int
 
@@ -234,9 +233,9 @@ def build_server(rt: Runtime) -> MCPServer:
     @tool
     def overview() -> Overview:
         """Start here: how many notes of each type and subtype, edges by relation, the graph's
-        health checks, when it was last synced, the size of each knowledge feature (most wanted,
-        orphans, reading gap, open questions, hubs, hierarchy, rule candidates, missing links),
-        and whether the chunk index for search by meaning exists."""
+        health checks, when it was last synced, and whether the chunk index for search by
+        meaning exists. To see a knowledge feature, call its tool: the list tools also give their
+        `total`."""
         h = graph_health.report(g, s)
         index = ml.has_index(g)
         return Overview(
@@ -244,7 +243,6 @@ def build_server(rt: Runtime) -> MCPServer:
                                     "by_label", "by_subtype", "edges_by_type"}),
             checks=[CheckResult(name=c.name, title=c.title, passed=c.passed, failing=len(c.rows)) for c in h.checks],
             duplicate_titles=len(h.duplicate_titles),
-            knowledge=knowledge.current_summary(rt),
             chunk_index=index,
             chunks=store.chunk_count(g),
         )

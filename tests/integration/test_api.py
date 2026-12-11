@@ -54,15 +54,8 @@ def test_graph_health(api):
     assert {r["label"] for r in h["by_label"]} == {"Evergreen", "Literature"}
 
 
-def test_knowledge_summary_matches_the_feature_endpoints(api):
-    s = get(api, "/knowledge/summary")
-    assert s["most_wanted"] == len(get(api, "/knowledge/most-wanted")) == 1
-    orphans = get(api, "/knowledge/orphans")
-    assert s["orphans"] == len(orphans) and s["orphans_empty"] == sum(o["empty"] for o in orphans)
-    assert s["reading_gap"] == len(get(api, "/knowledge/reading-gap"))
-    assert s["open_questions"] == len(get(api, "/knowledge/open-questions")) == 1
-    assert s["hierarchy_problems"] == 2  # one cycle, one note with two parents
-    assert s["rule_candidates"] == sum(len(r["rows"]) for r in get(api, "/knowledge/rules"))
+def test_there_is_no_knowledge_summary(api):
+    assert api.get("/api/knowledge/summary").status_code == 404
 
 
 def test_most_wanted_rows(api):

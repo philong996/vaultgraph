@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SECTIONS } from "../sections";
 import { orphans, renderApp } from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -15,12 +16,34 @@ describe("navigation", () => {
     expect(await screen.findByTestId("where")).toHaveTextContent("/evaluate/orphans?q=ada");
   });
 
-  it("shows the tab counts, non-empty where the tab hides empty notes", async () => {
+  it("shows the tabs in the feature map's order, by name, with what each is for on hover", async () => {
     renderApp("/evaluate/orphans", { "/knowledge/orphans": orphans });
     const tabs = await screen.findByRole("navigation", { name: "Evaluate pages" });
-    const links = await within(tabs).findAllByRole("link");
+    const links = within(tabs).getAllByRole("link");
     // The feature map's order (docs/feature-map.md, Evaluate).
-    expect(links.map((a) => a.textContent)).toEqual(["Reading gap404", "Most-wanted796", "Orphans156", "Open questions20"]);
+    expect(links.map((a) => a.textContent)).toEqual(["Reading gap", "Most-wanted", "Orphans", "Open questions"]);
+    expect(links[2]).toHaveAttribute("title", "Notes with no link in or out.");
+  });
+
+  it("gives every tab a description", () => {
+    const tabs = SECTIONS.flatMap((s) => s.tabs);
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const t of tabs) expect(t.description.trim(), t.id).not.toBe("");
+  });
+
+  it("lists each feature on Home with what it is for, and no counts", async () => {
+    renderApp("/");
+    const cards = await screen.findAllByRole("article");
+    for (const s of SECTIONS.filter((s) => ["connect", "understand", "evaluate"].includes(s.id))) {
+      const card = cards.find((c) => within(c).queryByRole("heading", { name: s.question }))!;
+      expect(card, s.id).toBeTruthy();
+      for (const t of s.tabs) {
+        expect(within(card).getByRole("link", { name: t.label })).toBeInTheDocument();
+        expect(within(card).getByText(t.description)).toBeInTheDocument();
+      }
+    }
+    const search = screen.getByRole("search");
+    expect(within(search).getByText(SECTIONS.find((s) => s.id === "recall")!.tabs[0].description)).toBeInTheDocument();
   });
 
   it("shows no tab bar for a section with one page", async () => {
@@ -32,7 +55,7 @@ describe("navigation", () => {
   it("has Understand's tabs: Hub notes, Hierarchy, then Relationship explanation", async () => {
     renderApp("/understand/relationship");
     const tabs = await screen.findByRole("navigation", { name: "Understand pages" });
-    expect(within(tabs).getAllByRole("link").map((a) => a.textContent?.replace(/\d+$/, ""))).toEqual(
+    expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual(
       ["Hub notes", "Hierarchy", "Relationship explanation"],
     );
   });

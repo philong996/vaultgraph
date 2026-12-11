@@ -61,21 +61,22 @@ def names(rows, key="path"):
 
 def test_each_knowledge_query(small):
     s, g = small
-    k = knowledge.collect(g, s)
-    assert [(r["target"], r["notes"]) for r in k.most_wanted] == [("missing note", 2)]
-    assert names([{"path": p} for p in k.most_wanted[0]["sources"]]) == ["Answered Q", "Open Q"]
+    wanted = knowledge.most_wanted(g)
+    assert [(r["target"], r["notes"]) for r in wanted] == [("missing note", 2)]
+    assert names([{"path": p} for p in wanted[0]["sources"]]) == ["Answered Q", "Open Q"]
 
-    assert {n: r["empty"] for n, r in zip(names(k.orphans), sorted(k.orphans, key=lambda r: r["path"].rsplit("/", 1)[-1]))} \
+    orphans = knowledge.orphans(g)
+    assert {n: r["empty"] for n, r in zip(names(orphans), sorted(orphans, key=lambda r: r["path"].rsplit("/", 1)[-1]))} \
         == {"Empty lonely": True, "Lonely": False, "Not started": True, "Unread": False}
-    assert names(k.reading_gap) == ["Not started", "Unread"]
-    assert names(k.open_questions) == ["Open Q"]
+    assert names(knowledge.reading_gap(g, s)) == ["Not started", "Unread"]
+    assert names(knowledge.open_questions(g)) == ["Open Q"]
 
-    h = k.hierarchy
+    h = knowledge.forest(g)
     assert h.cycles == [["Evergreen/Cyc A.md", "Evergreen/Cyc B.md"]]
     assert h.several_parents == {"Evergreen/Two parents.md": ["Evergreen/Other.md", "Evergreen/Root.md"]}
     assert sorted(r.path.rsplit("/", 1)[-1] for r in h.roots) == ["Other.md", "Root.md"]
 
-    got = {rule: [(names([{"path": r["a"]}])[0], r["suggest"]) for r in rows] for rule, rows in k.rules.items()}
+    got = {rule: [(names([{"path": r["a"]}])[0], r["suggest"]) for r in rows] for rule, rows in knowledge.rule_candidates(g).items()}
     assert got == {
         "instance_belong": [("Inst", "(belong-to:: [[Root]])")],
         "belong_chain": [("Leaf", "(belong-to:: [[Root]])")],
@@ -113,8 +114,6 @@ def test_failed_ranking_still_drops_the_gds_graph(small, db):
     assert db.execute_query("CALL gds.graph.list() YIELD graphName RETURN count(*) AS c").records[0]["c"] == 0
 
 
-def test_graph_health_passes_and_agrees_with_knowledge(small):
+def test_graph_health_passes(small):
     s, g = small
-    health = graph_health.collect(g, s)
-    assert health.failed_checks == {}
-    assert knowledge.collect(g, s).last_synced_at == health.last_synced_at
+    assert graph_health.collect(g, s).failed_checks == {}

@@ -943,106 +943,6 @@
         "title": "Hubs",
         "type": "object"
       },
-      "KnowledgeSummary": {
-        "description": "A count for each knowledge feature, with the non-empty counts the tabs show first.",
-        "properties": {
-          "hierarchy_edges": {
-            "title": "Hierarchy Edges",
-            "type": "integer"
-          },
-          "hierarchy_problems": {
-            "title": "Hierarchy Problems",
-            "type": "integer"
-          },
-          "hierarchy_roots": {
-            "title": "Hierarchy Roots",
-            "type": "integer"
-          },
-          "hubs": {
-            "title": "Hubs",
-            "type": "integer"
-          },
-          "hubs_error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hubs Error"
-          },
-          "last_synced_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Synced At"
-          },
-          "missing_links": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Missing Links"
-          },
-          "most_wanted": {
-            "title": "Most Wanted",
-            "type": "integer"
-          },
-          "open_questions": {
-            "title": "Open Questions",
-            "type": "integer"
-          },
-          "orphans": {
-            "title": "Orphans",
-            "type": "integer"
-          },
-          "orphans_empty": {
-            "title": "Orphans Empty",
-            "type": "integer"
-          },
-          "reading_gap": {
-            "title": "Reading Gap",
-            "type": "integer"
-          },
-          "reading_gap_not_started": {
-            "title": "Reading Gap Not Started",
-            "type": "integer"
-          },
-          "rule_candidates": {
-            "title": "Rule Candidates",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "last_synced_at",
-          "most_wanted",
-          "orphans",
-          "orphans_empty",
-          "reading_gap",
-          "reading_gap_not_started",
-          "open_questions",
-          "hubs",
-          "hubs_error",
-          "hierarchy_edges",
-          "hierarchy_roots",
-          "hierarchy_problems",
-          "rule_candidates"
-        ],
-        "title": "KnowledgeSummary",
-        "type": "object"
-      },
       "LabelCount": {
         "properties": {
           "label": {
@@ -2714,24 +2614,6 @@
           }
         },
         "summary": "Rules"
-      }
-    },
-    "/api/knowledge/summary": {
-      "get": {
-        "operationId": "summary_api_knowledge_summary_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KnowledgeSummary"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Summary"
       }
     },
     "/api/neighbourhood": {

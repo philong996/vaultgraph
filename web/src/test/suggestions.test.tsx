@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
 import { pageNumbers } from "../components/DataTable";
-import { health, renderApp, summary } from "./helpers";
+import { health, renderApp } from "./helpers";
 
 vi.mock("../components/GraphView", () => ({ GraphView: () => <div data-testid="graph" /> }));
 
@@ -33,7 +33,7 @@ describe("Connect tabs", () => {
     expect(await screen.findByTestId("where")).toHaveTextContent("/connect/missing-links");
     const tabs = await screen.findByRole("navigation", { name: "Connect pages" });
     const names = await within(tabs).findAllByRole("link");
-    expect(names.map((a) => a.textContent)).toEqual(["Suggested links3", "Logical inference2"]);
+    expect(names.map((a) => a.textContent)).toEqual(["Suggested links", "Logical inference"]);
   });
 
   it("keeps Logical inference at its route, and the old route still lands on it", async () => {
@@ -42,15 +42,9 @@ describe("Connect tabs", () => {
     expect(screen.getByTestId("where")).toHaveTextContent("/connect/logical-inference");
   });
 
-  it("without a vector index, shows no count on Suggested links and says to run embed", async () => {
-    renderApp("/connect/missing-links", {
-      "/knowledge/summary": { ...summary, missing_links: null },
-      "/suggestions/missing-links": noIndex,
-    });
+  it("without a vector index, says to run embed", async () => {
+    renderApp("/connect/missing-links", { "/suggestions/missing-links": noIndex });
     expect(await screen.findByText(/No chunk index yet/)).toBeInTheDocument();
-    const tabs = screen.getByRole("navigation", { name: "Connect pages" });
-    await within(tabs).findByText("2");
-    expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual(["Suggested links", "Logical inference2"]);
   });
 });
 

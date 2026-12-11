@@ -1,17 +1,14 @@
 // The sections of the top bar and their tabs, grouped by the job they do as in
-// docs/feature-map.md: Connect, Understand, Evaluate, Recall, and later Act,
-// after Home and Graph health.
+// docs/feature-map.md: Connect, Understand, Evaluate, Recall, after Home and
+// Graph health.
 // Each tab is one feature, named as the feature map names it.
-import type { S } from "./api/client";
-
-type Summary = S["KnowledgeSummary"];
 
 export interface Tab {
   id: string;
   label: string;
-  // The count on the tab: what the tab shows first (empty notes hidden by default);
-  // null when its data doesn't exist yet (no vector index for Suggested links).
-  count?: (s: Summary) => number | null | undefined;
+  // What the tab is for, in one short sentence from the feature's question in the
+  // feature map; the tab's page has the details. Shown on Home and as the tab's tooltip.
+  description: string;
 }
 
 export interface Section {
@@ -32,8 +29,8 @@ export const SECTIONS: Section[] = [
     path: "/connect",
     question: "Which relationships are not written yet?",
     tabs: [
-      { id: "missing-links", label: "Suggested links", count: (s) => s.missing_links },
-      { id: "logical-inference", label: "Logical inference", count: (s) => s.rule_candidates },
+      { id: "missing-links", label: "Suggested links", description: "Pairs of notes about related things that aren't linked yet: links worth writing." },
+      { id: "logical-inference", label: "Logical inference", description: "Relationships inferred by rules from the ones you wrote." },
     ],
   },
   {
@@ -42,9 +39,9 @@ export const SECTIONS: Section[] = [
     path: "/understand",
     question: "What is the shape of my knowledge?",
     tabs: [
-      { id: "hubs", label: "Hub notes", count: (s) => s.hubs },
-      { id: "hierarchy", label: "Hierarchy", count: (s) => s.hierarchy_roots },
-      { id: "relationship", label: "Relationship explanation" },
+      { id: "hubs", label: "Hub notes", description: "Your core ideas: the notes most links lead to." },
+      { id: "hierarchy", label: "Hierarchy", description: "The tree your hierarchy relations build, with cycles and notes that have two parents." },
+      { id: "relationship", label: "Relationship explanation", description: "The shortest paths from note A to note B." },
     ],
   },
   {
@@ -53,10 +50,10 @@ export const SECTIONS: Section[] = [
     path: "/evaluate",
     question: "Where is my knowledge strong or weak?",
     tabs: [
-      { id: "reading-gap", label: "Reading gap", count: (s) => s.reading_gap },
-      { id: "most-wanted", label: "Most-wanted", count: (s) => s.most_wanted },
-      { id: "orphans", label: "Orphans", count: (s) => s.orphans - s.orphans_empty },
-      { id: "open-questions", label: "Open questions", count: (s) => s.open_questions },
+      { id: "reading-gap", label: "Reading gap", description: "Literature notes you've read but not yet turned into Evergreen notes, block by block." },
+      { id: "most-wanted", label: "Most-wanted", description: "Notes you link to but haven't written, ranked by how many notes want them." },
+      { id: "orphans", label: "Orphans", description: "Notes with no link in or out." },
+      { id: "open-questions", label: "Open questions", description: "Question notes with no argument or theory linked yet." },
     ],
   },
   {
@@ -64,7 +61,9 @@ export const SECTIONS: Section[] = [
     label: "Recall",
     path: "/recall",
     question: "What do my notes say about this?",
-    tabs: [{ id: "search", label: "Search" }],
+    tabs: [
+      { id: "search", label: "Search", description: "Find passages by meaning or by words, in Vietnamese or English, with or without accents." },
+    ],
   },
 ];
 
