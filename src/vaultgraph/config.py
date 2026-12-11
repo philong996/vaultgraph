@@ -60,10 +60,49 @@ class FrontmatterEdge(BaseModel):
         return v
 
 
+Side = Literal["north", "south", "west", "east"]
+SIDES: tuple[str, ...] = get_args(Side)
+
+
+class CompassRelation(BaseModel):
+    """Where a relation sits around a note, and what it is called from each end."""
+
+    side: Side
+    name: str  # written in this note: "Belongs to"
+    inverse: str  # written in the other note: "Members"
+    question: str  # the question the relation answers, shown on an empty side
+
+
+class CompassConfig(BaseModel):
+    sides: dict[Side, str] = {}  # what each side means: north -> "More general"
+    relations: dict[str, CompassRelation] = {}  # vault key -> placement, in the order rows show
+
+    @model_validator(mode="after")
+    def _check_sides(self) -> CompassConfig:
+        missing = [s for s in SIDES if not (self.sides.get(s) or "").strip()]
+        if missing:
+            raise ValueError(f"compass.sides needs a name for {', '.join(missing)}")
+        return self
+
+
 class RelationsConfig(BaseModel):
     vocabulary: list[str] = []
     symmetric: list[str] = []
+    compass: CompassConfig | None = None
     frontmatter_edges: list[FrontmatterEdge] = []
+
+    @model_validator(mode="after")
+    def _check_compass(self) -> RelationsConfig:
+        if self.compass is None:
+            return self
+        vocab = [v.strip() for v in self.vocabulary]
+        missing = [v for v in vocab if v not in self.compass.relations]
+        if missing:
+            raise ValueError(f"compass.relations has no entry for {', '.join(missing)}")
+        extra = [k for k in self.compass.relations if k not in vocab]
+        if extra:
+            raise ValueError(f"compass.relations lists {', '.join(extra)}, which is not in the vocabulary")
+        return self
 
     @model_validator(mode="after")
     def _check_frontmatter_edges(self) -> RelationsConfig:

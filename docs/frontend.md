@@ -62,6 +62,7 @@ These carry most of the app; a new feature page is mostly a composition of them.
 | `NoteSearchBox` | A box that finds a note by title; the go-to-note box and Relationship explanation's two ends | now |
 | `DataTable` | Sort by column, text filter, row count, toggles, pages (`pageSize`); state in the URL so a view can be bookmarked | now |
 | `FilterBar` | The filters of a list page, from its `FilterDef`s | Notes, Edges |
+| `Compass` | A note's relations as a cross around a centre card (one column when its panel is narrow, by a container query), each side headed by arrow, name, count, and compass key; notes as chips (title and subtype) that open the note; the plain links, other links, and missing notes under it, also as chips | note page |
 | `Tree` | Collapsible nested list with a relation marker per child | now (hierarchy) |
 | `GraphView` | Cytoscape.js over a `Graph` model: colors by label, typed edges labeled, click opens a note, truncated notice | now (neighbourhood) |
 | Search hit (in `pages/recall/`) | A chunk's note, heading path, excerpt with highlights, score | now (search) |

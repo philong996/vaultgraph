@@ -294,6 +294,171 @@
         "title": "ChunkText",
         "type": "object"
       },
+      "Compass": {
+        "description": "A note's relations placed around it: north the more general ideas, south the more\nspecific ones and what follows, west the alike, east the contrasts.",
+        "properties": {
+          "east": {
+            "$ref": "#/components/schemas/CompassSide"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "links_in": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EdgeNote"
+            },
+            "title": "Links In",
+            "type": "array"
+          },
+          "links_out": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EdgeNote"
+            },
+            "title": "Links Out",
+            "type": "array"
+          },
+          "north": {
+            "$ref": "#/components/schemas/CompassSide"
+          },
+          "other": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CompassRow"
+            },
+            "title": "Other",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "south": {
+            "$ref": "#/components/schemas/CompassSide"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unresolved": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved",
+            "type": "array"
+          },
+          "west": {
+            "$ref": "#/components/schemas/CompassSide"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "north",
+          "south",
+          "west",
+          "east"
+        ],
+        "title": "Compass",
+        "type": "object"
+      },
+      "CompassRow": {
+        "properties": {
+          "direction": {
+            "enum": [
+              "out",
+              "in",
+              "both"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relation",
+          "direction",
+          "label",
+          "notes"
+        ],
+        "title": "CompassRow",
+        "type": "object"
+      },
+      "CompassSide": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "questions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CompassRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "side": {
+            "enum": [
+              "north",
+              "south",
+              "west",
+              "east"
+            ],
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "side",
+          "name",
+          "rows"
+        ],
+        "title": "CompassSide",
+        "type": "object"
+      },
       "DuplicateTitle": {
         "properties": {
           "paths": {
@@ -386,6 +551,17 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
           },
           "title": {
             "title": "Title",
@@ -2762,6 +2938,48 @@
           }
         },
         "summary": "Note Blocks"
+      }
+    },
+    "/api/note/compass": {
+      "get": {
+        "description": "The note's relations placed around it: north, south, west, east, and the links on no side.",
+        "operationId": "note_compass_api_note_compass_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path",
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Compass"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Note Compass"
       }
     },
     "/api/note/similar": {

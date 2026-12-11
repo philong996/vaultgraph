@@ -105,6 +105,25 @@ def test_note_edges_by_type(api):
     assert n["chunks"] == 1 and "body_hash" not in n["properties"]
 
 
+def test_the_compass_of_a_note(api):
+    c = get(api, "/note/compass", path="Evergreen/Mid.md")
+    assert (c["title"], c["label"], c["subtype"]) == ("Mid", "Evergreen", "concept")
+
+    def rows(side):
+        return [(r["label"], r["direction"], [(n["title"], n["subtype"]) for n in r["notes"]]) for r in c[side]["rows"]]
+
+    assert rows("north") == [("Belongs to", "out", [("Root", "concept")])]
+    assert rows("south") == [("Members", "in", [("Leaf", "concept")]), ("Examples", "in", [("Inst", "concept")])]
+    assert c["west"]["rows"] == [] and c["west"]["questions"]
+    # Every link to or from Mid comes with a typed relation, so no plain link is left.
+    assert c["links_out"] == [] and c["links_in"] == []
+    other = get(api, "/note/compass", path="Evergreen/Other.md")
+    assert [(r["label"], [n["title"] for n in r["notes"]]) for r in other["south"]["rows"]] == [
+        ("Members", ["Two parents"]), ("Parts", ["Part"]),
+    ]
+    assert api.get("/api/note/compass", params={"path": "Evergreen/Nope.md"}).status_code == 404
+
+
 def test_note_properties_of_literature(api):
     n = get(api, "/note", path="Literature/Read.md")
     assert n["label"] == "Literature" and "title_key" not in n["properties"]

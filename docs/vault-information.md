@@ -91,7 +91,7 @@ Section conventions by type:
 
 Long already writes **typed inline Dataview relations** inside note bodies, in the form `(relation:: [[Target]])`, usually as a line "This belongs to (belong-to:: [[X]])". These are explicit, user-authored typed edges and should be ingested as ground truth (and used as the extraction vocabulary + few-shot examples).
 
-Observed vocabulary:
+Observed vocabulary (each relation's side and names on the note page's compass are in `relations.compass` in `config.yaml`):
 
 | Key | Meaning | Example |
 | --- | --- | --- |

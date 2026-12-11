@@ -28,7 +28,7 @@ pytestmark = pytest.mark.integration
 DIMS = 32
 TWIN_A, TWIN_B = "Evergreen/Twin A.md", "Evergreen/Twin B.md"
 TOOLS = {
-    "overview", "note_edges", "neighbourhood", "list_edges",
+    "overview", "note_edges", "note_compass", "neighbourhood", "list_edges",
     "most_wanted", "orphans", "reading_gap", "open_questions", "hub_notes", "hierarchy", "rule_candidates",
     "search", "similar_notes", "extraction_coverage", "suggest_links", "compare_notes", "explain_path",
 }
@@ -156,6 +156,15 @@ def test_a_note_by_its_title_without_accents(rt, api):
         assert e[k] == n[k], k
     assert "properties" not in e and "tags" not in e
     assert "no note is called" in error(rt, "note_edges", note="no such note anywhere")
+
+
+def test_the_compass_by_title_matches_the_api(rt, api):
+    c = ok(rt, "note_compass", note="crop rotation")
+    assert c == api("/note/compass", path="Evergreen/Crop rotation.md")
+    # The Synthetic note supports it; the note it supports isn't written yet.
+    assert [(r["label"], r["direction"]) for r in c["west"]["rows"]] == [("Supported by", "in")]
+    assert "sustainable farming" in [u.lower() for u in c["unresolved"]]
+    assert "no note is called" in error(rt, "note_compass", note="no such note anywhere")
 
 
 def test_filters_and_the_hierarchy_around_a_note(rt, api):

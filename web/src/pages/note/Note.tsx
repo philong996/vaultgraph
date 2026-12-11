@@ -1,7 +1,8 @@
 import { Suspense, lazy, useMemo } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
-import { useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote, useNoteBlocks } from "../../api/hooks";
+import { useCompass, useHealth, useHierarchy, useMostWanted, useNeighbourhood, useNote, useNoteBlocks } from "../../api/hooks";
+import { Compass } from "../../components/Compass";
 import { NoteLink, type FromState } from "../../components/NoteLink";
 import { NoteSearchBox } from "../../components/NoteSearchBox";
 import { Panel } from "../../components/Panel";
@@ -23,33 +24,24 @@ function Value({ v }: { v: unknown }) {
   return <>{s}</>;
 }
 
-// `all`: the Edges page with this note's edges on this side, as a table.
-function EdgeColumn({ title, groups, empty, all }: { title: string; groups: S["EdgeGroup"][]; empty: string; all: string }) {
-  const total = groups.reduce((n, g) => n + g.notes.length, 0);
+// The note's relations as a compass, with links to its edges on the Edges page.
+function RelationsPanel({ n, wanted }: { n: S["NoteDetail"]; wanted: (target: string) => number | undefined }) {
+  const q = useCompass(n.path);
+  const total = (groups: S["EdgeGroup"][]) => groups.reduce((sum, g) => sum + g.notes.length, 0);
+  const out = total(n.out_edges);
+  const inn = total(n.in_edges);
   return (
     <Panel
-      title={title}
-      count={total}
-      actions={total ? <Link to={all}>All {total} {title.toLowerCase()}</Link> : undefined}
-      flush
-      className="edge-panel"
+      title="Relations"
+      className="relations-panel"
+      actions={
+        <>
+          {out ? <Link to={edgesUrl({ from: n.path })}>All {out} out</Link> : null}
+          {inn ? <Link to={edgesUrl({ to: n.path })}>All {inn} in</Link> : null}
+        </>
+      }
     >
-      {groups.length === 0 ? <p className="muted panel-pad">{empty}</p> : null}
-      {groups.map((g) => (
-        <div key={g.type} className="edge-group">
-          <h3 className={g.type === "LINKS_TO" ? "edge-type plain" : "edge-type"}>
-            {relationName(g.type)} <span className="count">{g.notes.length}</span>
-          </h3>
-          <ul className="rows">
-            {g.notes.map((n) => (
-              <li key={n.path}>
-                <NoteLink path={n.path} label={n.label} />
-                {n.count && n.count > 1 ? <span className="muted"> ×{n.count}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <QueryState query={q}>{(c) => <Compass c={c} wanted={wanted} />}</QueryState>
     </Panel>
   );
 }
@@ -222,26 +214,7 @@ export function Note() {
               </Panel>
             ) : null}
 
-            <div className="columns two">
-              <EdgeColumn title="Out" groups={n.out_edges} empty="Links to no other note." all={edgesUrl({ from: n.path })} />
-              <EdgeColumn title="In" groups={n.in_edges} empty="No note links here." all={edgesUrl({ to: n.path })} />
-            </div>
-
-            {n.unresolved_targets.length ? (
-              <Panel title="Links that don't exist" count={n.unresolved_targets.length} flush>
-                <ul className="plain-list rows">
-                  {n.unresolved_targets.map((t) => {
-                    const c = wantedCount.get(fold(t));
-                    return (
-                      <li key={t}>
-                        <span className="wanted">{t}</span>
-                        {c && c > 1 ? <span className="muted"> wanted by {c} notes</span> : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Panel>
-            ) : null}
+            <RelationsPanel n={n} wanted={(t) => wantedCount.get(fold(t))} />
 
             <HierarchyPanel path={n.path} />
             <SimilarNotes path={n.path} />

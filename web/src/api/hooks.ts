@@ -40,6 +40,13 @@ export const useMissingLinks = () =>
     queryFn: () => getJson<S["MissingLink"][]>("/suggestions/missing-links"),
   });
 
+export const useCompass = (path: string) =>
+  useQuery({
+    queryKey: ["note", "compass", path],
+    queryFn: () => getJson<S["Compass"]>("/note/compass", { path }),
+    enabled: !!path,
+  });
+
 export const useNoteBlocks = (path: string) =>
   useQuery({
     queryKey: ["note", "blocks", path],

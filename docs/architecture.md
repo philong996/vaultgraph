@@ -107,6 +107,7 @@ The shared layer of principle 4. Each function takes a `GraphClient` and plain p
 | `rules` | Candidate relations with the line to paste | API, MCP |
 | `note` (`notes.py`) | One note: properties, edges in and out by type, unresolved targets | API |
 | `note_edges` (`notes.py`) | A note's edges in and out by type, unresolved targets, chunk count, without its properties | MCP |
+| `compass` (`notes.py`) | A note's relations placed around it by `relations.compass`, with the plain links, other links, and unresolved targets | API, MCP |
 | `resolve_note` (`notes.py`) | The note a path or a title names, in any case, accents optional; the candidates when several match | MCP |
 | `neighbourhood` (`notes.py`) | Notes and edges within 1–2 hops of a note, for the graph view | API, MCP |
 | `find_notes` (`notes.py`) | Notes by part of their title, for the go-to-note box | API |
@@ -180,7 +181,7 @@ obsidian_knowledge_base/
 │   │   └── knowledge.py        # most-wanted, orphans, reading gap, open questions, hierarchy, rules
 │   ├── analytics/              # P3: PageRank
 │   │   └── hubs.py
-│   ├── notes.py                # UI: note(), neighbourhood(), find_notes(), resolve_note(), note_edges()
+│   ├── notes.py                # UI: note(), compass(), neighbourhood(), find_notes(), resolve_note(), note_edges()
 │   ├── edges.py                # UI: edge_list()
 │   ├── runtime.py              # UI: what the API and the MCP server hold: settings, read-only client, embedder, cache
 │   ├── paths.py                # P3: explain_path(), the relationship explanation

@@ -1,11 +1,12 @@
 """One note and its surroundings: feature functions for the note page and the go-to-note box.
 
-`note()` returns a note's properties and edges, `neighbourhood()` the notes and
+`note()` returns a note's properties and edges, `compass()` its relations placed
+around it by `relations.compass`, `neighbourhood()` the notes and
 edges within one or two hops for the graph view, `find_notes()` notes by title,
 `note_list()` every note with the facts the notes list filters on.
 `resolve_note()` turns what an agent calls a note (a path or a title) into the
 note, and `note_edges()` is a note's edges without its properties, for the MCP server.
-The breadth-first expansion, the edge grouping, and the matching are pure, so they
+The breadth-first expansion, the edge grouping, the compass, and the matching are pure, so they
 can be tested without Neo4j.
 """
 
@@ -14,13 +15,14 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from vaultgraph.config import SIDES, CompassConfig, Settings, Side
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.graph.rows import LINKS_TO
-from vaultgraph.text import nfc, plain, words
+from vaultgraph.text import nfc, plain, relation_name, relation_type, words
 
 Rows = list[dict[str, Any]]
 
@@ -48,6 +50,7 @@ class EdgeNote(BaseModel):
     path: str
     title: str
     label: str | None = None
+    subtype: str | None = None
     count: int | None = None  # LINKS_TO only: how many times the link is written
 
 
@@ -84,6 +87,40 @@ class NoteEdges(BaseModel):
     in_edges: list[EdgeGroup] = []
     unresolved_targets: list[str] = []  # links to notes that don't exist
     chunks: int = 0
+
+
+class CompassRow(BaseModel):
+    relation: str  # as the vault writes it: belong-to
+    # out: written in this note; in: written in the other note; both: a relation whose
+    # name and inverse are the same (similar-to), whichever note wrote it
+    direction: Literal["out", "in", "both"]
+    label: str  # the relation's name (out, both) or inverse (in)
+    notes: list[EdgeNote]
+
+
+class CompassSide(BaseModel):
+    side: Side
+    name: str  # what the side means: "More general"
+    rows: list[CompassRow]
+    questions: list[str] = []  # the questions of the side's relations, only when it has no rows
+
+
+class Compass(BaseModel):
+    """A note's relations placed around it: north the more general ideas, south the more
+    specific ones and what follows, west the alike, east the contrasts."""
+
+    path: str
+    title: str
+    label: str | None = None
+    subtype: str | None = None
+    north: CompassSide
+    south: CompassSide
+    west: CompassSide
+    east: CompassSide
+    links_out: list[EdgeNote] = []  # plain links with no other edge between the two notes
+    links_in: list[EdgeNote] = []
+    other: list[CompassRow] = []  # frontmatter edges, and typed ones the compass doesn't place
+    unresolved: list[str] = []  # links to notes that don't exist
 
 
 class NoteRow(BaseModel):
@@ -129,6 +166,11 @@ def native(v: Any) -> Any:
     return v.to_native() if hasattr(v, "to_native") else v
 
 
+def edge_note(r: dict[str, Any]) -> EdgeNote:
+    return EdgeNote(path=r["path"], title=r["title"], label=r.get("label"), subtype=r.get("subtype"),
+                    count=r.get("count") if r["type"] == LINKS_TO else None)
+
+
 def group_edges(rows: Rows) -> list[EdgeGroup]:
     """Edge rows `{type, path, title, label, count}` grouped by type.
 
@@ -137,10 +179,73 @@ def group_edges(rows: Rows) -> list[EdgeGroup]:
     """
     by_type: dict[str, list[EdgeNote]] = defaultdict(list)
     for r in rows:
-        by_type[r["type"]].append(EdgeNote(path=r["path"], title=r["title"], label=r.get("label"),
-                                           count=r.get("count") if r["type"] == LINKS_TO else None))
+        by_type[r["type"]].append(edge_note(r))
     order = sorted(by_type, key=lambda t: (t == LINKS_TO, t))
     return [EdgeGroup(type=t, notes=sorted(by_type[t], key=lambda n: n.path)) for t in order]
+
+
+OPPOSITE: dict[str, str] = {"north": "south", "south": "north", "west": "west", "east": "east"}
+
+
+def by_title(notes: list[EdgeNote]) -> list[EdgeNote]:
+    return sorted(notes, key=lambda n: (plain(n.title), n.path))
+
+
+def build_compass(head: dict[str, Any], out_rows: Rows, in_rows: Rows, unresolved: list[str],
+                  cfg: CompassConfig | None) -> Compass:
+    """Place a note's edges around it.
+
+    `head` is the note's `path`, `title`, `label`, `subtype`; `out_rows` and `in_rows` its
+    edges as `{type, path, title, label, subtype, count}`. A relation written in this note
+    goes to its side under its name; written in the other note, under its inverse, on the
+    opposite side for north and south. A relation whose name and inverse are the same
+    is one row, each note once. A plain link is listed only when no other edge joins the
+    two notes. A note's links to itself are left out.
+    """
+    me = head["path"]
+    out_rows = [r for r in out_rows if r["path"] != me]
+    in_rows = [r for r in in_rows if r["path"] != me]
+    relations = cfg.relations if cfg else {}
+    placed = {relation_type(k): k for k in relations}
+
+    def notes_of(rows: Rows, edge_type: str) -> list[EdgeNote]:
+        return [edge_note(r) for r in rows if r["type"] == edge_type]
+
+    named: dict[str, list[CompassRow]] = {s: [] for s in SIDES}
+    inverse: dict[str, list[CompassRow]] = {s: [] for s in SIDES}
+    for key, rel in relations.items():
+        t = relation_type(key)
+        out, inn = notes_of(out_rows, t), notes_of(in_rows, t)
+        if rel.name == rel.inverse and OPPOSITE[rel.side] == rel.side:
+            seen = {n.path: n for n in [*out, *inn]}
+            if seen:
+                named[rel.side].append(CompassRow(relation=key, direction="both", label=rel.name, notes=by_title(list(seen.values()))))
+            continue
+        if out:
+            named[rel.side].append(CompassRow(relation=key, direction="out", label=rel.name, notes=by_title(out)))
+        if inn:
+            inverse[OPPOSITE[rel.side]].append(CompassRow(relation=key, direction="in", label=rel.inverse, notes=by_title(inn)))
+
+    def side(s: str) -> CompassSide:
+        rows = named[s] + inverse[s]
+        questions = [] if rows else [r.question for r in relations.values() if r.side == s]
+        return CompassSide(side=s, name=cfg.sides[s] if cfg else s, rows=rows, questions=questions)  # type: ignore[arg-type]
+
+    other: list[CompassRow] = []
+    for direction, rows in (("out", out_rows), ("in", in_rows)):
+        for t in sorted({r["type"] for r in rows} - set(placed) - {LINKS_TO}):
+            other.append(CompassRow(relation=relation_name(t), direction=direction, label=relation_name(t),  # type: ignore[arg-type]
+                                    notes=by_title(notes_of(rows, t))))
+
+    joined = {r["path"] for r in [*out_rows, *in_rows] if r["type"] != LINKS_TO}
+    return Compass(
+        path=me, title=head["title"], label=head.get("label"), subtype=head.get("subtype"),
+        north=side("north"), south=side("south"), west=side("west"), east=side("east"),
+        links_out=by_title([n for n in notes_of(out_rows, LINKS_TO) if n.path not in joined]),
+        links_in=by_title([n for n in notes_of(in_rows, LINKS_TO) if n.path not in joined]),
+        other=other,
+        unresolved=sorted(unresolved, key=plain),
+    )
 
 
 def expand(center: str, hops: int, limit: int, fetch: Callable[[list[str]], Rows]) -> tuple[dict[str, int], dict[str, NoteRef], bool]:
@@ -193,6 +298,18 @@ def note(client: GraphClient, path: str) -> NoteDetail | None:
         in_edges=group_edges(row["in_edges"]),
         chunks=row["chunks"],
     )
+
+
+def compass(client: GraphClient, settings: Settings, path: str) -> Compass | None:
+    """The note's relations around it, placed by `relations.compass`."""
+    rows = client.run_named("notes/note", path=path)
+    if not rows:
+        return None
+    row = rows[0]
+    props = row["props"]
+    head = {"path": props["path"], "title": props["title"], "label": row["label"], "subtype": props.get("subtype")}
+    return build_compass(head, row["out_edges"], row["in_edges"], props.get("unresolved_targets") or [],
+                         settings.relations.compass)
 
 
 def neighbourhood(client: GraphClient, path: str, hops: int = 1, limit: int = 150) -> Neighbourhood | None:

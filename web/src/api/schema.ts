@@ -271,6 +271,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/note/compass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Note Compass
+         * @description The note's relations placed around it: north, south, west, east, and the links on no side.
+         */
+        get: operations["note_compass_api_note_compass_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/note/similar": {
         parameters: {
             query?: never;
@@ -524,6 +544,76 @@ export interface components {
             /** Uid */
             uid: string;
         };
+        /**
+         * Compass
+         * @description A note's relations placed around it: north the more general ideas, south the more
+         *     specific ones and what follows, west the alike, east the contrasts.
+         */
+        Compass: {
+            east: components["schemas"]["CompassSide"];
+            /** Label */
+            label?: string | null;
+            /**
+             * Links In
+             * @default []
+             */
+            links_in: components["schemas"]["EdgeNote"][];
+            /**
+             * Links Out
+             * @default []
+             */
+            links_out: components["schemas"]["EdgeNote"][];
+            north: components["schemas"]["CompassSide"];
+            /**
+             * Other
+             * @default []
+             */
+            other: components["schemas"]["CompassRow"][];
+            /** Path */
+            path: string;
+            south: components["schemas"]["CompassSide"];
+            /** Subtype */
+            subtype?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Unresolved
+             * @default []
+             */
+            unresolved: string[];
+            west: components["schemas"]["CompassSide"];
+        };
+        /** CompassRow */
+        CompassRow: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "out" | "in" | "both";
+            /** Label */
+            label: string;
+            /** Notes */
+            notes: components["schemas"]["EdgeNote"][];
+            /** Relation */
+            relation: string;
+        };
+        /** CompassSide */
+        CompassSide: {
+            /** Name */
+            name: string;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: string[];
+            /** Rows */
+            rows: components["schemas"]["CompassRow"][];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "north" | "south" | "west" | "east";
+        };
         /** DuplicateTitle */
         DuplicateTitle: {
             /** Paths */
@@ -555,6 +645,8 @@ export interface components {
             label?: string | null;
             /** Path */
             path: string;
+            /** Subtype */
+            subtype?: string | null;
             /** Title */
             title: string;
         };
@@ -1577,6 +1669,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoteBlocks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    note_compass_api_note_compass_get: {
+        parameters: {
+            query: {
+                /** @description Vault-relative path */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Compass"];
                 };
             };
             /** @description Validation Error */

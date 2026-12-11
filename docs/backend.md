@@ -59,7 +59,8 @@ Shared shapes:
 | Model | Fields | Used in |
 | --- | --- | --- |
 | `NoteRef` | `path`, `title`, `label`, `subtype` | lists that name a note |
-| `EdgeGroup` | `type`, `notes: [{path, title, label, count}]` | a note's edges in and out |
+| `EdgeGroup` | `type`, `notes: [{path, title, label, subtype, count}]` | a note's edges in and out |
+| `Compass` | the note's `path`, `title`, `label`, `subtype`; `north`, `south`, `west`, `east`, each a `CompassSide` (`name`, `rows: [{relation, direction, label, notes}]`, `questions` when it has no rows); `links_out`, `links_in`, `other`, `unresolved` | the note page's compass, `note_compass` |
 | `Neighbourhood` | `center`, `nodes: [NoteRef + ring]`, `edges: [{source, type, target}]`, `truncated` | the neighbourhood graph, in the API and the MCP server |
 | `ChunkHit` | `path`, `uid`, `heading_path`, `text`, `score` | search, by meaning and by words |
 
@@ -69,7 +70,7 @@ Shared shapes:
 | Health | System status: whether Neo4j and GDS are reachable, the vault path, the last sync, which optional data exists | UI |
 | Graph health | Counts by label, subtype, and edge type, the four checks, duplicate titles | UI |
 | Knowledge | One read endpoint per feature function, under `/api/knowledge/` (most-wanted, orphans, reading gap, open questions, hubs, hierarchy, rule candidates), with that function's parameters as query parameters | UI |
-| Notes and edges | One note with its edges, its neighbourhood, find notes by title, every note (`/api/notes/all`), every edge (`/api/edges/all`) | UI |
+| Notes and edges | One note with its edges, its compass (`GET /api/note/compass?path=`), its neighbourhood, find notes by title, every note (`/api/notes/all`), every edge (`/api/edges/all`) | UI |
 | Search | Vector and full-text search over chunks | 4 |
 | Paths | `GET /api/path?a=&b=&hops=` → `PathExplanation`: the distance (up to `paths.search_hops`), the shortest paths over every edge up to `hops` (default `paths.max_hops`), typed-richest first, at most `paths.max_paths` with the rest counted, a typed-only path when it isn't among them, and whether each end has links; each step lists its edges with their direction and evidence | 3 |
 | Missing links | `GET /api/note/similar?path=`; `GET /api/suggestions/missing-links`, the whole list; one pair in full as `GET /api/suggestions/pair?a=&b=` (every chunk of A against every chunk of B; the notes linked to both, each with its links to A and B as written, a typed link shown once rather than with its `LINKS_TO`); recall@k as `GET /api/eval/missing-links`. All `409` before `embed`; the list and the evaluation are cached until a sync or embed changes the graph | 4 |
@@ -94,6 +95,7 @@ No job queue: anything slower than an answer (re-embedding) stays a CLI command.
 | --- | --- | --- |
 | `overview` | Note and edge counts, the health checks, last sync, the chunk index; each knowledge feature is its own tool | `graph_health.report` |
 | `note_edges` | A note's edges in and out by relation, unresolved links, chunk count | `note_edges` |
+| `note_compass` | How a note relates to the notes around it: its relations placed north, south, west, east by what they mean, each note with its label and subtype, plus the plain links, other links, and missing notes | `compass` |
 | `neighbourhood` | The notes and edges within 1–2 hops | `neighbourhood` |
 | `list_edges` | Edges with their evidence, by note, relation, or kind | `edge_list` |
 | `most_wanted`, `orphans`, `reading_gap`, `open_questions`, `hub_notes`, `hierarchy`, `rule_candidates` | The knowledge features | `knowledge.*` |

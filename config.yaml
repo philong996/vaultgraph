@@ -38,6 +38,83 @@ relations:
     - raise-question
     - analogous-to
   symmetric: [compete-with, similar-to, opposite-to, analogous-to]
+  # How the note page and the note_compass tool place each relation around a
+  # note. A relation written in the note shows under `name` on its side;
+  # written in the other note, under `inverse`, on the opposite side for north
+  # and south (same side for west and east). Every vocabulary relation needs an
+  # entry; rows show in this order.
+  compass:
+    sides:
+      north: Broader
+      south: Narrower
+      west: Related
+      east: Contrasts
+    relations:
+      belong-to:
+        side: north
+        name: Belongs to
+        inverse: Members
+        question: What group or category does the idea belong to?
+      explain-for:
+        side: north
+        name: Explains
+        inverse: Explained by
+        question: What does the idea explain?
+      instance-of:
+        side: north
+        name: Example of
+        inverse: Examples
+        question: What does it exemplify?
+      contribute-to:
+        side: north
+        name: Contributes to
+        inverse: Parts
+        question: What does it contribute to? What does it help build or compose?
+      come-from:
+        side: north
+        name: Comes from
+        inverse: Gave rise to
+        question: Where does this idea come from? What earlier idea, source, or thinker did it grow out of?
+      lead-to:
+        side: south
+        name: Leads to
+        inverse: Follows from
+        question: What does this lead to? What is the consequence or implication?
+      raise-question:
+        side: south
+        name: Raises
+        inverse: Raised by
+        question: What does this idea make me wonder about?
+      depend-on:
+        side: south
+        name: Depends on
+        inverse: Needed by
+        question: What does it depend on? What must be in place for it to work or be valid?
+      similar-to:
+        side: west
+        name: Similar to
+        inverse: Similar to
+        question: What's similar to it?
+      analogous-to:
+        side: west
+        name: Analogous to
+        inverse: Analogous to
+        question: What has the same relationship in a different domain?
+      support:
+        side: west
+        name: Supports
+        inverse: Supported by
+        question: What ideas does it support?
+      opposite-to:
+        side: east
+        name: Opposite to
+        inverse: Opposite to
+        question: What is the opposite of this idea?
+      compete-with:
+        side: east
+        name: Competes with
+        inverse: Competes with
+        question: What idea competes with it?
   # Frontmatter fields whose wikilinks become edges. `type` is the
   # relationship type (UPPER_SNAKE_CASE). `subtypes` limits the field to
   # those subtypes; leave it out to read it on every subtype.

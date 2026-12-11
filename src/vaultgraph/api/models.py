@@ -12,7 +12,9 @@ from pydantic import BaseModel
 
 from vaultgraph.edges import EdgeRow
 from vaultgraph.models.lexical import ChunkHit
-from vaultgraph.notes import EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef, NoteRow
+from vaultgraph.notes import (
+    Compass, CompassRow, CompassSide, EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef, NoteRow,
+)
 from vaultgraph.reports.graph_health import Check, DuplicateTitle, EdgeCount, GraphHealth, LabelCount, SubtypeCount
 from vaultgraph.reports.knowledge import (
     Hierarchy, HierarchyEdge, HubRow, Hubs, MostWantedRow, OpenQuestionRow, OrphanRow,
@@ -26,7 +28,7 @@ from vaultgraph.suggestions.missing_links import (
 )
 
 __all__ = [
-    "ChunkHit", "EdgeGroup", "EdgeRow", "EdgeNote", "GraphEdge", "GraphNode", "MissingLink", "MissingLinkEval",
+    "ChunkHit", "Compass", "CompassRow", "CompassSide", "EdgeGroup", "EdgeRow", "EdgeNote", "GraphEdge", "GraphNode", "MissingLink", "MissingLinkEval",
     "Neighbourhood", "NoteDetail", "NoteRef", "NoteRow", "RecallAtK", "RelationRecall", "SimilarNote",
     "ChunkPair", "ChunkText", "LinkEdge", "LinkedToBoth", "PairDetail",
     "NotePath", "PathExplanation", "PathStep", "StepEdge",

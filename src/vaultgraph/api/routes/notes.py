@@ -1,4 +1,4 @@
-"""One note, its neighbourhood, notes by title, and every note for the notes list. The note is a query parameter,
+"""One note, its compass, its neighbourhood, notes by title, and every note for the notes list. The note is a query parameter,
 since vault paths hold `/`, spaces, and Vietnamese characters."""
 
 from __future__ import annotations
@@ -6,9 +6,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from vaultgraph import notes as note_features
-from vaultgraph.api.deps import client
-from vaultgraph.api.models import Neighbourhood, NoteDetail, NoteRef, NoteRow
+from vaultgraph.api.deps import client, state
+from vaultgraph.api.models import Compass, Neighbourhood, NoteDetail, NoteRef, NoteRow
 from vaultgraph.graph.client import GraphClient
+from vaultgraph.runtime import Runtime
 
 router = APIRouter()
 
@@ -31,6 +32,15 @@ def all_notes(g: GraphClient = Depends(client)) -> list[NoteRow]:
 @router.get("/note", response_model=NoteDetail)
 def get_note(path: str = Query(..., description="Vault-relative path"), g: GraphClient = Depends(client)) -> NoteDetail:
     found = note_features.note(g, path)
+    if found is None:
+        raise HTTPException(404, f"no note at {path}")
+    return found
+
+
+@router.get("/note/compass", response_model=Compass)
+def note_compass(path: str = Query(..., description="Vault-relative path"), st: Runtime = Depends(state)) -> Compass:
+    """The note's relations placed around it: north, south, west, east, and the links on no side."""
+    found = note_features.compass(st.client, st.settings, path)
     if found is None:
         raise HTTPException(404, f"no note at {path}")
     return found

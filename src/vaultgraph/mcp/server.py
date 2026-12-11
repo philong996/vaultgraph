@@ -32,7 +32,7 @@ from vaultgraph.edges import EdgeRow
 from vaultgraph.embed import search as embed_search
 from vaultgraph.embed import store
 from vaultgraph.embed.embedder import EmbedError
-from vaultgraph.notes import Neighbourhood, NoteEdges, NoteRef
+from vaultgraph.notes import Compass, Neighbourhood, NoteEdges, NoteRef
 from vaultgraph.paths import PathExplanation
 from vaultgraph.reports import graph_health, knowledge
 from vaultgraph.reports.graph_health import EdgeCount, LabelCount, SubtypeCount
@@ -62,6 +62,9 @@ Notes are Evergreen (the author's own ideas: concept, argument, question, ...), 
 (books, articles, courses read), Reference (people, organisations, places, events), and \
 Artifact notes. Typed relations such as belong-to, instance-of, or lead-to are written \
 in the notes as (relation:: [[Note]]); every other link is a plain link.
+
+`note_compass` tells how a note relates to the notes around it, by what each relation \
+means; `note_edges` lists every edge by type.
 
 Start with `overview`. Every tool that takes a note accepts its vault path or its title, \
 with or without accents, in any case. Results give each note's vault path; a note's title \
@@ -254,6 +257,24 @@ def build_server(rt: Runtime) -> MCPServer:
         don't exist, and how many chunks it has. Read the note itself through the Obsidian server."""
         ref = resolve(note)
         found = note_features.note_edges(g, ref.path)
+        if found is None:
+            raise NoNote(f"no note at {ref.path}")
+        return found
+
+    @tool
+    def note_compass(note: NoteArg) -> Compass:
+        """How a note relates to the notes around it, by what its typed relations mean.
+        `north`: more general ideas (what it belongs to, explains, exemplifies, contributes to,
+        comes from) and what it follows from. `south`: more specific ideas (its members, parts,
+        examples) and what it leads to, raises, or depends on. `west`: notes alike (similar,
+        analogous, supporting). `east`: contrasts (opposite, competing). In each row, `label`
+        reads from this note; `direction` is `out` when this note wrote the relation, `in` when
+        the other note did, `both` for a relation that reads the same either way. A side with no
+        rows carries the `questions` it would answer. `links_out` / `links_in` are plain links
+        with no relation yet, `other` the frontmatter edges, `unresolved` links to notes that
+        don't exist. Every note carries its label and subtype."""
+        ref = resolve(note)
+        found = note_features.compass(g, s, ref.path)
         if found is None:
             raise NoNote(f"no note at {ref.path}")
         return found

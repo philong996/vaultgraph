@@ -45,6 +45,9 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 - **Topic map**
 	- Question: How do my topics relate to each other?
 	- Technique: Graph (collapse each cluster to one node, keep the edges between clusters)
+- **Compass**
+	- Question: How does this note relate to the notes around it?
+	- Technique: Graph (a note's edges, each typed relation placed on a side by what it means: above the more general, below the more specific and what follows, left the alike, right the contrasts), on the note page
 - **Hierarchy view**
 	- Question: What does the tree of `belong-to` / `instance-of` / `contribute-to` relations look like?
 	- Technique: Graph traversal, also flags cycles and conflicting parents
