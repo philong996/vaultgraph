@@ -49,66 +49,21 @@ The API and the web app are two processes on two ports; each starts, restarts, a
 ## How the components interact
 
 ```mermaid
-flowchart TB
-    subgraph Clients
-        WEB[web app]
-        CHAT[chat application]
-        YOU[terminal]
-    end
+flowchart LR
+    V[(vault)] -->|read| ING
+    CLI[cli] --> ING["ingestion:<br/>sync, embed, pipeline"]
+    ING -->|write| G[graph]
 
-    subgraph Interfaces
-        CLI[cli]
-        API[api]
-        MCP[mcp]
-    end
-
-    subgraph Write["Write path (CLI only)"]
-        FLOW[flow: pipeline]
-        SYNC[sync]
-        EMB[embed: runner, chunker, store]
-        VAULT[vault: scanner, parser]
-    end
-
-    subgraph Read["Read path (servers)"]
-        RT[runtime]
-        FF["feature functions:<br/>reports, analytics, notes, edges,<br/>paths, embed.search, suggestions"]
-    end
-
-    G[graph]
-    N[(Neo4j)]
-    V[(vault)]
-    M[[embedding model]]
-
-    YOU --> CLI
-    WEB -->|"HTTP GET"| API
-    CHAT -->|"MCP: HTTP or stdio"| MCP
-
-    CLI --> FLOW
-    CLI --> SYNC
-    CLI --> EMB
-    CLI -.starts.-> API
-    CLI -.starts.-> MCP
-    FLOW --> SYNC
-    FLOW --> EMB
-    SYNC --> VAULT
-    EMB --> VAULT
-    EMB --> M
-    VAULT --> V
-    SYNC -->|"write"| G
-    EMB -->|"write"| G
-
-    API --> RT
-    MCP --> RT
-    API --> FF
+    WEB[web app] --> API[api]
+    CHAT[chat application] --> MCP[mcp]
+    API --> FF["feature functions<br/>(through the Runtime)"]
     MCP --> FF
-    FF --> RT
-    RT -->|"read-only client"| G
-    RT --> M
+    FF -->|read| G
 
-    G --> N
+    G --> N[(Neo4j)]
 ```
 
-`config` is left out: every component reads its settings from it.
+Two paths meet only at `graph`: the CLI writes, the servers read. Left out to keep the picture simple: `config`, which every component reads; the embedding model, which `embed` uses to write vectors and the servers use to embed a search; and the CLI starting the two servers.
 
 - **Two paths, one gate to Neo4j.** The write path runs only from the CLI: `sync` scans and parses the vault and loads the domain graph; `embed` chunks the same notes, sends new text to the embedding model, and writes the chunks; `pipeline` (`flow`) runs both. The read path runs in the two servers. Both go through `graph`, the only code that talks to Neo4j, and through the `.cypher` files in `queries/`.
 - **The servers hold a `Runtime`** (`backend.md`): the settings, a read-only `GraphClient`, the embedder loaded on the first search, and the caches by graph stamp. A route or a tool resolves its arguments, calls one feature function with what the `Runtime` holds, and returns the result. The feature functions don't know which interface called them.
