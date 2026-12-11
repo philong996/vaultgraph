@@ -1232,10 +1232,6 @@ mark {
   color: var(--muted);
 }
 
-.tree-leaf {
-  padding-left: 1rem !important;
-}
-
 .tree-label.match {
   background: var(--mark);
   border-radius: 3px;

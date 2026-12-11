@@ -20,7 +20,7 @@ export function Tree({ node, needle, depth = 0 }: { node: Node; needle: string[]
       {rel}
     </span>
   );
-  if (node.children.length === 0) return <li className="tree-leaf">{label}</li>;
+  if (node.children.length === 0) return <li>{label}</li>;
   return (
     <li>
       <details open={depth === 0 || leadsToMatch} key={needle.length ? `f-${leadsToMatch}` : "all"}>
