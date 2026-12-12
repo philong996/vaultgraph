@@ -321,7 +321,7 @@ WHERE a <> c AND NOT (a)-[:BELONG_TO]->(c)
 RETURN a.title, b.title, c.title;
 ```
 
-Relationship explanation (`queries/paths/shortest.cypher`): the shortest paths over every note-to-note edge, in either direction, as distinct chains of notes. `$types` is `LINKS_TO`, the vocabulary types, and the frontmatter edge types. Typed relations alone almost never join two notes (none of 200 random pairs of non-empty notes within 6 steps on the real vault), so plain links count too, and `paths.py` puts paths with more typed steps first; `typed.cypher` looks for a typed-only path beside them. The bound, 12, is `paths.search_hops`, which Cypher can't take as a parameter.
+Relationship explanation (`queries/relationship/shortest.cypher`): the shortest paths over every note-to-note edge, in either direction, as distinct chains of notes. `$types` is `LINKS_TO`, the vocabulary types, and the frontmatter edge types. Typed relations alone almost never join two notes (none of 200 random pairs of non-empty notes within 6 steps on the real vault), so plain links count too, and `features/relationship.py` puts paths with more typed steps first; `typed.cypher` looks for a typed-only path beside them. The bound, 12, is `paths.search_hops`, which Cypher can't take as a parameter.
 ```cypher
 MATCH (a:Note {path: $a}), (b:Note {path: $b})
 MATCH p = allShortestPaths((a)-[*..12]-(b))
@@ -332,7 +332,7 @@ LIMIT $limit;
 ```
 
 ### Lexical graph
-Similar notes of one note (`queries/suggestions/similar_notes.cypher`): the best chunk pair per note, linked or not. A missing link is a pair with no edge of any type either way; `all_pairs.cypher` runs the same call for every chunk. From Phase 7, rejected `:Suggestion` pairs are left out too.
+Similar notes of one note (`queries/missing_links/similar_notes.cypher`): the best chunk pair per note, linked or not. A missing link is a pair with no edge of any type either way; `all_pairs.cypher` runs the same call for every chunk. From Phase 7, rejected `:Suggestion` pairs are left out too.
 ```cypher
 MATCH (a:Note {path: $path})<-[:PART_OF]-(c:Chunk)
 CALL db.index.vector.queryNodes('chunk_embedding', $k, c.embedding) YIELD node, score
@@ -344,7 +344,7 @@ RETURN b.path AS path, best.score AS score, EXISTS { (a)--(b) } AS linked
 ORDER BY score DESC LIMIT $limit;
 ```
 
-Blocks of one note (`queries/blocks/nearest.cypher`, `linked.cypher`): for each `:Block`, the nearest chunks of the `blocks.to` notes, best chunk per note. The vector index only finds the candidates: it quantizes vectors, so its scores are approximate, and each candidate is scored again exactly with `vector.similarity.cosine`, the same function that scores the notes the block links.
+Blocks of one note (`queries/reading_gap/nearest.cypher`, `linked.cypher`): for each `:Block`, the nearest chunks of the `blocks.to` notes, best chunk per note. The vector index only finds the candidates: it quantizes vectors, so its scores are approximate, and each candidate is scored again exactly with `vector.similarity.cosine`, the same function that scores the notes the block links.
 ```cypher
 MATCH (c:Block)-[:PART_OF]->(n:Note {path: $path})
 CALL db.index.vector.queryNodes('chunk_embedding', $neighbours, c.embedding) YIELD node

@@ -12,7 +12,7 @@ The two servers over the feature functions: the HTTP JSON API that the web app c
 | --- | --- | --- |
 | Neo4j driver (`GraphClient`) | Process; opened in the lifespan | Thread-safe. A failed connection at startup doesn't stop the server. |
 | Embedder | Created on the first search by meaning; dropped after `embedding.unload_idle_minutes` (default 10) with no search, and created again by the next one | Each server loads its own copy (about 2–3 GB on MPS). Unloading empties torch's GPU cache, so the memory goes back to the system. A search and the unload take the same lock, so the model is loaded once and never dropped under a search. `0` keeps it loaded. Needs the `embed` extra. |
-| GDS projections | Per request, always dropped in `finally` | As `analytics/hubs.py` does today. |
+| GDS projections | Per request, always dropped in `finally` | As `features/hubs.py` does today. |
 
 ## API
 
@@ -34,11 +34,14 @@ src/vaultgraph/api/
 ├── server.py      # the app uvicorn runs for `vaultgraph serve`
 ├── models.py      # response models (split into models/ when it grows)
 ├── openapi.py     # `python -m vaultgraph.api.openapi` prints the schema for web/
-└── routes/        # one router per area, mounted under /api
-    ├── health.py, graph_health.py, knowledge.py
-    ├── notes.py, edges.py, search.py, paths.py
-    ├── suggestions.py    # similar notes, missing links, recall
-    └── blocks.py         # a note's blocks and their evaluation
+└── routes/        # one router per feature, named as its module in features/, mounted under /api
+    ├── health.py         # system status (not a feature)
+    ├── graph_health.py, most_wanted.py, orphans.py, open_questions.py
+    ├── reading_gap.py    # the reading gap, a note's blocks and their evaluation
+    ├── hubs.py, hierarchy.py, inference.py, relationship.py
+    ├── missing_links.py  # similar notes, missing links, recall
+    ├── search.py
+    └── note.py, compass.py, neighbourhood.py, find.py, edges.py
 ```
 
 FastAPI runs on uvicorn. FastAPI runs plain `def` routes in a thread pool, so a slow query or a model load doesn't block other requests. Routes stay `def` (not `async def`) because the Neo4j driver and the embedder are synchronous.

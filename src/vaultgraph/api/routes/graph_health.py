@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 
 from vaultgraph.api.deps import state
 from vaultgraph.api.models import GraphHealth
-from vaultgraph.reports import graph_health
+from vaultgraph.features import graph_health
 from vaultgraph.runtime import Runtime
 
 router = APIRouter()

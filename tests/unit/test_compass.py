@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from vaultgraph.config import RelationsConfig, load_settings
-from vaultgraph.notes import Compass, build_compass
+from vaultgraph.features.compass import Compass, build_compass
 
 CFG = load_settings().relations.compass
 ME = {"path": "Evergreen/Me.md", "title": "Me", "label": "Evergreen", "subtype": "concept"}

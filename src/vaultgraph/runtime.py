@@ -76,7 +76,7 @@ class Runtime:
 
     def search_chunks(self, query: str, limit: int) -> list[ChunkHit]:
         """Search by meaning with the process's embedder, one query at a time."""
-        from vaultgraph.embed.search import search_chunks
+        from vaultgraph.features.search import search_chunks
 
         with self.search_lock:
             hits = search_chunks(self.client, self.embedder(), query, limit)

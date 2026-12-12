@@ -13,7 +13,7 @@ import pytest
 from vaultgraph.graph import loader, rows
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.graph.rows import LoadPlan
-from vaultgraph.reports import graph_health
+from vaultgraph.features import graph_health
 from vaultgraph.sync import pipeline, runner
 
 pytestmark = pytest.mark.integration

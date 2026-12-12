@@ -7,13 +7,13 @@ import pytest
 from neo4j.exceptions import ServiceUnavailable
 
 from vaultgraph.config import McpConfig, Neo4jSettings
-from vaultgraph.edges import edge_list
-from vaultgraph.embed.search import NoIndex
+from vaultgraph.features.edges import edge_list
+from vaultgraph.features.search import NoIndex
 from vaultgraph.graph.client import GraphClient, ReadOnly
 from vaultgraph.mcp import server
-from vaultgraph.notes import AmbiguousNote, NoteNotFound, match_ref
-from vaultgraph.reports.knowledge import around, build_hierarchy
-from vaultgraph.suggestions import missing_links as ml
+from vaultgraph.features.find import AmbiguousNote, NoteNotFound, match_ref
+from vaultgraph.features.hierarchy import around, build_hierarchy
+from vaultgraph.features import missing_links as ml
 
 
 def row(path, aliases=(), in_links=0):

@@ -12,10 +12,9 @@ from tests.integration.test_graph_build import sync, write
 from tests.integration.test_mcp import ok
 from vaultgraph.api.app import create_app
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.reports import knowledge
 from vaultgraph.runtime import Runtime, read_only_client
-from vaultgraph.suggestions import blocks as bl
-from vaultgraph.suggestions.missing_links import NoIndex, NotFound
+from vaultgraph.features import reading_gap as bl
+from vaultgraph.features.missing_links import NoIndex, NotFound
 
 pytestmark = pytest.mark.integration
 
@@ -80,7 +79,7 @@ def test_the_linked_score_is_on_the_vector_index_scale(garden):
     linked = blocks_of(garden).blocks[0]
     as_linked = next(m for m in linked.matches if m.linked)
     with GraphClient(garden.neo4j) as g:
-        rows = g.run_named("blocks/nearest", paths=[SOURCE], neighbours=50, to=["Evergreen"])
+        rows = g.run_named("reading_gap/nearest", paths=[SOURCE], neighbours=50, to=["Evergreen"])
     as_nearest = next(r for r in rows if r["block"] == 0 and r["path"] == as_linked.path)
     assert as_linked.score == pytest.approx(as_nearest["score"], abs=1e-6)
 
@@ -141,7 +140,7 @@ def test_evaluation_ranks_the_linked_note(garden):
 
 def test_reading_gap_keeps_every_literature_note_with_blocks_and_counts_them(garden):
     with GraphClient(garden.neo4j) as g:
-        rows = {r["path"]: r for r in knowledge.reading_gap(g, garden)}
+        rows = {r["path"]: r for r in bl.reading_gap(g, garden)}
         nb = bl.note_blocks(g, garden, SOURCE)
     # The course links an Evergreen note, so only its blocks keep it on the list.
     assert rows[SOURCE]["blocks"] == len(nb.blocks) == 6
@@ -153,7 +152,7 @@ def test_reading_gap_keeps_every_literature_note_with_blocks_and_counts_them(gar
 
 def test_every_literature_note_with_blocks_agrees_with_its_page(garden):
     with GraphClient(garden.neo4j) as g:
-        for r in knowledge.reading_gap(g, garden):
+        for r in bl.reading_gap(g, garden):
             if r["blocks"]:
                 nb = bl.note_blocks(g, garden, r["path"])
                 assert (r["blocks"], r["linked_blocks"]) == (len(nb.blocks), nb.counts["linked"]), r["path"]

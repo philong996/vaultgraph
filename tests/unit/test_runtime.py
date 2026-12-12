@@ -7,7 +7,7 @@ import time
 import pytest
 
 from tests.fakes import FakeBackend
-from vaultgraph.embed import search
+from vaultgraph.features import search
 from vaultgraph.embed.embedder import Embedder
 from vaultgraph.runtime import Runtime
 

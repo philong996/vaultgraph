@@ -10,22 +10,25 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from vaultgraph.edges import EdgeRow
-from vaultgraph.models.lexical import ChunkHit
-from vaultgraph.notes import (
-    Compass, CompassRow, CompassSide, EdgeGroup, EdgeNote, GraphEdge, GraphNode, Neighbourhood, NoteDetail, NoteRef, NoteRow,
-)
-from vaultgraph.reports.graph_health import Check, DuplicateTitle, EdgeCount, GraphHealth, LabelCount, SubtypeCount
-from vaultgraph.reports.knowledge import (
-    Hierarchy, HierarchyEdge, HubRow, Hubs, MostWantedRow, OpenQuestionRow, OrphanRow,
-    ReadingGapRow, Rule, RuleRow, SeveralParents, TreeNode,
-)
-from vaultgraph.paths import NotePath, PathExplanation, PathStep, StepEdge
-from vaultgraph.suggestions.blocks import Block, BlockMatch, BlocksEval, NoteBlocks, ScoreSpread
-from vaultgraph.suggestions.missing_links import (
+from vaultgraph.features.common import EdgeNote, NoteRef
+from vaultgraph.features.compass import Compass, CompassRow, CompassSide
+from vaultgraph.features.edges import EdgeRow
+from vaultgraph.features.graph_health import Check, DuplicateTitle, EdgeCount, GraphHealth, LabelCount, SubtypeCount
+from vaultgraph.features.hierarchy import Hierarchy, HierarchyEdge, SeveralParents, TreeNode
+from vaultgraph.features.hubs import HubRow, Hubs
+from vaultgraph.features.inference import Rule, RuleRow
+from vaultgraph.features.missing_links import (
     ChunkPair, ChunkText, LinkEdge, LinkedToBoth, MissingLink, MissingLinkEval, PairDetail, RecallAtK, RelationRecall,
     SimilarNote,
 )
+from vaultgraph.features.most_wanted import MostWantedRow
+from vaultgraph.features.neighbourhood import GraphEdge, GraphNode, Neighbourhood
+from vaultgraph.features.note import EdgeGroup, NoteDetail, NoteRow
+from vaultgraph.features.open_questions import OpenQuestionRow
+from vaultgraph.features.orphans import OrphanRow
+from vaultgraph.features.reading_gap import Block, BlockMatch, BlocksEval, NoteBlocks, ReadingGapRow, ScoreSpread
+from vaultgraph.features.relationship import NotePath, PathExplanation, PathStep, StepEdge
+from vaultgraph.models.lexical import ChunkHit
 
 __all__ = [
     "ChunkHit", "Compass", "CompassRow", "CompassSide", "EdgeGroup", "EdgeRow", "EdgeNote", "GraphEdge", "GraphNode", "MissingLink", "MissingLinkEval",

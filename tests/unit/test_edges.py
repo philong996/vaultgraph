@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vaultgraph.edges import frontmatter_fields, kind_of, origin_of
+from vaultgraph.features.edges import frontmatter_fields, kind_of, origin_of
 
 
 def test_kind_of_link_relation_and_configured_frontmatter_type(settings):

@@ -220,7 +220,7 @@ class SuggestionsConfig(BaseModel):
     evaluation: EvaluationConfig = Field(default_factory=EvaluationConfig)
 
 
-# The variable-length bound written in queries/paths/*.cypher; Cypher can't take it as a parameter.
+# The variable-length bound written in queries/relationship/*.cypher; Cypher can't take it as a parameter.
 PATH_QUERY_HOPS = 12
 
 
@@ -235,7 +235,7 @@ class PathsConfig(BaseModel):
     def _check_hops(self) -> PathsConfig:
         if self.search_hops != PATH_QUERY_HOPS:
             raise ValueError(
-                f"paths.search_hops must be {PATH_QUERY_HOPS}, the bound written in queries/paths/*.cypher; "
+                f"paths.search_hops must be {PATH_QUERY_HOPS}, the bound written in queries/relationship/*.cypher; "
                 "change both together"
             )
         if self.max_hops > self.search_hops:

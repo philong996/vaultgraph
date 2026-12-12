@@ -11,7 +11,7 @@ from tests.integration.test_graph_build import edit, sync, write
 from vaultgraph.api.app import create_app
 from vaultgraph.embed import runner as embed_runner
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.suggestions import missing_links as ml
+from vaultgraph.features import missing_links as ml
 
 pytestmark = pytest.mark.integration
 
@@ -109,7 +109,7 @@ def test_similar_notes_of_an_empty_or_unknown_note(api, db):
 def test_evaluation_counts_every_typed_relation(api, vault):
     ev = get(api, "/eval/missing-links")
     with GraphClient(vault.neo4j) as g:
-        written = g.run_named("suggestions/typed_relations", types=ml.evaluated_types(vault))
+        written = g.run_named("missing_links/typed_relations", types=ml.evaluated_types(vault))
         near = ml.neighbours(ml.all_pairs(g, vault).values())
     assert ev["relations"] == len(written) == ev["evaluated"] + ev["not_embedded"]
     assert ev["evaluated"] >= 1 and ev["model"] == "fake:bow"

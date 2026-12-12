@@ -7,7 +7,7 @@ import pytest
 from tests.fakes import fake_embedder, word_count
 from tests.integration.test_graph_build import edit, sync, write
 from vaultgraph.embed import chunker, runner, store
-from vaultgraph.embed.search import NoIndex, search_chunks
+from vaultgraph.features.search import NoIndex, search_chunks
 from vaultgraph.embed.store import ModelMismatch
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.text import plain

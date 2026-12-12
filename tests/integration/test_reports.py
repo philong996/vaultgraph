@@ -1,13 +1,12 @@
-"""Graph health and the knowledge features on a small vault built to hit each one."""
+"""Graph health and the features that read only the graph, on a small vault built to hit each one."""
 
 from __future__ import annotations
 
 import pytest
 from neo4j.exceptions import ClientError
 
-from vaultgraph.analytics import hubs
+from vaultgraph.features import graph_health, hierarchy, hubs, inference, most_wanted, open_questions, orphans, reading_gap
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.reports import graph_health, knowledge
 from vaultgraph.sync import runner
 
 pytestmark = pytest.mark.integration
@@ -61,22 +60,22 @@ def names(rows, key="path"):
 
 def test_each_knowledge_query(small):
     s, g = small
-    wanted = knowledge.most_wanted(g)
+    wanted = most_wanted.most_wanted(g)
     assert [(r["target"], r["notes"]) for r in wanted] == [("missing note", 2)]
     assert names([{"path": p} for p in wanted[0]["sources"]]) == ["Answered Q", "Open Q"]
 
-    orphans = knowledge.orphans(g)
-    assert {n: r["empty"] for n, r in zip(names(orphans), sorted(orphans, key=lambda r: r["path"].rsplit("/", 1)[-1]))} \
+    lonely = orphans.orphans(g)
+    assert {n: r["empty"] for n, r in zip(names(lonely), sorted(lonely, key=lambda r: r["path"].rsplit("/", 1)[-1]))} \
         == {"Empty lonely": True, "Lonely": False, "Not started": True, "Unread": False}
-    assert names(knowledge.reading_gap(g, s)) == ["Not started", "Unread"]
-    assert names(knowledge.open_questions(g)) == ["Open Q"]
+    assert names(reading_gap.reading_gap(g, s)) == ["Not started", "Unread"]
+    assert names(open_questions.open_questions(g)) == ["Open Q"]
 
-    h = knowledge.forest(g)
+    h = hierarchy.forest(g)
     assert h.cycles == [["Evergreen/Cyc A.md", "Evergreen/Cyc B.md"]]
     assert h.several_parents == {"Evergreen/Two parents.md": ["Evergreen/Other.md", "Evergreen/Root.md"]}
     assert sorted(r.path.rsplit("/", 1)[-1] for r in h.roots) == ["Other.md", "Root.md"]
 
-    got = {rule: [(names([{"path": r["a"]}])[0], r["suggest"]) for r in rows] for rule, rows in knowledge.rule_candidates(g).items()}
+    got = {rule: [(names([{"path": r["a"]}])[0], r["suggest"]) for r in rows] for rule, rows in inference.rule_candidates(g).items()}
     assert got == {
         "instance_belong": [("Inst", "(belong-to:: [[Root]])")],
         "belong_chain": [("Leaf", "(belong-to:: [[Root]])")],

@@ -35,13 +35,11 @@ The API and the web app are two processes on two ports; each starts, restarts, a
 | `sync.pipeline` | Run scan → detect changes → parse → resolve, and write `output/notes.jsonl` and the sync run report `output/sync-run.md` as debug artifacts | all of the above | `output/` | 1 |
 | `sync.runner` | One `sync`: read Neo4j state → pipeline → delete guard → schema → load | `sync.pipeline`, `graph` | Neo4j | 2 |
 | `graph` | Neo4j driver, schema setup, loader (`MERGE` by `path`, delete removed notes, rebuild a note's outgoing edges), named query runner | `queries/` (with `queries/schema.cypher`) | Neo4j | 2 |
-| `reports` | Feature functions over the graph (graph health in `reports/graph_health.py`; most-wanted notes, orphans, reading gap, open questions, hierarchy, rule candidates in `reports/knowledge.py`) | `graph`, `analytics` | | 2–3 |
-| `analytics` | GDS algorithms on a temporary in-memory graph, streamed, nothing written: PageRank for hub notes | `graph` | | 3 |
+| `features` | The read path: every feature function, one module per feature (Feature functions below). Read-only; hub notes run PageRank on a temporary in-memory GDS graph, and missing links and the reading gap's blocks read the stored chunk vectors | `graph`, `embed.store` | | 2 onward |
 | `api` | HTTP JSON API over the feature functions, on its own port; serves no HTML (`backend.md`) | feature functions | | UI |
 | `web` | React web app on its own port: browse and filter the results, explore the hierarchy and a note's neighbourhood, search, suggested links (`frontend.md`, `ui-design.md`) | `api` | | UI |
 | `mcp` | MCP server: the feature functions as tools for chat applications (`backend.md`) | feature functions | | UI, grows with 4–7 |
-| `embed` | Chunker (one chunk per section, or per block in `chunking.split_by_block` sections), token counter, embedder interface and backends, chunk store, `search_chunks` | records, `graph` | `:Chunk` and `:Block` nodes, `Note.chunked_hash`, `Note.chunked_with` | 4 |
-| `suggestions` | Phase 4: `missing_links.py`, read-only: unlinked pairs of similar notes from the stored chunk vectors, similar notes, and recall@k on the typed relations; `blocks.py`, read-only: each block of a Literature note beside the Evergreen notes that hold it, and the evaluation behind `blocks.min_score` | `graph`, `embed` | | 4 |
+| `embed` | Chunker (one chunk per section, or per block in `chunking.split_by_block` sections), token counter, embedder interface and backends, chunk store | records, `graph` | `:Chunk` and `:Block` nodes, `Note.chunked_hash`, `Note.chunked_with` | 4 |
 | `cli` | Command-line entry point for every component (`cli.md`) | | | 0 onward |
 
 "UI" is not a phase in `project-plan.md`: the API, web app, and MCP server were built beside Phases 3 and 4, and each phase adds its endpoints, pages, and tools.
@@ -67,7 +65,7 @@ Two paths meet only at `graph`: the CLI writes, the servers read. Left out to ke
 
 - **Two paths, one gate to Neo4j.** The write path runs only from the CLI: `sync` scans and parses the vault and loads the domain graph; `embed` chunks the same notes, sends new text to the embedding model, and writes the chunks; `pipeline` (`flow`) runs both. The read path runs in the two servers. Both go through `graph`, the only code that talks to Neo4j, and through the `.cypher` files in `queries/`.
 - **The servers hold a `Runtime`** (`backend.md`): the settings, a read-only `GraphClient`, the embedder (loaded on the first search, dropped after a quiet spell), and the caches by graph stamp. A route or a tool resolves its arguments, calls one feature function with what the `Runtime` holds, and returns the result. The feature functions don't know which interface called them.
-- **Feature functions call each other only downward:** `reports` uses `analytics` (PageRank); `suggestions` reads the stored vectors through `embed.store`; `paths` builds on `notes` and `edges`.
+- **Feature functions call each other only downward:** `compass` builds on `note`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors through `embed.store`. What several features return (`NoteRef`, `EdgeNote`) is in `features/common.py`.
 - **`embed` reuses the sync's reading code:** the same scanner and parser, so a note is chunked from exactly what `sync` loaded. In `pipeline`, the notes `sync` parsed are handed to `embed` as they are.
 - **The CLI only starts the servers** (`serve`, `mcp`); it never calls a feature function. The web app reaches the data only through the API, and a chat application only through the MCP server.
 
@@ -97,27 +95,40 @@ An MCP tool call takes the same path, with the tool in place of the route. The s
 ## Feature functions
 The shared layer of principle 4. Each function takes a `GraphClient` and plain parameters, and returns typed records (Pydantic models or dataclasses) with full note paths. Formatting is left to the caller: the Markdown reports show file names, the API returns paths, the MCP server returns what a chat model can read.
 
-| Function | Returns | Used by |
-| --- | --- | --- |
-| graph health (`reports/graph_health.py`: `report()`) | Counts by label, subtype, and edge type; the four checks; duplicate titles; last sync | API, MCP |
-| `most_wanted` | Unresolved targets with counts and linking notes | API, MCP |
-| `orphans`, `reading_gap`, `open_questions` | Note rows | API, MCP |
-| `hub_notes` (over `analytics/hubs.py`) | PageRank rows, or "GDS missing" | API, MCP |
-| `hierarchy` | Trees, cycles, notes with several parents; optionally around one note | API, MCP |
-| `rules` | Candidate relations with the line to paste | API, MCP |
-| `note` (`notes.py`) | One note: properties, edges in and out by type, unresolved targets | API |
-| `note_edges` (`notes.py`) | A note's edges in and out by type, unresolved targets, chunk count, without its properties | MCP |
-| `compass` (`notes.py`) | A note's relations placed around it by `relations.compass`, with the plain links, other links, and unresolved targets | API, MCP |
-| `resolve_note` (`notes.py`) | The note a path or a title names, in any case, accents optional; the candidates when several match | MCP |
-| `neighbourhood` (`notes.py`) | Notes and edges within 1–2 hops of a note, for the graph view | API, MCP |
-| `find_notes` (`notes.py`) | Notes by part of their title, for the go-to-note box | API |
-| `edge_list` (`edges.py`) | Every note-to-note edge with its evidence; optionally by note, type, or kind | API, MCP |
-| `search_chunks`, `search_text` (`embed/search.py`) | The best chunk of each note nearest to a query, by meaning or by words | API (both), MCP (by meaning) |
-| `similar_notes`, `pair_detail` (`suggestions/missing_links.py`) | The notes nearest a note; one pair's chunk pairs and the notes linked to both | API, MCP |
-| `missing_link_pairs`, `cached_evaluation` (`suggestions/missing_links.py`) | The unlinked similar pairs and their recall, cached in the `Runtime` by graph stamp | API, MCP (pairs) |
-| `note_blocks` (`suggestions/blocks.py`) | Each block of a note with its state (linked, short, similar, new), the `blocks.to` notes it links, and its closest others scoring `blocks.min_match_score` or more | API, MCP |
-| `evaluate_blocks`, `cached_evaluation` (`suggestions/blocks.py`) | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
-| `explain_path` (`paths.py`) | The shortest paths between two notes over every edge, typed steps first, each step with its evidence; the distance when longer | API, MCP |
+They live in `src/vaultgraph/features/`, one module per feature, named after the feature's tab in `web/src/sections.ts` (or its page, for the pages outside the sections). The name is the same in every layer:
+
+| Layer | Where |
+| --- | --- |
+| Feature function and its records | `features/<name>.py` |
+| Its Cypher | `queries/<name>/*.cypher` |
+| Its API route | `api/routes/<name>.py` |
+| Its MCP tool | `mcp/server.py`, calling `<name>_feature` |
+| Its unit tests | `tests/unit/test_<name>.py` |
+
+| Module | Functions | Returns | Used by |
+| --- | --- | --- | --- |
+| `graph_health` | `report()` | Counts by label, subtype, and edge type; the four checks; duplicate titles; last sync | API, MCP |
+| `most_wanted` | `most_wanted` | Unresolved targets with counts and linking notes | API, MCP |
+| `orphans` | `orphans` | Note rows | API, MCP |
+| `open_questions` | `open_questions` | Note rows | API, MCP |
+| `reading_gap` | `reading_gap` | Literature notes with no Evergreen link, and those with blocks to review | API, MCP |
+| `reading_gap` | `note_blocks` | Each block of a note with its state (linked, short, similar, new), the `blocks.to` notes it links, and its closest others scoring `blocks.min_match_score` or more | API, MCP |
+| `reading_gap` | `evaluate_blocks`, `cached_evaluation` | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
+| `hubs` | `hub_notes` | PageRank rows, or "GDS missing" | API, MCP |
+| `hierarchy` | `hierarchy` | Trees, cycles, notes with several parents; optionally around one note | API, MCP |
+| `inference` | `rules` | Candidate relations with the line to paste | API, MCP |
+| `relationship` | `explain_path` | The shortest paths between two notes over every edge, typed steps first, each step with its evidence; the distance when longer | API, MCP |
+| `missing_links` | `similar_notes`, `pair_detail` | The notes nearest a note; one pair's chunk pairs and the notes linked to both | API, MCP |
+| `missing_links` | `missing_link_pairs`, `cached_evaluation` | The unlinked similar pairs and their recall, cached in the `Runtime` by graph stamp | API, MCP (pairs) |
+| `search` | `search_chunks`, `search_text` | The best chunk of each note nearest to a query, by meaning or by words | API (both), MCP (by meaning) |
+| `note` | `note` | One note: properties, edges in and out by type, unresolved targets | API |
+| `note` | `note_edges` | A note's edges in and out by type, unresolved targets, chunk count, without its properties | MCP |
+| `note` | `note_list` | Every note with its type, size, and links, for the notes list | API |
+| `compass` | `compass` | A note's relations placed around it by `relations.compass`, with the plain links, other links, and unresolved targets | API, MCP |
+| `neighbourhood` | `neighbourhood` | Notes and edges within 1–2 hops of a note, for the graph view | API, MCP |
+| `find` | `find_notes` | Notes by part of their title, for the go-to-note box | API |
+| `find` | `resolve_note` | The note a path or a title names, in any case, accents optional; the candidates when several match | MCP |
+| `edges` | `edge_list` | Every note-to-note edge with its evidence; optionally by note, type, or kind | API, MCP |
 
 
 ## Code structure
@@ -135,19 +146,9 @@ obsidian_knowledge_base/
 │   ├── schema.cypher           # P2: constraints and indexes; P4: chunk constraint and full-text index (applied whole)
 │   ├── sync/                   # P1: note_state, the sync state read by change detection
 │   ├── load/                   # P2: loader queries
-│   ├── graph_health/           # P2: graph health
-│   ├── knowledge/              # P3: one query per knowledge feature (reports/knowledge.py)
-│   │   ├── most_wanted.cypher
-│   │   ├── orphans.cypher
-│   │   ├── reading_gap.cypher
-│   │   ├── open_questions.cypher
-│   │   └── hierarchy.cypher    # hierarchy edges; trees and cycles built in Python
-│   ├── hubs/                   # P3: GDS check, project, PageRank stream, drop
-│   ├── rules/                  # P3: inference rules, return candidates only
-│   ├── embed/                  # P4: chunk state and writes, vector index, search
-│   ├── blocks/                 # P4: one note's blocks, their nearest and linked notes (suggestions/blocks.py)
-│   ├── notes/                  # UI: one note, its neighbourhood, find by title
-│   └── paths/                  # P3: shortest paths between two notes, their steps and notes
+│   ├── embed/                  # P4: chunk state and writes, vector index
+│   └── <feature>/              # one folder per module of features/: graph_health/, most_wanted/,
+│                               # hierarchy/, hubs/, relationship/, missing_links/, note/, …
 ├── src/vaultgraph/
 │   ├── config.py               # P0: typed settings from config.yaml + .env
 │   ├── cli.py                  # P0: `vaultgraph` commands
@@ -176,34 +177,30 @@ obsidian_knowledge_base/
 │   │   ├── schema.py           # apply schema.cypher
 │   │   ├── rows.py             # parsed notes → node and edge rows (no Neo4j)
 │   │   └── loader.py           # MERGE notes, rebuild edges, delete removed
-│   ├── reports/                # P2–3: feature functions over the graph
-│   │   ├── graph_health.py     # counts, checks, duplicate titles
-│   │   └── knowledge.py        # most-wanted, orphans, reading gap, open questions, hierarchy, rules
-│   ├── analytics/              # P3: PageRank
-│   │   └── hubs.py
-│   ├── notes.py                # UI: note(), compass(), neighbourhood(), find_notes(), resolve_note(), note_edges()
-│   ├── edges.py                # UI: edge_list()
-│   ├── runtime.py              # UI: what the API and the MCP server hold: settings, read-only client, embedder, cache
-│   ├── paths.py                # P3: explain_path(), the relationship explanation
-│   ├── api/                    # UI: FastAPI app (layout in backend.md)
-│   ├── mcp/                    # UI: MCP server (backend.md)
 │   ├── embed/                  # P4: chunking + embeddings
 │   │   ├── chunker.py          # ParsedNote → chunks (pure); blocks, link_keys, the chunking stamp
 │   │   ├── tokens.py           # token counter over chunking.tokenizer
 │   │   ├── embedder.py         # Backend protocol, Embedder (instruction, batching, checks, normalization)
 │   │   ├── backends/           # make_embedder(); local.py (sentence-transformers)
 │   │   ├── store.py            # chunk state, reuse, writes, sweep, model check, rebuild
-│   │   ├── runner.py           # one `embed` run, output/embed-run.md
-│   │   └── search.py           # search_chunks() feature function
-│   └── suggestions/            # P4: read-only, from the stored chunk vectors
-│       ├── missing_links.py    # similar notes, missing links, their evaluation
-│       └── blocks.py           # note_blocks(), evaluate_blocks()
+│   │   └── runner.py           # one `embed` run, output/embed-run.md
+│   ├── runtime.py              # UI: what the API and the MCP server hold: settings, read-only client, embedder, cache
+│   ├── features/               # the read path: one module per feature (Feature functions above)
+│   │   ├── common.py           # NoteRef, EdgeNote: what several features return
+│   │   ├── graph_health.py     # counts, checks, duplicate titles
+│   │   ├── most_wanted.py, orphans.py, open_questions.py, reading_gap.py
+│   │   ├── hubs.py, hierarchy.py, relationship.py
+│   │   ├── inference.py, missing_links.py
+│   │   ├── search.py
+│   │   └── note.py, compass.py, neighbourhood.py, find.py, edges.py
+│   ├── api/                    # UI: FastAPI app, one route module per feature (backend.md)
+│   └── mcp/                    # UI: MCP server (backend.md)
 ├── web/                        # UI: React app, TypeScript and Vite (layout in frontend.md)
 ├── scripts/                    # thin wrappers around the CLI (cli.md)
 ├── tests/
 │   ├── fixtures/vault/         # P1: real sample notes
 │   ├── expected/               # P1: expected ParsedNotes
-│   ├── unit/                   # parser, resolver, rows, report rendering (no Neo4j)
+│   ├── unit/                   # parser, resolver, rows, chunker; test_<feature>.py for each feature's pure parts (no Neo4j)
 │   └── integration/            # sync, features, API, MCP on a throwaway Neo4j
 └── output/                     # gitignored: notes.jsonl, sync-run.md, embed-run.md, pipeline-run.md
 ```
@@ -225,10 +222,12 @@ obsidian_knowledge_base/
 | Tests | `pytest`, `testcontainers` (throwaway Neo4j with GDS); Vitest and React Testing Library for the web app |
 
 ## Adding a feature, end to end
-1. **Query:** a `.cypher` file in `queries/<area>/`.
-2. **Feature function:** in its component (`reports/`, `notes.py`, `suggestions/`, …), returning a Pydantic model. Unit-test the pure parts on hand-built rows.
-3. **Route:** a `GET` in `api/routes/<area>.py` that calls the function; parameters with bounds (`limit: int = Query(20, ge=1, le=200)`). Integration-test status and shape with `TestClient` on the throwaway Neo4j (`backend.md`).
-4. **MCP tool**, when a chat should reach it: a tool in `mcp/server.py` over the same function (`backend.md`).
+Pick the feature's name first: its tab's id in `sections.ts`, in snake_case. Every file below uses it.
+
+1. **Query:** `.cypher` files in `queries/<name>/`.
+2. **Feature function:** `features/<name>.py`, returning a Pydantic model. Unit-test the pure parts on hand-built rows in `tests/unit/test_<name>.py`.
+3. **Route:** a `GET` in `api/routes/<name>.py`, added to the routers in `api/app.py`, that calls the function; parameters with bounds (`limit: int = Query(20, ge=1, le=200)`). Integration-test status and shape with `TestClient` on the throwaway Neo4j (`backend.md`).
+4. **MCP tool**, when a chat should reach it: a tool in `mcp/server.py` over the same function, the module imported as `<name>_feature` (`backend.md`).
 5. **Types:** `npm run gen:api` in `web/`; commit `openapi.json` and `schema.ts`.
 6. **Hook:** one function in `web/src/api/hooks.ts`.
 7. **UI:** a tab page under `pages/<section>/` or a panel on the note page, built from the shared components (`frontend.md`); a Vitest test against a mocked response.

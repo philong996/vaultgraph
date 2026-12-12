@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from vaultgraph import edges as edge_features
+from vaultgraph.features import edges as edge_features
 from vaultgraph.api.deps import state
 from vaultgraph.runtime import Runtime
 from vaultgraph.api.models import EdgeRow

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query
 from vaultgraph.api.deps import state
 from vaultgraph.runtime import Runtime
 from vaultgraph.api.models import ChunkHit
-from vaultgraph.embed.search import search_text
+from vaultgraph.features.search import search_text
 
 router = APIRouter()
 

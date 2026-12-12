@@ -5,12 +5,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from neo4j.exceptions import AuthError, ServiceUnavailable, SessionExpired
 
-from vaultgraph.analytics import hubs
+from vaultgraph.features import hubs
 from vaultgraph.api.deps import state
 from vaultgraph.runtime import Runtime
 from vaultgraph.api.models import Health
 from vaultgraph.embed import store
-from vaultgraph.reports.graph_health import last_synced
+from vaultgraph.features.graph_health import last_synced
 
 router = APIRouter()
 

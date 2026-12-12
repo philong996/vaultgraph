@@ -24,26 +24,41 @@ from mcp.server.transport_security import TransportSecuritySettings
 from neo4j.exceptions import AuthError, ServiceUnavailable, SessionExpired
 from pydantic import BaseModel, Field, ValidationError
 
-from vaultgraph import edges as edge_features
-from vaultgraph import notes as note_features
-from vaultgraph import paths as path_feature
 from vaultgraph.config import PATH_QUERY_HOPS, McpConfig, Settings
-from vaultgraph.edges import EdgeRow
-from vaultgraph.embed import search as embed_search
 from vaultgraph.embed import store
 from vaultgraph.embed.embedder import EmbedError
-from vaultgraph.notes import Compass, Neighbourhood, NoteEdges, NoteRef
-from vaultgraph.paths import PathExplanation
-from vaultgraph.reports import graph_health, knowledge
-from vaultgraph.reports.graph_health import EdgeCount, LabelCount, SubtypeCount
-from vaultgraph.reports.knowledge import (
-    Hierarchy, Hubs, MostWantedRow, OpenQuestionRow, OrphanRow, ReadingGapRow, Rule,
-)
+from vaultgraph.features import compass as compass_feature
+from vaultgraph.features import edges as edges_feature
+from vaultgraph.features import find as find_feature
+from vaultgraph.features import graph_health as health_feature
+from vaultgraph.features import hierarchy as hierarchy_feature
+from vaultgraph.features import hubs as hubs_feature
+from vaultgraph.features import inference as inference_feature
+from vaultgraph.features import missing_links as ml
+from vaultgraph.features import most_wanted as most_wanted_feature
+from vaultgraph.features import neighbourhood as neighbourhood_feature
+from vaultgraph.features import note as note_feature
+from vaultgraph.features import open_questions as open_questions_feature
+from vaultgraph.features import orphans as orphans_feature
+from vaultgraph.features import reading_gap as reading_gap_feature
+from vaultgraph.features import relationship as relationship_feature
+from vaultgraph.features import search as search_feature
+from vaultgraph.features.common import NoteRef
+from vaultgraph.features.compass import Compass
+from vaultgraph.features.edges import EdgeRow
+from vaultgraph.features.graph_health import EdgeCount, LabelCount, SubtypeCount
+from vaultgraph.features.hierarchy import Hierarchy
+from vaultgraph.features.hubs import Hubs
+from vaultgraph.features.inference import Rule
+from vaultgraph.features.missing_links import ChunkPair, ChunkText, MissingLink, PairDetail, SimilarNote
+from vaultgraph.features.most_wanted import MostWantedRow
+from vaultgraph.features.neighbourhood import Neighbourhood
+from vaultgraph.features.note import NoteEdges
+from vaultgraph.features.open_questions import OpenQuestionRow
+from vaultgraph.features.orphans import OrphanRow
+from vaultgraph.features.reading_gap import NoteBlocks, ReadingGapRow
+from vaultgraph.features.relationship import PathExplanation
 from vaultgraph.runtime import Runtime
-from vaultgraph.suggestions import blocks as bl
-from vaultgraph.suggestions import missing_links as ml
-from vaultgraph.suggestions.blocks import NoteBlocks
-from vaultgraph.suggestions.missing_links import ChunkPair, ChunkText, MissingLink, PairDetail, SimilarNote
 from vaultgraph.text import note_title
 
 log = logging.getLogger("vaultgraph.mcp")
@@ -84,7 +99,7 @@ class NoNote(LookupError):
     """A resolved note is gone by the time it is read."""
 
 
-NOT_FOUND = (note_features.NoteNotFound, note_features.AmbiguousNote, ml.NotFound, path_feature.NotFound, NoNote)
+NOT_FOUND = (find_feature.NoteNotFound, find_feature.AmbiguousNote, ml.NotFound, relationship_feature.NotFound, NoNote)
 
 NoteArg = Annotated[str, Field(description="The note's vault path (Folder/Title.md) or its title, any case, accents optional")]
 Limit = Annotated[int | None, Field(ge=1, description="Rows to return; default and maximum in the server's settings")]
@@ -185,7 +200,7 @@ def message(e: Exception, settings: Settings) -> str | None:
     """What the agent is told for a failure it can act on; None for a bug."""
     if isinstance(e, (ServiceUnavailable, SessionExpired, AuthError)):
         return NEO4J_DOWN.format(uri=settings.neo4j.uri)
-    if isinstance(e, (ml.NoIndex, embed_search.NoIndex)):
+    if isinstance(e, (ml.NoIndex, search_feature.NoIndex)):
         return NO_INDEX
     if isinstance(e, ImportError):
         return NO_MODEL
@@ -229,7 +244,7 @@ def build_server(rt: Runtime) -> MCPServer:
         return server.tool()(safe(fn))
 
     def resolve(ref: str) -> NoteRef:
-        return note_features.resolve_note(g, ref)
+        return find_feature.resolve_note(g, ref)
 
     # --- The graph ---
 
@@ -239,7 +254,7 @@ def build_server(rt: Runtime) -> MCPServer:
         health checks, when it was last synced, and whether the chunk index for search by
         meaning exists. To see a knowledge feature, call its tool: the list tools also give their
         `total`."""
-        h = graph_health.report(g, s)
+        h = health_feature.report(g, s)
         index = ml.has_index(g)
         return Overview(
             **h.model_dump(include={"last_synced_at", "notes", "empty_notes", "edges", "unresolved_targets",
@@ -256,7 +271,7 @@ def build_server(rt: Runtime) -> MCPServer:
         first, plain LINKS_TO last, with how often each link is written), its links to notes that
         don't exist, and how many chunks it has. Read the note itself through the Obsidian server."""
         ref = resolve(note)
-        found = note_features.note_edges(g, ref.path)
+        found = note_feature.note_edges(g, ref.path)
         if found is None:
             raise NoNote(f"no note at {ref.path}")
         return found
@@ -274,7 +289,7 @@ def build_server(rt: Runtime) -> MCPServer:
         with no relation yet, `other` the frontmatter edges, `unresolved` links to notes that
         don't exist. Every note carries its label and subtype."""
         ref = resolve(note)
-        found = note_features.compass(g, s, ref.path)
+        found = compass_feature.compass(g, s, ref.path)
         if found is None:
             raise NoNote(f"no note at {ref.path}")
         return found
@@ -288,7 +303,7 @@ def build_server(rt: Runtime) -> MCPServer:
         """The notes within one or two edges of a note, and every edge among them. When a ring
         doesn't fit in `limit`, the notes with the most edges into it are kept and `truncated` is true."""
         ref = resolve(note)
-        found = note_features.neighbourhood(g, ref.path, hops, limit_of(limit, cfg))
+        found = neighbourhood_feature.neighbourhood(g, ref.path, hops, limit_of(limit, cfg))
         if found is None:
             raise NoNote(f"no note at {ref.path}")
         return found
@@ -305,7 +320,7 @@ def build_server(rt: Runtime) -> MCPServer:
         """Note-to-note edges with their evidence: the line a typed relation is written on, the
         sections a link is in, or the frontmatter field. Ordered by relation, source, target."""
         path = resolve(note).path if note else None
-        return page(edge_features.edge_list(g, s, note=path, type=relation, kind=kind), limit, offset, cfg)
+        return page(edges_feature.edge_list(g, s, note=path, type=relation, kind=kind), limit, offset, cfg)
 
     # --- The knowledge features ---
 
@@ -313,7 +328,7 @@ def build_server(rt: Runtime) -> MCPServer:
     def most_wanted(limit: Limit = None, offset: Offset = 0) -> Page[MostWantedRow]:
         """Notes the vault links to but that don't exist yet, most linked first: candidates to
         write next. Each row gives how many notes link to it and up to a few of those notes."""
-        rows = [MostWantedRow(**r) for r in knowledge.most_wanted(g)]
+        rows = [MostWantedRow(**r) for r in most_wanted_feature.most_wanted(g)]
         for r in rows:
             r.sources = r.sources[:cfg.sources_per_row]
         return page(rows, limit, offset, cfg)
@@ -325,7 +340,7 @@ def build_server(rt: Runtime) -> MCPServer:
         offset: Offset = 0,
     ) -> Page[OrphanRow]:
         """Notes with no edge in either direction: nothing links to them and they link to nothing."""
-        return page([OrphanRow(**r) for r in knowledge.orphans(g, include_empty)], limit, offset, cfg)
+        return page([OrphanRow(**r) for r in orphans_feature.orphans(g, include_empty)], limit, offset, cfg)
 
     @tool
     def reading_gap(limit: Limit = None, offset: Offset = 0) -> Page[ReadingGapRow]:
@@ -333,30 +348,30 @@ def build_server(rt: Runtime) -> MCPServer:
         and every Literature note with blocks to review (`blocks`, of which `linked_blocks`
         already link an Evergreen note); `empty` ones have no text yet. `extraction_coverage` shows
         one note's blocks."""
-        return page([ReadingGapRow(**r) for r in knowledge.reading_gap(g, s)], limit, offset, cfg)
+        return page([ReadingGapRow(**r) for r in reading_gap_feature.reading_gap(g, s)], limit, offset, cfg)
 
     @tool
     def open_questions(limit: Limit = None, offset: Offset = 0) -> Page[OpenQuestionRow]:
         """Question notes still open, with how many links and words each has."""
-        return page([OpenQuestionRow(**r) for r in knowledge.open_questions(g)], limit, offset, cfg)
+        return page([OpenQuestionRow(**r) for r in open_questions_feature.open_questions(g)], limit, offset, cfg)
 
     @tool
     def hub_notes(limit: Limit = None) -> Hubs:
         """The most central notes by PageRank over the links, with their in-links and how many
         notes reach them within 2 and 3 links. `error` says why when it can't run."""
-        return knowledge.hub_notes(g, limit_of(limit, cfg))
+        return hubs_feature.hub_notes(g, limit_of(limit, cfg))
 
     @tool
     def hierarchy(note: Annotated[str | None, Field(description="Only the trees around this note")] = None) -> Hierarchy:
         """The belong-to, instance-of, and contribute-to trees from their roots down, with cycles and notes
         that belong to several parents; with `note`, only the parts that hold that note."""
-        return knowledge.hierarchy(g, resolve(note).path if note else None)
+        return hierarchy_feature.hierarchy(g, resolve(note).path if note else None)
 
     @tool
     def rule_candidates() -> Rules:
         """Relations that follow from the ones written but aren't written yet (A belong-to B and
         B belong-to C, so A belong-to C; causes that chain), each with the line to paste into note A."""
-        return Rules(rules=knowledge.rules(g))
+        return Rules(rules=inference_feature.rules(g))
 
     # --- Search and suggestions ---
 
@@ -399,7 +414,7 @@ def build_server(rt: Runtime) -> MCPServer:
         Evergreen note, or write a new one. Texts are excerpts: read the notes through the
         Obsidian MCP server before writing anything."""
         ref = resolve(note)
-        found = bl.note_blocks(g, s, ref.path)
+        found = reading_gap_feature.note_blocks(g, s, ref.path)
         blocks = [b.model_copy(update={"text": cut(b.text, cfg.excerpt_chars)[0]}) for b in found.blocks]
         return Blocks(**found.model_dump(exclude={"blocks"}), blocks=blocks, note=ref, excerpt_chars=cfg.excerpt_chars)
 
@@ -449,7 +464,7 @@ def build_server(rt: Runtime) -> MCPServer:
         direction, paths with more typed relations first, each step with the relation and the line
         or section it is written in. Also how many steps apart they are (up to 12), and a path of
         typed relations only when there is one. No path: neither links to anything in reach."""
-        return path_feature.explain_path(g, s, resolve(a).path, resolve(b).path, hops)
+        return relationship_feature.explain_path(g, s, resolve(a).path, resolve(b).path, hops)
 
     return server
 

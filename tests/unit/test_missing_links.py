@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from vaultgraph.runtime import Runtime
-from vaultgraph.suggestions.missing_links import (
+from vaultgraph.features.missing_links import (
     Pair,
     excerpt,
     merge_directions,
