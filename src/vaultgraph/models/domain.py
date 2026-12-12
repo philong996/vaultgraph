@@ -17,12 +17,15 @@ NoteLabel = Literal["Evergreen", "Literature", "Reference", "Artifact"]
 Status = Literal["new", "modified", "unchanged", "removed"]
 Resolution = Literal["note", "unresolved", "self", "dropped_excluded", "dropped_non_note"]
 
+# The edge type of a plain wikilink; typed relations and frontmatter edges are named from config.
+LINKS_TO = "LINKS_TO"
+
 
 # --- Links written in a note -------------------------------------------------
 
 
 class Resolved(BaseModel):
-    """Filled in by `sync.resolver`; empty straight out of the parser."""
+    """Filled in by `ingestion.resolver`; empty straight out of the parser."""
 
     resolution: Resolution | None = None
     resolved_path: str | None = None

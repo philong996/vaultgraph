@@ -1,6 +1,6 @@
 """Lexical graph records: the text of a note (see docs/graph-design.md, Lexical graph).
 
-`Section` comes from the parser; `Chunk` is what `embed.chunker` builds from
+`Section` comes from the parser; `Chunk` is what `ingestion.chunker` builds from
 the sections and what becomes a `:Chunk` node (a `:Chunk:Block` when it has a `block`).
 """
 

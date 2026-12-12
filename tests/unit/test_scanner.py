@@ -1,6 +1,6 @@
 import unicodedata
 
-from vaultgraph.vault.scanner import classify, scan
+from vaultgraph.ingestion.scanner import classify, scan
 
 INCLUDE = ["Evergreen", "Literature", "Reference", "Artifact"]
 EXCLUDE = ["*.excalidraw.md", "Reference/Template - Reference Note.md"]

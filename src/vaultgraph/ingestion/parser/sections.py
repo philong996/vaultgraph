@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from markdown_it import MarkdownIt
 
 from vaultgraph.text import key, nfc
-from vaultgraph.vault.parser import cleaner
+from vaultgraph.ingestion.parser import cleaner
 
 _MD = MarkdownIt("commonmark")
 

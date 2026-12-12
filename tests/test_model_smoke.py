@@ -9,9 +9,9 @@ import math
 
 import pytest
 
-from vaultgraph.embed.backends import make_embedder
-from vaultgraph.embed.backends.local import missing_files
-from vaultgraph.embed.tokens import TokenCounter
+from vaultgraph.embedding.backends import make_embedder
+from vaultgraph.embedding.backends.local import missing_files
+from vaultgraph.ingestion.tokens import TokenCounter
 
 pytestmark = pytest.mark.model
 

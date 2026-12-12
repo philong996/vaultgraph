@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from vaultgraph.api.app import create_app
-from vaultgraph.sync import runner
+from vaultgraph.ingestion import sync as runner
 
 pytestmark = pytest.mark.integration
 

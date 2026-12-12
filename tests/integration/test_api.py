@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 from tests.fakes import fake_embedder, word_count
 from tests.integration.test_reports import write_vault
 from vaultgraph.api.app import create_app
-from vaultgraph.embed import runner as embed_runner
-from vaultgraph.sync import runner as sync_runner
+from vaultgraph.ingestion import embed as embed_runner
+from vaultgraph.ingestion import sync as sync_runner
 
 pytestmark = pytest.mark.integration
 

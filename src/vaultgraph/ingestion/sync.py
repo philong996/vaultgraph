@@ -1,4 +1,4 @@
-"""One `sync`: read Neo4j state -> pipeline -> delete guard -> schema -> load.
+"""One `sync`: read Neo4j state -> parse -> delete guard -> schema -> load.
 
 Kept out of `cli` so the integration tests can run it against a test
 database with explicit settings.
@@ -10,12 +10,12 @@ import time
 from dataclasses import dataclass
 
 from vaultgraph.config import Settings
-from vaultgraph.graph import loader, rows, schema
+from vaultgraph.ingestion import loader, rows, schema
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.graph.loader import LoadStats
+from vaultgraph.ingestion.loader import LoadStats
 from vaultgraph.models.domain import NoteEntry
-from vaultgraph.sync import pipeline
-from vaultgraph.sync.pipeline import SyncReport
+from vaultgraph.ingestion import parse
+from vaultgraph.ingestion.parse import SyncReport
 
 
 class DeleteGuardStop(RuntimeError):
@@ -37,13 +37,13 @@ def run(
     allow_deletes: bool = False,
 ) -> SyncResult:
     if offline:
-        entries, report = pipeline.run(settings, {}, full=full)
+        entries, report = parse.run(settings, {}, full=full)
         return SyncResult(entries, report)
 
     with GraphClient(settings.neo4j) as client:
         start = time.perf_counter()
         stored = client.fetch_note_state()
-        entries, report = pipeline.run(
+        entries, report = parse.run(
             settings, stored, full=full, timings={"read Neo4j state": time.perf_counter() - start}
         )
         removed = report.status.get("removed", 0)

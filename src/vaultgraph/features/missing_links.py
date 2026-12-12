@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel
 
 from vaultgraph.config import Settings
-from vaultgraph.embed import store
+from vaultgraph.graph import store
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.text import note_title, relation_name, relation_type
 

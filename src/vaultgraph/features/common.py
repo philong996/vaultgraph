@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from vaultgraph.graph.rows import LINKS_TO
+from vaultgraph.models.domain import LINKS_TO
 
 Rows = list[dict[str, Any]]
 

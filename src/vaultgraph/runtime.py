@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
 from vaultgraph.config import Settings
-from vaultgraph.embed.embedder import Embedder
+from vaultgraph.embedding.embedder import Embedder
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.models.lexical import ChunkHit
 
@@ -27,7 +27,7 @@ DRIVER_OPTIONS = {"connection_timeout": 3.0, "max_transaction_retry_time": 1.0, 
 
 
 def default_embedder(settings: Settings) -> Embedder:
-    from vaultgraph.embed.backends import make_embedder
+    from vaultgraph.embedding.backends import make_embedder
 
     return make_embedder(settings)
 

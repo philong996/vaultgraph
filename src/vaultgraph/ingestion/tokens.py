@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from vaultgraph.embed.embedder import BackendUnavailable
+from vaultgraph.embedding.embedder import BackendUnavailable
 
 
 class TokenCounter:

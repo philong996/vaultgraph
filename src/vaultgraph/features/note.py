@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from vaultgraph.features.common import EdgeNote, Rows, edge_note, native
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.graph.rows import LINKS_TO
+from vaultgraph.models.domain import LINKS_TO
 
 # :Note properties that are internal bookkeeping, not shown on the note page.
 HIDDEN = {"body_hash", "title_key", "chunked_hash", "chunked_with", "synced_at"}

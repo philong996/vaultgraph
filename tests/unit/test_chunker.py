@@ -7,8 +7,8 @@ import unicodedata
 import pytest
 
 from tests.fakes import word_count
-from vaultgraph.embed import chunker
-from vaultgraph.vault.parser import parse_note
+from vaultgraph.ingestion import chunker
+from vaultgraph.ingestion.parser import parse_note
 
 MAX = 800
 
@@ -142,14 +142,14 @@ def test_nfc_and_nfd_text_chunk_the_same(parse):
 
 
 def test_reuse_keeps_vectors_of_unchanged_text_after_an_insert(parse):
-    from vaultgraph.embed import store
+    from vaultgraph.ingestion import chunks
 
     before = chunks_of(parse("# Notes\nfirst\n# Summary\nsecond\n"))
     stored = {c.text_hash: [float(i)] for i, c in enumerate(before)}
     after = chunks_of(parse("Inserted preamble.\n# Notes\nfirst\n# Summary\nsecond changed\n"))
     assert [c.order for c in after] == [0, 1, 2]
     # The preamble is new, Notes moved from order 0 to 1 and keeps its vector, Summary changed.
-    assert store.reuse(after, stored) == [None, [0.0], None]
+    assert chunks.reuse(after, stored) == [None, [0.0], None]
 
 
 # --- Blocks: sections in chunking.split_by_block ----------------------------

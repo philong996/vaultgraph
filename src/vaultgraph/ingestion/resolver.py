@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from vaultgraph.models.domain import ParsedNote, Resolution, Resolved
 from vaultgraph.text import key
-from vaultgraph.vault.scanner import VaultFile
+from vaultgraph.ingestion.scanner import VaultFile
 
 
 def _strip_md(p: str) -> str:

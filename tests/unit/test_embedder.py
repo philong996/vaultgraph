@@ -9,8 +9,8 @@ from pydantic import ValidationError
 
 from tests.fakes import FakeBackend
 from vaultgraph.config import EmbeddingConfig, PROJECT_ROOT, Settings
-from vaultgraph.embed.backends import make_embedder
-from vaultgraph.embed.embedder import Embedder, EmbeddingFailed
+from vaultgraph.embedding.backends import make_embedder
+from vaultgraph.embedding.embedder import Embedder, EmbeddingFailed
 
 
 class Returns:

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import re
 
-from vaultgraph.embed import store
-from vaultgraph.embed.embedder import EmbedError, Embedder
+from vaultgraph.graph import store
+from vaultgraph.embedding.embedder import EmbedError, Embedder
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.models.lexical import ChunkHit
 from vaultgraph.text import words

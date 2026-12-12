@@ -1,4 +1,4 @@
-from vaultgraph.sync.resolver import resolve_target
+from vaultgraph.ingestion.resolver import resolve_target
 
 SYN = "Evergreen/Synthetic - Parser edge cases.md"
 

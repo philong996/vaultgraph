@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from vaultgraph.config import Settings
 from vaultgraph.features.edges import frontmatter_fields
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.graph.rows import LINKS_TO
+from vaultgraph.models.domain import LINKS_TO
 from vaultgraph.features.common import NoteRef, ref_of
 from vaultgraph.text import relation_name, relation_type
 

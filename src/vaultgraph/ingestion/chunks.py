@@ -1,5 +1,6 @@
-"""Chunk storage in Neo4j: state, reuse, batched writes, sweep, the model check,
-and rebuild. All Cypher goes through `GraphClient` named queries (principle 3).
+"""Chunk writes for `vaultgraph embed`: the notes' chunk state, vector reuse, batched
+writes, the vector index, sweep, and rebuild. Reading the stored chunks and the index
+(the model check, counts) is in `graph.store`, which the read path shares.
 """
 
 from __future__ import annotations
@@ -10,16 +11,10 @@ from datetime import datetime
 
 from neo4j import ManagedTransaction
 
-from vaultgraph.embed.embedder import EmbedError
+from vaultgraph.embedding.embedder import EmbedError
 from vaultgraph.graph.client import GraphClient, load_query
 from vaultgraph.models.lexical import Chunk
 from vaultgraph.text import plain
-
-INDEX = "chunk_embedding"
-
-
-class ModelMismatch(EmbedError):
-    """The stored vectors were made by another model or with another dimension."""
 
 
 class WriteError(EmbedError):
@@ -61,31 +56,6 @@ def stored_vectors(client: GraphClient, paths: list[str]) -> dict[str, dict[str,
 def reuse(chunks: list[Chunk], stored: dict[str, list[float]]) -> list[list[float] | None]:
     """The stored vector of each chunk whose text_hash is unchanged, whatever its order; None: embed it."""
     return [stored.get(c.text_hash) for c in chunks]
-
-
-def index_dimensions(client: GraphClient) -> int | None:
-    rows = client.run_named("embed/index_info")
-    return int(rows[0]["dimensions"]) if rows else None
-
-
-def chunk_models(client: GraphClient) -> dict[str, int]:
-    return {r["model"]: r["chunks"] for r in client.run_named("embed/chunk_models")}
-
-
-def check_model(client: GraphClient, model_id: str, dimensions: int) -> None:
-    """Stop if the stored index or chunks come from another model or dimension."""
-    problems = []
-    dims = index_dimensions(client)
-    if dims is not None and dims != dimensions:
-        problems.append(f"the {INDEX} index has {dims} dimensions, embedding.dimensions is {dimensions}")
-    others = {m: n for m, n in chunk_models(client).items() if m != model_id}
-    for m, n in sorted(others.items(), key=lambda kv: str(kv[0])):
-        problems.append(f"{n} chunks were embedded with {m}, the configured model is {model_id}")
-    if problems:
-        raise ModelMismatch(
-            "; ".join(problems) + ". Vectors from different models can't share an index: "
-            "run `vaultgraph embed --rebuild` to embed everything again."
-        )
 
 
 def ensure_index(client: GraphClient, dimensions: int) -> None:
@@ -148,7 +118,3 @@ def fill_plain(client: GraphClient) -> int:
 
 def sweep(client: GraphClient) -> int:
     return client.run_named("embed/sweep_orphans")[0]["n"]
-
-
-def chunk_count(client: GraphClient) -> int:
-    return client.run_named("embed/chunk_count")[0]["n"]

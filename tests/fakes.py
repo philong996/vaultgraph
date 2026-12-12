@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-from vaultgraph.embed.embedder import Embedder
+from vaultgraph.embedding.embedder import Embedder
 
 WORD = re.compile(r"\w+")
 

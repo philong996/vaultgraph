@@ -1,6 +1,6 @@
 """Sync entries -> load rows (no Neo4j)."""
 
-from vaultgraph.graph import rows
+from vaultgraph.ingestion import rows
 from vaultgraph.models.domain import (
     NOTE_CLASSES,
     EvergreenNote,

@@ -10,7 +10,7 @@ from vaultgraph.config import ParserConfig, RelationsConfig
 from vaultgraph.models.domain import NOTE_CLASSES, NoteLabel, ParsedNote
 from vaultgraph.models.lexical import Section
 from vaultgraph.text import key, nfc, note_title
-from vaultgraph.vault.parser import cleaner, entities, fields, frontmatter, links, sections
+from vaultgraph.ingestion.parser import cleaner, entities, fields, frontmatter, links, sections
 
 LABEL_BY_PREFIX: dict[str, NoteLabel] = {
     "evergreen": "Evergreen",

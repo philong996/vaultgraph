@@ -16,8 +16,8 @@ from typing import Any
 from vaultgraph.config import FrontmatterEdge
 from vaultgraph.models.domain import FrontmatterLink, NoteLabel
 from vaultgraph.text import parse_link_inner
-from vaultgraph.vault.parser import frontmatter
-from vaultgraph.vault.parser.frontmatter import WIKILINK_RE
+from vaultgraph.ingestion.parser import frontmatter
+from vaultgraph.ingestion.parser.frontmatter import WIKILINK_RE
 
 # Read for every entity (shared `:Note` properties).
 COMMON_FIELDS = {"aliases", "alias", "tags", "tag"}

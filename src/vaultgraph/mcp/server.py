@@ -25,8 +25,8 @@ from neo4j.exceptions import AuthError, ServiceUnavailable, SessionExpired
 from pydantic import BaseModel, Field, ValidationError
 
 from vaultgraph.config import PATH_QUERY_HOPS, McpConfig, Settings
-from vaultgraph.embed import store
-from vaultgraph.embed.embedder import EmbedError
+from vaultgraph.graph import store
+from vaultgraph.embedding.embedder import EmbedError
 from vaultgraph.features import compass as compass_feature
 from vaultgraph.features import edges as edges_feature
 from vaultgraph.features import find as find_feature

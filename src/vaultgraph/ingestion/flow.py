@@ -15,10 +15,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from vaultgraph.config import Settings
-from vaultgraph.embed import chunker
-from vaultgraph.embed import runner as embed_runner
-from vaultgraph.embed.embedder import EmbedError, Embedder
-from vaultgraph.sync import runner as sync_runner
+from vaultgraph.ingestion import chunker
+from vaultgraph.ingestion import embed as embed_runner
+from vaultgraph.embedding.embedder import EmbedError, Embedder
+from vaultgraph.ingestion import sync as sync_runner
 
 
 @dataclass

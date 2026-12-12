@@ -2,8 +2,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from vaultgraph.models.domain import StoredNote
-from vaultgraph.sync import changes
-from vaultgraph.vault.scanner import VaultFile
+from vaultgraph.ingestion import changes
+from vaultgraph.ingestion.scanner import VaultFile
 
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
 

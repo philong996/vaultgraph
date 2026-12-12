@@ -1,5 +1,5 @@
 """scan -> detect changes -> parse -> resolve. Loading into Neo4j is done by
-`sync.runner`, so this module needs no Neo4j.
+`ingestion.sync`, so this module needs no Neo4j.
 
 Writes `output/notes.jsonl` as a debug artifact, the full report to
 `output/sync-run.md` (with the time each step took), and returns the report.
@@ -16,10 +16,10 @@ from pathlib import Path
 
 from vaultgraph.config import Settings
 from vaultgraph.models.domain import NoteEntry, ParsedNote, StoredNote
-from vaultgraph.sync import changes
-from vaultgraph.sync.resolver import ResolveStats, TitleIndex, resolve_record
-from vaultgraph.vault.parser import parse_note
-from vaultgraph.vault.scanner import VaultFile, scan
+from vaultgraph.ingestion import changes
+from vaultgraph.ingestion.resolver import ResolveStats, TitleIndex, resolve_record
+from vaultgraph.ingestion.parser import parse_note
+from vaultgraph.ingestion.scanner import VaultFile, scan
 
 
 @dataclass
@@ -34,7 +34,7 @@ class SyncReport:
     parse_errors: dict[str, list[str]] = field(default_factory=dict)
     files: Counter = field(default_factory=Counter)  # scanner kinds
     timings: dict[str, float] = field(default_factory=dict)  # step -> seconds, in run order
-    neo4j: list[str] = field(default_factory=list)  # what the load did, set by sync.runner
+    neo4j: list[str] = field(default_factory=list)  # what the load did, set by ingestion.sync
     vault: Path | None = None
     output: Path | None = None
     report_file: Path | None = None

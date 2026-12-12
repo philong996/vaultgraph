@@ -12,7 +12,7 @@ from datetime import datetime
 
 from vaultgraph.models.domain import Status, StoredNote
 from vaultgraph.text import key, note_title
-from vaultgraph.vault.scanner import VaultFile
+from vaultgraph.ingestion.scanner import VaultFile
 
 MTIME_TOLERANCE_S = 0.001
 

@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from vaultgraph.config import DEFAULT_CONFIG, Settings, load_settings
-from vaultgraph.sync.pipeline import parse_file
-from vaultgraph.sync.resolver import TitleIndex, resolve_record
-from vaultgraph.vault.scanner import scan
+from vaultgraph.ingestion.parse import parse_file
+from vaultgraph.ingestion.resolver import TitleIndex, resolve_record
+from vaultgraph.ingestion.scanner import scan
 
 TESTS = Path(__file__).parent
 FIXTURE_VAULT = TESTS / "fixtures" / "vault"

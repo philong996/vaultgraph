@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from neo4j import ManagedTransaction
 
 from vaultgraph.graph.client import GraphClient, load_query
-from vaultgraph.graph.rows import LoadPlan
+from vaultgraph.ingestion.rows import LoadPlan
 
 
 class LoadError(RuntimeError):

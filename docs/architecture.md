@@ -28,18 +28,22 @@ The API and the web app are two processes on two ports; each starts, restarts, a
 | Component | Responsibility | Reads | Writes | Phase |
 | --- | --- | --- | --- | --- |
 | `config` | Load `config.yaml` and `.env` into typed settings | files | | 0 |
-| `vault.scanner` | List every file in the vault with an NFC-normalized path, and mark each as included note, excluded note, or non-note | vault | | 1 |
-| `vault.parser` | Turn one note's text into a `ParsedNote`: the node (`EvergreenNote`, `LiteratureNote`, `ReferenceNote` or `ArtifactNote`, each a `NoteBase` with the shared `:Note` properties plus its entity's properties), and beside it the cleaned sections, links, typed relations, and frontmatter edges | file text | | 1 |
-| `sync.changes` | Compare scanned files with the `:Note` nodes in Neo4j by `path`, `mtime`, and `body_hash`, and mark each note `new`, `modified`, `unchanged`, or `removed` | scanner, `graph` | | 1 |
-| `sync.resolver` | Build the title index from the file list, resolve link targets to note paths, collect `unresolved_targets`, and count dropped links | records, scanner | | 1 |
-| `sync.pipeline` | Run scan → detect changes → parse → resolve, and write `output/notes.jsonl` and the sync run report `output/sync-run.md` as debug artifacts | all of the above | `output/` | 1 |
-| `sync.runner` | One `sync`: read Neo4j state → pipeline → delete guard → schema → load | `sync.pipeline`, `graph` | Neo4j | 2 |
-| `graph` | Neo4j driver, schema setup, loader (`MERGE` by `path`, delete removed notes, rebuild a note's outgoing edges), named query runner | `queries/` (with `queries/schema.cypher`) | Neo4j | 2 |
-| `features` | The read path: every feature function, one module per feature (Feature functions below). Read-only; hub notes run PageRank on a temporary in-memory GDS graph, and missing links and the reading gap's blocks read the stored chunk vectors | `graph`, `embed.store` | | 2 onward |
+| `ingestion.scanner` | List every file in the vault with an NFC-normalized path, and mark each as included note, excluded note, or non-note | vault | | 1 |
+| `ingestion.parser` | Turn one note's text into a `ParsedNote`: the node (`EvergreenNote`, `LiteratureNote`, `ReferenceNote` or `ArtifactNote`, each a `NoteBase` with the shared `:Note` properties plus its entity's properties), and beside it the cleaned sections, links, typed relations, and frontmatter edges | file text | | 1 |
+| `ingestion.changes` | Compare scanned files with the `:Note` nodes in Neo4j by `path`, `mtime`, and `body_hash`, and mark each note `new`, `modified`, `unchanged`, or `removed` | scanner, `graph` | | 1 |
+| `ingestion.resolver` | Build the title index from the file list, resolve link targets to note paths, collect `unresolved_targets`, and count dropped links | records, scanner | | 1 |
+| `ingestion.parse` | Run scan → detect changes → parse → resolve, and write `output/notes.jsonl` and the sync run report `output/sync-run.md` as debug artifacts | all of the above | `output/` | 1 |
+| `ingestion.rows`, `.schema`, `.loader` | Parsed notes → node and edge rows (pure); apply `queries/schema.cypher`; `MERGE` notes by `path`, delete removed notes, rebuild a note's outgoing edges | records, `graph` | Neo4j | 2 |
+| `ingestion.sync` | One `sync`: read Neo4j state → parse → delete guard → schema → load | `ingestion.parse`, `graph` | Neo4j | 2 |
+| `ingestion.chunker`, `.tokens` | Notes → chunks, one per section, or per block in `chunking.split_by_block` sections (pure); the token counter | records | | 4 |
+| `ingestion.chunks`, `.embed` | One `embed`: the notes to chunk again, vector reuse, batched chunk writes, the vector index, sweep, rebuild; `output/embed-run.md` | chunker, `embedding`, `graph` | `:Chunk` and `:Block` nodes, `Note.chunked_hash`, `Note.chunked_with` | 4 |
+| `ingestion.flow` | `vaultgraph pipeline`: sync, then embed, in one process | `ingestion.sync`, `ingestion.embed` | Neo4j | 4 |
+| `graph` | Shared by both paths: the Neo4j driver and named query runner (`client`, with a read-only mode for the servers), and the reads of the stored chunks and vector index (`store`: dimensions, chunk count, model check) | `queries/` | | 2 |
+| `embedding` | Shared by both paths: the embedder interface and backends; `embed` writes vectors with it, the servers embed a search query | model files | | 4 |
+| `features` | The read path: every feature function, one module per feature (Feature functions below). Read-only; hub notes run PageRank on a temporary in-memory GDS graph, and missing links and the reading gap's blocks read the stored chunk vectors | `graph` | | 2 onward |
 | `api` | HTTP JSON API over the feature functions, on its own port; serves no HTML (`backend.md`) | feature functions | | UI |
 | `web` | React web app on its own port: browse and filter the results, explore the hierarchy and a note's neighbourhood, search, suggested links (`frontend.md`, `ui-design.md`) | `api` | | UI |
 | `mcp` | MCP server: the feature functions as tools for chat applications (`backend.md`) | feature functions | | UI, grows with 4–7 |
-| `embed` | Chunker (one chunk per section, or per block in `chunking.split_by_block` sections), token counter, embedder interface and backends, chunk store | records, `graph` | `:Chunk` and `:Block` nodes, `Note.chunked_hash`, `Note.chunked_with` | 4 |
 | `cli` | Command-line entry point for every component (`cli.md`) | | | 0 onward |
 
 "UI" is not a phase in `project-plan.md`: the API, web app, and MCP server were built beside Phases 3 and 4, and each phase adds its endpoints, pages, and tools.
@@ -61,11 +65,11 @@ flowchart LR
     G --> N[(Neo4j)]
 ```
 
-Two paths meet only at `graph`: the CLI writes, the servers read. Left out to keep the picture simple: `config`, which every component reads; the embedding model, which `embed` uses to write vectors and the servers use to embed a search; and the CLI starting the two servers.
+Two paths meet only at `graph`: the CLI writes, the servers read. Left out to keep the picture simple: `config`, which every component reads; `embedding`, the model, which `embed` uses to write vectors and the servers use to embed a search; and the CLI starting the two servers.
 
-- **Two paths, one gate to Neo4j.** The write path runs only from the CLI: `sync` scans and parses the vault and loads the domain graph; `embed` chunks the same notes, sends new text to the embedding model, and writes the chunks; `pipeline` (`flow`) runs both. The read path runs in the two servers. Both go through `graph`, the only code that talks to Neo4j, and through the `.cypher` files in `queries/`.
+- **Two paths, one gate to Neo4j.** The write path is `ingestion/` and runs only from the CLI: `sync` scans and parses the vault and loads the domain graph; `embed` chunks the same notes, sends new text to the embedding model, and writes the chunks; `pipeline` (`ingestion.flow`) runs both. The read path is `features/` and runs in the two servers; it never imports `ingestion`. Both go through `graph`, the only code that talks to Neo4j, and through the `.cypher` files in `queries/`.
 - **The servers hold a `Runtime`** (`backend.md`): the settings, a read-only `GraphClient`, the embedder (loaded on the first search, dropped after a quiet spell), and the caches by graph stamp. A route or a tool resolves its arguments, calls one feature function with what the `Runtime` holds, and returns the result. The feature functions don't know which interface called them.
-- **Feature functions call each other only downward:** `compass` builds on `note`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors through `embed.store`. What several features return (`NoteRef`, `EdgeNote`) is in `features/common.py`.
+- **Feature functions call each other only downward:** `compass` builds on `note`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors' index through `graph.store`. What several features return (`NoteRef`, `EdgeNote`) is in `features/common.py`.
 - **`embed` reuses the sync's reading code:** the same scanner and parser, so a note is chunked from exactly what `sync` loaded. In `pipeline`, the notes `sync` parsed are handed to `embed` as they are.
 - **The CLI only starts the servers** (`serve`, `mcp`); it never calls a feature function. The web app reaches the data only through the API, and a chat application only through the MCP server.
 
@@ -146,44 +150,44 @@ obsidian_knowledge_base/
 │   ├── schema.cypher           # P2: constraints and indexes; P4: chunk constraint and full-text index (applied whole)
 │   ├── sync/                   # P1: note_state, the sync state read by change detection
 │   ├── load/                   # P2: loader queries
-│   ├── embed/                  # P4: chunk state and writes, vector index
+│   ├── embed/                  # P4: chunk state, writes, and reads (graph.store); vector index
 │   └── <feature>/              # one folder per module of features/: graph_health/, most_wanted/,
 │                               # hierarchy/, hubs/, relationship/, missing_links/, note/, …
 ├── src/vaultgraph/
 │   ├── config.py               # P0: typed settings from config.yaml + .env
 │   ├── cli.py                  # P0: `vaultgraph` commands
-│   ├── flow.py                 # P4: `vaultgraph pipeline`: sync, then embed
 │   ├── models/                 # records, one module per graph
-│   │   ├── domain.py           # P1: note nodes (NoteBase + one class per entity), ParsedNote, Link, TypedRelation, FrontmatterLink, sync records
+│   │   ├── domain.py           # P1: note nodes (NoteBase + one class per entity), ParsedNote, Link, TypedRelation, FrontmatterLink, sync records, LINKS_TO
 │   │   ├── lexical.py          # P1: Section; P4: Chunk (with its block fields)
 │   ├── text.py                 # P1: NFC + case-fold keys, link target parsing
-│   ├── vault/                  # P1: read the vault (no Neo4j)
-│   │   ├── scanner.py          # list every file, mark included / excluded
-│   │   └── parser/             # one note's text → ParsedNote
-│   │       ├── frontmatter.py  # YAML, aliases, tags, frontmatter edge fields
-│   │       ├── cleaner.py      # strip rules
-│   │       ├── sections.py     # kept sections, heading_path, order
-│   │       ├── links.py        # wikilinks and embeds
-│   │       ├── fields.py       # typed relations
-│   │       ├── entities.py     # per-entity properties (Evergreen, Literature, Reference, Artifact)
-│   │       └── note.py         # assemble record, hashes
-│   ├── sync/                   # P1–2: keep Neo4j in step with the vault
-│   │   ├── changes.py          # new / modified / removed vs Neo4j
-│   │   ├── resolver.py         # link target → note path
-│   │   ├── pipeline.py         # scan → changes → parse → resolve
-│   │   └── runner.py           # P2: state → pipeline → delete guard → schema → load
-│   ├── graph/                  # P2: the only code that talks to Neo4j
+│   ├── graph/                  # shared: the only code that holds the Neo4j driver
 │   │   ├── client.py           # driver, sessions, run queries/*.cypher by name; read-only mode for the API and MCP
-│   │   ├── schema.py           # apply schema.cypher
-│   │   ├── rows.py             # parsed notes → node and edge rows (no Neo4j)
-│   │   └── loader.py           # MERGE notes, rebuild edges, delete removed
-│   ├── embed/                  # P4: chunking + embeddings
-│   │   ├── chunker.py          # ParsedNote → chunks (pure); blocks, link_keys, the chunking stamp
-│   │   ├── tokens.py           # token counter over chunking.tokenizer
+│   │   └── store.py            # P4: stored chunks and vector index: dimensions, chunk count, model check
+│   ├── embedding/              # shared, P4: the embedding model
 │   │   ├── embedder.py         # Backend protocol, Embedder (instruction, batching, checks, normalization)
-│   │   ├── backends/           # make_embedder(); local.py (sentence-transformers)
-│   │   ├── store.py            # chunk state, reuse, writes, sweep, model check, rebuild
-│   │   └── runner.py           # one `embed` run, output/embed-run.md
+│   │   └── backends/           # make_embedder(); local.py (sentence-transformers)
+│   ├── ingestion/              # the write path, run only by the CLI
+│   │   ├── scanner.py          # P1: list every file, mark included / excluded
+│   │   ├── parser/             # P1: one note's text → ParsedNote (no Neo4j)
+│   │   │   ├── frontmatter.py  # YAML, aliases, tags, frontmatter edge fields
+│   │   │   ├── cleaner.py      # strip rules
+│   │   │   ├── sections.py     # kept sections, heading_path, order
+│   │   │   ├── links.py        # wikilinks and embeds
+│   │   │   ├── fields.py       # typed relations
+│   │   │   ├── entities.py     # per-entity properties (Evergreen, Literature, Reference, Artifact)
+│   │   │   └── note.py         # assemble record, hashes
+│   │   ├── changes.py          # P1: new / modified / removed vs Neo4j
+│   │   ├── resolver.py         # P1: link target → note path
+│   │   ├── parse.py            # P1: scan → changes → parse → resolve, notes.jsonl, sync-run.md
+│   │   ├── rows.py             # P2: parsed notes → node and edge rows (no Neo4j)
+│   │   ├── schema.py           # P2: apply schema.cypher
+│   │   ├── loader.py           # P2: MERGE notes, rebuild edges, delete removed
+│   │   ├── sync.py             # P2: one `sync`: state → parse → delete guard → schema → load
+│   │   ├── chunker.py          # P4: ParsedNote → chunks (pure); blocks, link_keys, the chunking stamp
+│   │   ├── tokens.py           # P4: token counter over chunking.tokenizer
+│   │   ├── chunks.py           # P4: chunk state, reuse, writes, vector index, sweep, rebuild
+│   │   ├── embed.py            # P4: one `embed` run, output/embed-run.md
+│   │   └── flow.py             # P4: `vaultgraph pipeline`: sync, then embed
 │   ├── runtime.py              # UI: what the API and the MCP server hold: settings, read-only client, embedder, cache
 │   ├── features/               # the read path: one module per feature (Feature functions above)
 │   │   ├── common.py           # NoteRef, EdgeNote: what several features return

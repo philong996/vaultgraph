@@ -9,7 +9,7 @@ from vaultgraph.features import hubs
 from vaultgraph.api.deps import state
 from vaultgraph.runtime import Runtime
 from vaultgraph.api.models import Health
-from vaultgraph.embed import store
+from vaultgraph.graph import store
 from vaultgraph.features.graph_health import last_synced
 
 router = APIRouter()

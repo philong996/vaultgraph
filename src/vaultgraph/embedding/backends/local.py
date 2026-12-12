@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from vaultgraph.config import LocalBackendConfig
-from vaultgraph.embed.embedder import BackendUnavailable
+from vaultgraph.embedding.embedder import BackendUnavailable
 
 # Longest input the model is given. The chunker keeps chunks far below it; a
 # longer input is a chunker bug, which `embed` reports before calling the model.

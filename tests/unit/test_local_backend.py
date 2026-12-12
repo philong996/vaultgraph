@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from vaultgraph.embed.backends.local import missing_files
+from vaultgraph.embedding.backends.local import missing_files
 
 ST = "sentence_transformers.models."
 

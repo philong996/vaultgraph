@@ -10,11 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from vaultgraph.graph import loader, rows
+from vaultgraph.ingestion import loader, rows
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.graph.rows import LoadPlan
+from vaultgraph.ingestion.rows import LoadPlan
 from vaultgraph.features import graph_health
-from vaultgraph.sync import pipeline, runner
+from vaultgraph.ingestion import parse
+from vaultgraph.ingestion import sync as runner
 
 pytestmark = pytest.mark.integration
 
@@ -72,7 +73,7 @@ def out_edges(db, path: str) -> set[tuple[str, str]]:
 def test_first_sync_matches_the_parsed_vault_and_passes_checks(vault_settings, db):
     result = sync(vault_settings)
     # What the rows say should be loaded, from an independent offline parse.
-    entries, _ = pipeline.run(vault_settings, {}, output=vault_settings.output_dir / "offline.jsonl")
+    entries, _ = parse.run(vault_settings, {}, output=vault_settings.output_dir / "offline.jsonl")
     plan = rows.plan(entries)
     nodes, edges = snapshot(db)
     assert len(nodes) == len(plan.nodes) == result.report.files["note"]
@@ -203,7 +204,7 @@ def test_missing_endpoint_rolls_back(vault_settings, db):
     src = next(iter(before[0]))
     bad = LoadPlan(
         delete=["Evergreen/Recipe note.md"],
-        nodes=[rows.node_row(pipeline.parse_file(_vault_file(vault_settings, src), vault_settings).node)],
+        nodes=[rows.node_row(parse.parse_file(_vault_file(vault_settings, src), vault_settings).node)],
         rebuild=[src],
         edges=[{"src": src, "type": "LINKS_TO", "dst": "Evergreen/Nowhere.md", "props": {"count": 1, "sections": []}}],
     )
@@ -213,7 +214,7 @@ def test_missing_endpoint_rolls_back(vault_settings, db):
 
 
 def _vault_file(settings, path):
-    from vaultgraph.vault.scanner import scan
+    from vaultgraph.ingestion.scanner import scan
 
     return next(f for f in scan(settings.vault.path, settings.vault.include_folders, settings.vault.exclude) if f.path == path)
 

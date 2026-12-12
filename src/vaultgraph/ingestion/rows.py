@@ -5,9 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from vaultgraph.models.domain import NOTE_CLASSES, NoteBase, NoteEntry, ParsedNote
-
-LINKS_TO = "LINKS_TO"
+from vaultgraph.models.domain import LINKS_TO, NOTE_CLASSES, NoteBase, NoteEntry, ParsedNote
 
 # Every managed node property of all four entities, so a property the note
 # no longer has is written as null and removed. `label` is stored as a label,

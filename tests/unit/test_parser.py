@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from vaultgraph.config import FrontmatterEdge, ParserConfig, RelationsConfig
 from vaultgraph.models.domain import EvergreenNote, LiteratureNote, NoteBase, ReferenceNote
-from vaultgraph.vault.parser import parse_note
+from vaultgraph.ingestion.parser import parse_note
 
 BOOK_TITLE = "The Home Garden - Mai Le and Sam Ortiz"
 BOOK = f"Literature/{BOOK_TITLE}.md"

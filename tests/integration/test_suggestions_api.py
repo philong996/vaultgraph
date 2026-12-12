@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from tests.fakes import fake_embedder, word_count
 from tests.integration.test_graph_build import edit, sync, write
 from vaultgraph.api.app import create_app
-from vaultgraph.embed import runner as embed_runner
+from vaultgraph.ingestion import embed as embed_runner
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.features import missing_links as ml
 

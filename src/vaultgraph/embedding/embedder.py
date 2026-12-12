@@ -3,7 +3,7 @@
 A `Backend` only turns texts into raw vectors. `Embedder` wraps one backend and
 does what every backend shares: the query instruction, batching, the checks, and
 normalization. The rest of the code only uses `Embedder`, built by
-`embed.backends.make_embedder`.
+`embedding.backends.make_embedder`.
 """
 
 from __future__ import annotations

@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from vaultgraph.config import Settings
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.graph.rows import LINKS_TO
+from vaultgraph.models.domain import LINKS_TO
 from vaultgraph.text import relation_type
 
 Kind = Literal["link", "relation", "frontmatter"]

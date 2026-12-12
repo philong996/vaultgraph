@@ -17,15 +17,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from vaultgraph.config import Settings
-from vaultgraph.embed import chunker, store
-from vaultgraph.embed.embedder import EmbedError, Embedder
-from vaultgraph.embed.store import NoteChunks
-from vaultgraph.graph import schema
+from vaultgraph.embedding.embedder import EmbedError, Embedder
+from vaultgraph.graph import store
 from vaultgraph.graph.client import GraphClient
+from vaultgraph.ingestion import chunker, chunks, schema
+from vaultgraph.ingestion.chunks import NoteChunks
+from vaultgraph.ingestion.parse import parse_file
+from vaultgraph.ingestion.scanner import scan
 from vaultgraph.models.domain import ParsedNote
 from vaultgraph.models.lexical import Chunk
-from vaultgraph.sync.pipeline import parse_file
-from vaultgraph.vault.scanner import scan
 
 NOTES_PER_WRITE = 50  # notes per write transaction
 
@@ -124,7 +124,7 @@ def run(
     }
     with GraphClient(settings.neo4j) as client:
         with report.timed("read state"):
-            state = store.note_state(client)
+            state = chunks.note_state(client)
             if not rebuild:
                 store.check_model(client, embedder.model_id, embedder.dimensions)
 
@@ -140,10 +140,10 @@ def run(
             notes = _chunk_notes(settings, changed, count_tokens, embedder.max_input_tokens, report, parsed or {})
 
         with report.timed("read stored vectors"):
-            stored = {} if rebuild else store.stored_vectors(client, [n.path for n in notes])
+            stored = {} if rebuild else chunks.stored_vectors(client, [n.path for n in notes])
         to_embed = 0
         for n in notes:
-            n.vectors = store.reuse(n.chunks, stored.get(n.path, {}))  # type: ignore[assignment]
+            n.vectors = chunks.reuse(n.chunks, stored.get(n.path, {}))  # type: ignore[assignment]
             to_embed += sum(v is None for v in n.vectors)
         report.chunks["chunks of changed notes"] = sum(len(n.chunks) for n in notes)
         report.chunks["block chunks of changed notes"] = sum(c.block is not None for n in notes for c in n.chunks)
@@ -157,9 +157,9 @@ def run(
 
         if rebuild:
             with report.timed("drop chunks"):
-                report.chunks["dropped by rebuild"] = store.rebuild(client)
+                report.chunks["dropped by rebuild"] = chunks.rebuild(client)
         schema.apply(client)
-        store.ensure_index(client, embedder.dimensions)
+        chunks.ensure_index(client, embedder.dimensions)
 
         embedded_at = datetime.now(timezone.utc)
         done = 0
@@ -177,13 +177,13 @@ def run(
                     n.vectors[i] = v
                 done += len(todo)
             with report.timed("write"):
-                deleted, created = store.write(client, batch, embedder.model_id, embedded_at, chunked_with)
+                deleted, created = chunks.write(client, batch, embedder.model_id, embedded_at, chunked_with)
             report.chunks["deleted"] += deleted
             report.chunks["created"] += created
         report.chunks["newly embedded"] = done
         with report.timed("write"):
-            report.chunks["search text filled"] = store.fill_plain(client)
-            report.chunks["orphans swept"] = store.sweep(client)
+            report.chunks["search text filled"] = chunks.fill_plain(client)
+            report.chunks["orphans swept"] = chunks.sweep(client)
             report.chunks["total in Neo4j"] = store.chunk_count(client)
         report.model.update(getattr(embedder.backend, "details", {}))
     _finish(report, settings)
@@ -192,7 +192,7 @@ def run(
 
 def _chunk_notes(
     settings: Settings,
-    changed: list[store.NoteState],
+    changed: list[chunks.NoteState],
     count_tokens: chunker.CountTokens,
     max_input_tokens: int,
     report: EmbedReport,
@@ -216,19 +216,19 @@ def _chunk_notes(
             report.notes["read from file"] += 1
         else:
             report.notes["taken from sync"] += 1
-        chunks = chunker.chunk(note, count_tokens, settings.chunking.max_chunk_tokens, settings.chunking.block_sections)
-        for c in chunks:
+        cut = chunker.chunk(note, count_tokens, settings.chunking.max_chunk_tokens, settings.chunking.block_sections)
+        for c in cut:
             if c.tokens > max_input_tokens:
                 raise ChunkTooLong(
                     f"chunk {c.uid} has {c.tokens} tokens, over the model's input limit of {max_input_tokens}. "
                     "This is a chunker bug: max_chunk_tokens should keep chunks well below it."
                 )
-        if not chunks:
+        if not cut:
             report.notes["empty (no chunks)"] += 1
-        report.split_sections += _split_sections(chunks)
+        report.split_sections += _split_sections(cut)
         # chunked_hash is the parsed body_hash: if the file changed after the last sync,
         # the next sync stores this same body_hash, and the note isn't chunked again.
-        out.append(NoteChunks(s.path, note.node.body_hash, chunks, []))
+        out.append(NoteChunks(s.path, note.node.body_hash, cut, []))
     if report.missing:
         report.notes["missing from vault (run sync)"] = len(report.missing)
     return out

@@ -7,13 +7,13 @@ branch below, its name in `EmbeddingConfig.backend`, and its config block.
 from __future__ import annotations
 
 from vaultgraph.config import Settings
-from vaultgraph.embed.embedder import Embedder
+from vaultgraph.embedding.embedder import Embedder
 
 
 def make_embedder(settings: Settings) -> Embedder:
     cfg = settings.embedding
     if cfg.backend == "local":
-        from vaultgraph.embed.backends.local import LocalBackend
+        from vaultgraph.embedding.backends.local import LocalBackend
 
         backend = LocalBackend(cfg.local, batch_size=cfg.batch_size)
     else:  # config validation only accepts known backends

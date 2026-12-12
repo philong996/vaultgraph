@@ -7,7 +7,7 @@ from neo4j.exceptions import ClientError
 
 from vaultgraph.features import graph_health, hierarchy, hubs, inference, most_wanted, open_questions, orphans, reading_gap
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.sync import runner
+from vaultgraph.ingestion import sync as runner
 
 pytestmark = pytest.mark.integration
 

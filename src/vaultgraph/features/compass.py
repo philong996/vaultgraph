@@ -16,7 +16,7 @@ from vaultgraph.config import SIDES, CompassConfig, Settings, Side
 from vaultgraph.features.common import EdgeNote, Rows, edge_note
 from vaultgraph.features.note import note_row
 from vaultgraph.graph.client import GraphClient
-from vaultgraph.graph.rows import LINKS_TO
+from vaultgraph.models.domain import LINKS_TO
 from vaultgraph.text import plain, relation_name, relation_type
 
 

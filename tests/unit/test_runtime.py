@@ -8,7 +8,7 @@ import pytest
 
 from tests.fakes import FakeBackend
 from vaultgraph.features import search
-from vaultgraph.embed.embedder import Embedder
+from vaultgraph.embedding.embedder import Embedder
 from vaultgraph.runtime import Runtime
 
 

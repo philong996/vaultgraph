@@ -9,7 +9,7 @@ import time
 import pytest
 
 from vaultgraph.models.domain import StoredNote
-from vaultgraph.sync import pipeline
+from vaultgraph.ingestion import parse
 from tests.conftest import FIXTURE_VAULT
 
 
@@ -45,7 +45,7 @@ def touch(path):
 
 
 def test_first_run_everything_new(vault_settings):
-    entries, report = pipeline.run(vault_settings, stored={})
+    entries, report = parse.run(vault_settings, stored={})
     assert report.status["new"] == len(entries) == report.files["note"]
     assert all(e.rebuild and e.note for e in entries)
     lines = (vault_settings.output_dir / "notes.jsonl").read_text(encoding="utf-8").splitlines()
@@ -56,17 +56,17 @@ def test_first_run_everything_new(vault_settings):
 
 
 def test_second_run_changes_nothing(vault_settings):
-    entries, _ = pipeline.run(vault_settings, stored={})
-    entries2, report = pipeline.run(vault_settings, stored=as_stored(entries))
+    entries, _ = parse.run(vault_settings, stored={})
+    entries2, report = parse.run(vault_settings, stored=as_stored(entries))
     assert report.status == {"unchanged": len(entries)}
     assert report.rebuilt == 0
     assert all(e.note is None for e in entries2)  # nothing was even read
 
 
 def test_touched_but_identical_is_unchanged(vault_settings):
-    entries, _ = pipeline.run(vault_settings, stored={})
+    entries, _ = parse.run(vault_settings, stored={})
     touch(vault_settings.vault.path / "Evergreen/Photosynthesis.md")
-    entries2, report = pipeline.run(vault_settings, stored=as_stored(entries))
+    entries2, report = parse.run(vault_settings, stored=as_stored(entries))
     e = next(x for x in entries2 if x.path == "Evergreen/Photosynthesis.md")
     assert e.status == "unchanged" and not e.rebuild and e.note is not None
     assert report.rebuilt == 0
@@ -74,7 +74,7 @@ def test_touched_but_identical_is_unchanged(vault_settings):
 
 def test_modified_new_removed_and_affected(vault_settings):
     vault = vault_settings.vault.path
-    entries, _ = pipeline.run(vault_settings, stored={})
+    entries, _ = parse.run(vault_settings, stored={})
     db = as_stored(entries)
 
     kin = vault / "Evergreen/Photosynthesis.md"
@@ -85,7 +85,7 @@ def test_modified_new_removed_and_affected(vault_settings):
     # Recipe note embeds Kitchen stations; remove Kitchen stations.
     (vault / "Evergreen/Kitchen stations.md").unlink()
 
-    entries2, report = pipeline.run(vault_settings, stored=db)
+    entries2, report = parse.run(vault_settings, stored=db)
     assert len({e.path for e in entries2}) == len(entries2)  # one entry per note
     by = {e.path: e for e in entries2}
     assert by["Evergreen/Photosynthesis.md"].status == "modified"
@@ -111,12 +111,12 @@ def test_deleted_and_recreated_frontmatter_target(vault_settings):
     person = vault / "Reference/Only Author.md"
     (vault / book).write_text('---\ntags: [literature/book]\nauthor: "[[Only Author]]"\n---\n# Summary\n- text\n', encoding="utf-8")
     person.write_text("---\ntags: [reference/people]\n---\n# Note\n- text\n", encoding="utf-8")
-    entries, _ = pipeline.run(vault_settings, stored={})
+    entries, _ = parse.run(vault_settings, stored={})
     db = as_stored(entries)
     assert db[book].links_to == ["Reference/Only Author.md"] and db[book].unresolved_targets == []
 
     person.unlink()
-    entries, _ = pipeline.run(vault_settings, stored=db)
+    entries, _ = parse.run(vault_settings, stored=db)
     e = next(x for x in entries if x.path == book)
     assert e.status == "unchanged" and e.rebuild
     assert e.note.node.unresolved_targets == ["only author"]
@@ -124,7 +124,7 @@ def test_deleted_and_recreated_frontmatter_target(vault_settings):
     db = {p: s for p, s in db.items() if p != "Reference/Only Author.md"}
     db[book] = as_stored([e])[book]
     person.write_text("---\ntags: [reference/people]\n---\n# Note\n- text\n", encoding="utf-8")
-    entries, _ = pipeline.run(vault_settings, stored=db)
+    entries, _ = parse.run(vault_settings, stored=db)
     e = next(x for x in entries if x.path == book)
     assert e.status == "unchanged" and e.rebuild
     assert e.note.node.unresolved_targets == []
@@ -132,21 +132,21 @@ def test_deleted_and_recreated_frontmatter_target(vault_settings):
 
 
 def test_full_rebuilds_unchanged_notes(vault_settings):
-    entries, _ = pipeline.run(vault_settings, stored={})
-    entries2, report = pipeline.run(vault_settings, stored=as_stored(entries), full=True)
+    entries, _ = parse.run(vault_settings, stored={})
+    entries2, report = parse.run(vault_settings, stored=as_stored(entries), full=True)
     assert report.status == {"unchanged": len(entries)}
     assert report.rebuilt == len(entries)
     assert all(e.rebuild and e.note for e in entries2)
 
 
 def test_report_counts_unknown_frontmatter(vault_settings):
-    _, report = pipeline.run(vault_settings, stored={})
+    _, report = parse.run(vault_settings, stored={})
     # `parents` is not read for any entity, so it is reported.
     assert report.unknown_frontmatter["Evergreen.parents"] == 1
 
 
 def test_report_times_each_step(vault_settings):
-    _, report = pipeline.run(vault_settings, stored={}, timings={"read Neo4j state": 0.5})
+    _, report = parse.run(vault_settings, stored={}, timings={"read Neo4j state": 0.5})
     assert list(report.timings) == [
         "read Neo4j state", "scan vault", "build title index", "detect changes",
         "parse notes", "resolve links", "write notes.jsonl",
@@ -161,7 +161,7 @@ def test_report_times_each_step(vault_settings):
 
 
 def test_full_report_is_written_untruncated(vault_settings):
-    _, report = pipeline.run(vault_settings, stored={})
+    _, report = parse.run(vault_settings, stored={})
     text = (vault_settings.output_dir / "sync-run.md").read_text(encoding="utf-8")
     assert text == report.markdown()
     assert text.startswith(f"# Sync run\n\nVault: `{vault_settings.vault.path}`\n")

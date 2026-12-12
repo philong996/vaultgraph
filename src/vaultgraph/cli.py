@@ -51,10 +51,10 @@ def parse(
     resolve: bool = typer.Option(True, help="Resolve links against the vault file list"),
 ) -> None:
     """Print the ParsedNote for one note, for debugging the parser."""
-    from vaultgraph.sync.pipeline import parse_file
-    from vaultgraph.sync.resolver import TitleIndex, resolve_record
+    from vaultgraph.ingestion.parse import parse_file
+    from vaultgraph.ingestion.resolver import TitleIndex, resolve_record
     from vaultgraph.text import nfc
-    from vaultgraph.vault.scanner import VaultFile, classify, scan
+    from vaultgraph.ingestion.scanner import VaultFile, classify, scan
 
     s = _load_settings()
     vault = s.vault.path
@@ -82,7 +82,7 @@ def parse(
 @app.command()
 def schema() -> None:
     """Apply the constraints and indexes in queries/schema.cypher."""
-    from vaultgraph.graph import schema as graph_schema
+    from vaultgraph.ingestion import schema as graph_schema
     from vaultgraph.graph.client import GraphClient
 
     s = _load_settings()
@@ -99,7 +99,7 @@ def sync(
     allow_deletes: bool = typer.Option(False, "--allow-deletes", help="Skip the guard against deleting many notes"),
 ) -> None:
     """Sync the vault into Neo4j: scan, detect changes, parse, resolve, load."""
-    from vaultgraph.sync import runner
+    from vaultgraph.ingestion import sync as runner
 
     s = _load_settings()
     stopped: runner.DeleteGuardStop | None = None
@@ -124,7 +124,7 @@ def embed(
     dry_run: bool = typer.Option(False, "--dry-run", help="Report what would be embedded; no model loaded, nothing written"),
 ) -> None:
     """Chunk and embed new or changed notes into Neo4j. Run `sync` first."""
-    from vaultgraph.embed import runner
+    from vaultgraph.ingestion import embed as runner
 
     s = _load_settings()
     with _neo4j(s), _embed_errors():
@@ -142,8 +142,8 @@ def pipeline(
     allow_deletes: bool = typer.Option(False, "--allow-deletes", help="Skip the guard against deleting many notes"),
 ) -> None:
     """Run the full flow: sync the vault into Neo4j, then embed the changed notes."""
-    from vaultgraph import flow
-    from vaultgraph.sync import runner as sync_runner
+    from vaultgraph.ingestion import flow
+    from vaultgraph.ingestion import sync as sync_runner
 
     s = _load_settings()
     with _neo4j(s):
@@ -204,8 +204,8 @@ def mcp_server(
 
 
 def _embedder(s: Settings):
-    from vaultgraph.embed.backends import make_embedder
-    from vaultgraph.embed.tokens import TokenCounter
+    from vaultgraph.embedding.backends import make_embedder
+    from vaultgraph.ingestion.tokens import TokenCounter
 
     return make_embedder(s), TokenCounter(s.chunking.tokenizer)
 
@@ -217,7 +217,7 @@ def _progress(done: int, total: int) -> None:
 @contextmanager
 def _embed_errors():
     """Embedding errors and a missing `embed` extra become a message and exit code 1."""
-    from vaultgraph.embed.embedder import EmbedError
+    from vaultgraph.embedding.embedder import EmbedError
 
     try:
         yield

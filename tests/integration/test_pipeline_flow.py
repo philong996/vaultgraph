@@ -6,10 +6,10 @@ import pytest
 
 from tests.fakes import fake_embedder, word_count
 from tests.integration.test_graph_build import edit, sync
-from vaultgraph import flow
-from vaultgraph.embed import runner as embed_runner
-from vaultgraph.embed.embedder import BackendUnavailable
-from vaultgraph.sync import runner as sync_runner
+from vaultgraph.ingestion import flow
+from vaultgraph.ingestion import embed as embed_runner
+from vaultgraph.embedding.embedder import BackendUnavailable
+from vaultgraph.ingestion import sync as sync_runner
 
 pytestmark = pytest.mark.integration
 

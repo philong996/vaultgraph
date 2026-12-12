@@ -20,7 +20,7 @@ from vaultgraph.api.routes import (
     open_questions, orphans, reading_gap, relationship, search,
 )
 from vaultgraph.config import Settings
-from vaultgraph.embed.embedder import EmbedError, Embedder
+from vaultgraph.embedding.embedder import EmbedError, Embedder
 from vaultgraph.graph.client import GraphClient
 from vaultgraph.runtime import Runtime, default_embedder, read_only_client
 from vaultgraph.features import missing_links as ml

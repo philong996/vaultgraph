@@ -17,7 +17,7 @@ from tests.fakes import fake_embedder, word_count
 from tests.integration.test_graph_build import edit, sync, write
 from vaultgraph.api.app import create_app
 from vaultgraph.config import Neo4jSettings
-from vaultgraph.embed import runner as embed_runner
+from vaultgraph.ingestion import embed as embed_runner
 from vaultgraph.graph import client as client_mod
 from vaultgraph.graph.client import GraphClient, ReadOnly
 from vaultgraph.mcp.server import NEO4J_DOWN, NO_INDEX, SHUTDOWN_SECONDS, build_server

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from vaultgraph.models.domain import TypedRelation
 from vaultgraph.text import parse_link_inner, relation_type
-from vaultgraph.vault.parser.links import LINK_RE
+from vaultgraph.ingestion.parser.links import LINK_RE
 
 PAREN_FIELD_RE = re.compile(r"\(\s*([\w][\w -]*?)\s*::\s*((?:\[\[[^\]\n]*\]\]|[^()\[\]\n])*)\)")
 LINE_FIELD_RE = re.compile(r"^\s*(?:[-*+]\s+)?([\w][\w-]*)\s*::\s*(.*\[\[.*)$")

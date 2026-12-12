@@ -30,8 +30,8 @@ from vaultgraph.config import ChunkingConfig
 from vaultgraph.models.domain import ParsedNote
 from vaultgraph.models.lexical import Chunk, Section
 from vaultgraph.text import key, parse_link_inner
-from vaultgraph.vault.parser.cleaner import mask_inline_code
-from vaultgraph.vault.parser.links import LINK_RE
+from vaultgraph.ingestion.parser.cleaner import mask_inline_code
+from vaultgraph.ingestion.parser.links import LINK_RE
 
 CountTokens = Callable[[str], int]
 
