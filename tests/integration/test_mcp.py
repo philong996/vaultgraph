@@ -154,8 +154,23 @@ def test_the_compass_by_title_matches_the_api(rt, api):
 
 def test_the_tree_around_a_note(rt, api):
     h = api("/knowledge/hierarchy/focus", path="Evergreen/Photosynthesis.md", down=2)
-    assert ok(rt, "note_tree", note="photosynthesis") == h
+    assert ok(rt, "note_tree", note="photosynthesis") == {k: v for k, v in h.items() if k != "selected"}
     assert "no note is called" in error(rt, "note_tree", note="no such note anywhere")
+
+
+def test_note_tree_lists_every_tree(rt, vault, api):
+    # The fixture vault has no tree: a note under two roots.
+    root = vault.vault.path
+    write(root / "Evergreen/Gốc cây.md", "---\ntags: [evergreen/concept]\n---\n# Notes\n- a root\n")
+    write(root / "Evergreen/Other root.md", "---\ntags: [evergreen/concept]\n---\n# Notes\n- another root\n")
+    write(root / "Evergreen/Branch.md",
+          "---\ntags: [evergreen/concept]\n---\n# Notes\n- (belong-to:: [[Gốc cây]]) and (belong-to:: [[Other root]])\n")
+    sync(vault)
+    t = ok(rt, "note_tree", note="branch")
+    assert sorted(p["root"] for p in t["paths"]) == ["Evergreen/Gốc cây.md", "Evergreen/Other root.md"]
+    assert "selected" not in t
+    full = api("/knowledge/hierarchy/focus", path="Evergreen/Branch.md", down=2)
+    assert t == {k: v for k, v in full.items() if k != "selected"}
 
 
 def test_explain_path_as_steps(rt, api):

@@ -133,15 +133,14 @@ Returns `Compass` (`backend.md`, Response models). Calls `compass.compass`.
 
 #### `note_tree`
 
-> Where a note sits in the trees of belong-to, instance-of, and contribute-to relations (child -> parent). `paths`: every path from a root down to the note, one per tree, more when it has two parents in a tree, the largest tree first; each with the note's level, the tree's size and depth, the ancestors (root first) with their siblings, and the note's own parent relation and siblings. `selected` is the index of the path to `root`. `below`: the notes under it, `down` levels deep, `truncated` where more lie deeper. `size` counts every note below it; `relations_below` counts the edges below it by relation. `cycles`: cycles that hold the note. A note in no tree has no paths.
+> Where a note sits in the trees of belong-to, instance-of, and contribute-to relations (child -> parent). A note can sit in several trees, and `paths` lists every one: each path from a root down to the note, one per tree (more when it has two parents in a tree), the largest tree first; each with the note's level, the tree's size and depth, the ancestors (root first) with their siblings, and the note's own parent relation and siblings. `below`: the notes under it, the same in every tree, `down` levels deep, `truncated` where more lie deeper. `size` counts every note below it; `relations_below` counts the edges below it by relation. `cycles`: cycles that hold the note. A note in no tree has no paths.
 
 | Parameter | Type | Default | Description the model reads |
 | --- | --- | --- | --- |
 | `note` | string | required | The note's vault path (Folder/Title.md) or its title, any case, accents optional |
-| `root` | string | none | The root of the tree to show: its path or title, as for `note`; the largest tree when left out or when the note isn't under it |
 | `down` | integer, 1–10 | `2` | Levels below the note to list |
 
-Returns `HierarchyFocus`, the same as the Hierarchy focus page. Calls `hierarchy.hierarchy_focus`.
+Returns `Trees`: the Hierarchy focus page's `HierarchyFocus` without `selected`. The page shows one tree at a time, so the API takes a `root` to pick it; a model reads every tree at once, so the tool has no `root`. Calls `hierarchy.hierarchy_focus`.
 
 #### `explain_path`
 

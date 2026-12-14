@@ -42,7 +42,7 @@ from vaultgraph.features import search as search_feature
 from vaultgraph.features.common import NoteRef
 from vaultgraph.features.compass import Compass
 from vaultgraph.features.graph_health import LabelCount, SubtypeCount
-from vaultgraph.features.hierarchy import HierarchyFocus
+from vaultgraph.features.hierarchy import Below, TreePath
 from vaultgraph.features.hubs import Hubs
 from vaultgraph.features.orphans import OrphanRow
 from vaultgraph.features.reading_gap import State
@@ -154,6 +154,17 @@ class Step(BaseModel):
 
 class Path(BaseModel):
     steps: list[Step]
+
+
+class Trees(BaseModel):
+    """`HierarchyFocus` without `selected`: the web app picks a tree to show, a model reads
+    every tree."""
+    path: str
+    paths: list[TreePath]
+    size: int
+    relations_below: dict[str, int]
+    below: list[Below]
+    cycles: list[list[str]]
 
 
 class Explanation(BaseModel):
@@ -366,23 +377,22 @@ def build_server(rt: Runtime) -> MCPServer:
     @tool
     def note_tree(
         note: NoteArg,
-        root: Annotated[str | None, Field(description="The root of the tree to show: its path or title, as for `note`; the largest tree when left out or when the note isn't under it")] = None,
         down: Annotated[int, Field(ge=1, le=hierarchy_feature.MAX_DEPTH, description="Levels below the note to list")] = 2,
-    ) -> HierarchyFocus:
+    ) -> Trees:
         """Where a note sits in the trees of belong-to, instance-of, and contribute-to relations
-        (child -> parent). `paths`: every path from a root down to the note, one per tree, more
-        when it has two parents in a tree, the largest tree first; each with the note's level,
-        the tree's size and depth, the ancestors (root first) with their siblings, and the note's
-        own parent relation and siblings. `selected` is the index of the path to `root`. `below`:
-        the notes under it, `down` levels deep, `truncated` where more lie deeper. `size` counts
-        every note below it; `relations_below` counts the edges below it by relation. `cycles`:
-        cycles that hold the note. A note in no tree has no paths."""
+        (child -> parent). A note can sit in several trees, and `paths` lists every one: each
+        path from a root down to the note, one per tree (more when it has two parents in a
+        tree), the largest tree first; each with the note's level, the tree's size and depth,
+        the ancestors (root first) with their siblings, and the note's own parent relation and
+        siblings. `below`: the notes under it, the same in every tree, `down` levels deep,
+        `truncated` where more lie deeper. `size` counts every note below it;
+        `relations_below` counts the edges below it by relation. `cycles`: cycles that hold
+        the note. A note in no tree has no paths."""
         ref = resolve(note)
-        root_path = resolve(root).path if root else None
-        found = hierarchy_feature.hierarchy_focus(g, s, ref.path, root_path, down)
+        found = hierarchy_feature.hierarchy_focus(g, s, ref.path, None, down)
         if found is None:
             raise NoNote(f"no note at {ref.path}")
-        return found
+        return Trees(**found.model_dump(exclude={"selected"}))
 
     @tool
     def explain_path(
