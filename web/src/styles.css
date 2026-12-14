@@ -1657,6 +1657,11 @@ a.compass-chip:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  /* Every row has the focused row's padding and border (invisible here), so notes on one
+     level line up whether or not the row is highlighted. */
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
 }
 
 .outline-marker {
@@ -1706,9 +1711,8 @@ a.compass-chip:hover {
 }
 
 .outline-focus .outline-note {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
+  padding-block: 0.4rem;
+  border-color: var(--accent);
   background: var(--accent-soft);
 }
 
