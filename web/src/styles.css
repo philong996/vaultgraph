@@ -1660,8 +1660,39 @@ a.compass-chip:hover {
 }
 
 .outline-marker {
+  flex: none;
+  width: 1.4rem;
+  text-align: center;
   color: var(--muted);
-  width: 0.8rem;
+}
+
+/* The chevron before a note whose children can be hidden: a button you can see and hit. */
+.outline-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.4rem;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.outline-toggle:hover,
+.outline-toggle:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.chevron {
+  transition: transform 0.12s ease;
+}
+
+.chevron.closed {
+  transform: rotate(-90deg);
 }
 
 .outline-ancestor .outline-note a,

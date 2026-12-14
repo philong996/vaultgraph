@@ -26,7 +26,7 @@ function Row({
   after,
 }: {
   level: number;
-  marker: string;
+  marker: ReactNode; // a character, or a Toggle for a row whose children can be hidden
   className?: string;
   children: ReactNode;
   after?: ReactNode;
@@ -35,13 +35,34 @@ function Row({
     <li className={className ? `outline-row ${className}` : "outline-row"}>
       <span className="outline-level">L{level}</span>
       <div className="outline-note" style={{ marginLeft: level * INDENT }}>
-        <span className="outline-marker" aria-hidden="true">
-          {marker}
-        </span>
+        {typeof marker === "string" ? (
+          <span className="outline-marker" aria-hidden="true">
+            {marker}
+          </span>
+        ) : (
+          marker
+        )}
         {children}
       </div>
       {after}
     </li>
+  );
+}
+
+// ▾ / ▸ on a row with children: hides or shows the row's whole subtree.
+function Toggle({ path, collapsed, onToggle }: { path: string; collapsed: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="outline-marker outline-toggle"
+      aria-expanded={!collapsed}
+      aria-label={`${collapsed ? "Expand" : "Collapse"} ${noteName(path)}`}
+      onClick={onToggle}
+    >
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" className={collapsed ? "chevron closed" : "chevron"}>
+        <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 }
 
@@ -85,22 +106,31 @@ function Branch({ path, level, down, linkTo }: { path: string; level: number } &
 }
 
 function BelowRow({ b, base, down, linkTo }: { b: S["Below"]; base: number } & Below) {
-  const [open, setOpen] = useState(false);
+  const [fetched, setFetched] = useState(false); // a cut branch, opened: its notes are fetched
+  const [collapsed, setCollapsed] = useState(false);
   const level = base + b.level;
-  const marker = b.children.length || open ? "▾" : b.truncated ? "▸" : "•";
+  const shown = b.children.length > 0 || fetched; // it has rows below it on the page
+  const marker = shown ? (
+    <Toggle path={b.path} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+  ) : b.truncated ? (
+    "▸"
+  ) : (
+    "•"
+  );
   return (
     <>
       <Row level={level} marker={marker}>
         <Name path={b.path} linkTo={linkTo} />
         <RelationTag relation={b.relation} />
-        {b.truncated && !open ? (
-          <button type="button" className="siblings-button" aria-expanded={false} onClick={() => setOpen(true)}>
+        {b.truncated && !fetched ? (
+          <button type="button" className="siblings-button" aria-expanded={false} onClick={() => setFetched(true)}>
             ▸ {b.size} below, beyond depth {down ?? "all"}
           </button>
         ) : null}
+        {shown && collapsed ? <span className="outline-meta">{b.size} below</span> : null}
       </Row>
-      {b.children.length ? <BelowRows nodes={b.children} base={base} down={down} linkTo={linkTo} /> : null}
-      {open ? <Branch path={b.path} level={level} down={down} linkTo={linkTo} /> : null}
+      {!collapsed && b.children.length ? <BelowRows nodes={b.children} base={base} down={down} linkTo={linkTo} /> : null}
+      {!collapsed && fetched ? <Branch path={b.path} level={level} down={down} linkTo={linkTo} /> : null}
     </>
   );
 }
@@ -145,6 +175,7 @@ export function HierarchyOutline({
       else next.add(level);
       return next;
     });
+  const [belowCollapsed, setBelowCollapsed] = useState(false);
   const opened = [
     { level: path.level, siblings: path.siblings },
     ...[...ancestors].reverse().map((a) => ({ level: a.level, siblings: a.siblings })),
@@ -178,7 +209,13 @@ export function HierarchyOutline({
         ))}
         <Row
           level={path.level}
-          marker="▾"
+          marker={
+            f.below.length ? (
+              <Toggle path={f.path} collapsed={belowCollapsed} onToggle={() => setBelowCollapsed(!belowCollapsed)} />
+            ) : (
+              "•"
+            )
+          }
           className="outline-focus"
           after={<SiblingsButton siblings={path.siblings} open={open.has(path.level)} onToggle={() => toggle(path.level)} />}
         >
@@ -187,7 +224,7 @@ export function HierarchyOutline({
           <span className="outline-grow" />
           <span className="outline-meta">{plural(f.size, "note")} below</span>
         </Row>
-        <BelowRows nodes={f.below} base={path.level} down={down} linkTo={linkTo} />
+        {belowCollapsed ? null : <BelowRows nodes={f.below} base={path.level} down={down} linkTo={linkTo} />}
         {opened.map((x) => (
           <SiblingRows key={x.level} siblings={x.siblings} level={x.level} linkTo={linkTo} />
         ))}

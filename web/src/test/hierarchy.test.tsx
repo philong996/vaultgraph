@@ -237,6 +237,41 @@ describe("Hierarchy focus", () => {
     await waitFor(() => expect(outlineRows()).toContainEqual(["L5", "Deep"]));
   });
 
+  it("collapses and expands a note's children from its marker", async () => {
+    await openX();
+    const child = screen.getByRole("button", { name: "Collapse Child" });
+    expect(child).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(child);
+    expect(outlineRows().map((r) => r[1])).toEqual(["Big", "Mid", "X", "Child"]);
+    const collapsed = screen.getByRole("button", { name: "Expand Child" });
+    expect(collapsed).toHaveAttribute("aria-expanded", "false");
+    expect(collapsed.closest("li")).toHaveTextContent("2 below");
+    await userEvent.click(collapsed);
+    expect(outlineRows().map((r) => r[1])).toEqual(["Big", "Mid", "X", "Child", "Grand"]);
+    // A leaf and an ancestor have no toggle.
+    expect(screen.queryByRole("button", { name: /Collapse (Grand|Mid|Big)/ })).not.toBeInTheDocument();
+  });
+
+  it("collapses everything below the focused note, keeping its opened siblings", async () => {
+    await openX();
+    await userEvent.click(screen.getAllByRole("button", { name: /\+1 sibling/ })[1]);
+    await userEvent.click(screen.getByRole("button", { name: "Collapse X" }));
+    expect(outlineRows().map((r) => r[1])).toEqual(["Big", "Mid", "X", "Sib"]);
+    await userEvent.click(screen.getByRole("button", { name: "Expand X" }));
+    expect(outlineRows().map((r) => r[1])).toEqual(["Big", "Mid", "X", "Child", "Grand", "Sib"]);
+  });
+
+  it("collapses a cut branch once it is opened", async () => {
+    await openX();
+    expect(screen.queryByRole("button", { name: "Collapse Grand" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "▸ 1 below, beyond depth 2" }));
+    await waitFor(() => expect(outlineRows().map((r) => r[1])).toContain("Deep"));
+    await userEvent.click(screen.getByRole("button", { name: "Collapse Grand" }));
+    expect(outlineRows().map((r) => r[1])).not.toContain("Deep");
+    await userEvent.click(screen.getByRole("button", { name: "Expand Grand" }));
+    expect(outlineRows().map((r) => r[1])).toContain("Deep");
+  });
+
   it("refocuses on a clicked note, keeping the tree", async () => {
     await openX("&root=" + encodeURIComponent(evg("Big")));
     const child = within(screen.getByRole("region", { name: "Tree around this note" })).getByRole("link", { name: "Child" });
