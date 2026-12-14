@@ -9,7 +9,7 @@ The results reach people and other programs through interfaces over the same cod
 | **CLI** (`vaultgraph`) | Ingestion only: parse the vault, sync it into Neo4j, embed. Results are read in the web app or the MCP server, not the CLI | the terminal | `cli.md` |
 | **Backend API** (`vaultgraph serve`) | The JSON the web app reads | `127.0.0.1:8765` (`api.port`) | `backend.md` |
 | **Web app** (`web/`) | Browsing and interacting with the results in a browser | `127.0.0.1:5173` | `frontend.md` (code), `ui-design.md` (pages) |
-| **MCP server** (`vaultgraph mcp`) | Chat applications (Claude Desktop, Claude Code, other MCP clients) asking about the vault | `127.0.0.1:8766` (`mcp.port`), or stdio | `backend.md` |
+| **MCP server** (`vaultgraph mcp`) | Chat applications (Claude Desktop, Claude Code, other MCP clients) asking about the vault | `127.0.0.1:8766` (`mcp.port`), or stdio | `mcp.md` |
 
 The API and the web app are two processes on two ports; each starts, restarts, and is developed on its own. The app talks only to the API, the API and the MCP server only to feature functions, and feature functions to Neo4j only through `graph`.
 
@@ -43,7 +43,7 @@ The API and the web app are two processes on two ports; each starts, restarts, a
 | `features` | The read path: every feature function, one module per feature (Feature functions below). Read-only; hub notes run PageRank on a temporary in-memory GDS graph, and missing links and the reading gap's blocks read the stored chunk vectors | `graph` | | 2 onward |
 | `api` | HTTP JSON API over the feature functions, on its own port; serves no HTML (`backend.md`) | feature functions | | UI |
 | `web` | React web app on its own port: browse and filter the results, explore the hierarchy and a note's neighbourhood, search, suggested links (`frontend.md`, `ui-design.md`) | `api` | | UI |
-| `mcp` | MCP server: the feature functions as tools for chat applications (`backend.md`) | feature functions | | UI, grows with 4–7 |
+| `mcp` | MCP server: the feature functions as tools for chat applications (`mcp.md`) | feature functions | | UI, grows with 4–7 |
 | `cli` | Command-line entry point for every component (`cli.md`) | | | 0 onward |
 
 "UI" is not a phase in `project-plan.md`: the API, web app, and MCP server were built beside Phases 3 and 4, and each phase adds its endpoints, pages, and tools.
@@ -112,29 +112,28 @@ They live in `src/vaultgraph/features/`, one module per feature, named after the
 | Module | Functions | Returns | Used by |
 | --- | --- | --- | --- |
 | `graph_health` | `report()` | Counts by label, subtype, and edge type; the four checks; duplicate titles; last sync | API, MCP |
-| `most_wanted` | `most_wanted` | Unresolved targets with counts and linking notes | API, MCP |
+| `most_wanted` | `most_wanted` | Unresolved targets with counts and linking notes | API |
 | `orphans` | `orphans` | Note rows | API, MCP |
-| `open_questions` | `open_questions` | Note rows | API, MCP |
-| `reading_gap` | `reading_gap` | Literature notes with no Evergreen link, and those with blocks to review | API, MCP |
+| `open_questions` | `open_questions` | Note rows | API |
+| `reading_gap` | `reading_gap` | Literature notes with no Evergreen link, and those with blocks to review | API |
 | `reading_gap` | `note_blocks` | Each block of a note with its state (linked, short, similar, new), the `blocks.to` notes it links, and its closest others scoring `blocks.min_match_score` or more | API, MCP |
 | `reading_gap` | `evaluate_blocks`, `cached_evaluation` | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
 | `hubs` | `hub_notes` | PageRank rows, or "GDS missing" | API, MCP |
 | `hierarchy` | `hierarchy_index` | One row per tree (root, size, depth, last change), and the cycles | API |
 | `hierarchy` | `hierarchy_focus` | One note's paths to each root, with ancestors and siblings, and the notes below it | API, MCP |
 | `hierarchy` | `hierarchy_search` | Notes by title, those in a tree first, each with its place | API |
-| `inference` | `rules` | Candidate relations with the line to paste | API, MCP |
+| `inference` | `rules` | Candidate relations with the line to paste | API |
 | `relationship` | `explain_path` | The shortest paths between two notes over every edge, typed steps first, each step with its evidence; the distance when longer | API, MCP |
-| `missing_links` | `similar_notes`, `pair_detail` | The notes nearest a note; one pair's chunk pairs and the notes linked to both | API, MCP |
-| `missing_links` | `missing_link_pairs`, `cached_evaluation` | The unlinked similar pairs and their recall, cached in the `Runtime` by graph stamp | API, MCP (pairs) |
+| `missing_links` | `similar_notes`, `pair_detail` | The notes nearest a note; one pair's chunk pairs and the notes linked to both | API |
+| `missing_links` | `missing_link_pairs`, `cached_evaluation` | The unlinked similar pairs and their recall, cached in the `Runtime` by graph stamp | API |
 | `search` | `search_chunks`, `search_text` | The best chunk of each note nearest to a query, by meaning or by words | API (both), MCP (by meaning) |
 | `note` | `note` | One note: properties, edges in and out by type, unresolved targets | API |
-| `note` | `note_edges` | A note's edges in and out by type, unresolved targets, chunk count, without its properties | MCP |
 | `note` | `note_list` | Every note with its type, size, and links, for the notes list | API |
 | `compass` | `compass` | A note's relations placed around it by `relations.compass`, with the plain links, other links, and unresolved targets | API, MCP |
-| `neighbourhood` | `neighbourhood` | Notes and edges within 1–2 hops of a note, for the graph view | API, MCP |
+| `neighbourhood` | `neighbourhood` | Notes and edges within 1–2 hops of a note, for the graph view | API |
 | `find` | `find_notes` | Notes by part of their title, for the go-to-note box | API |
 | `find` | `resolve_note` | The note a path or a title names, in any case, accents optional; the candidates when several match | MCP |
-| `edges` | `edge_list` | Every note-to-note edge with its evidence; optionally by note, type, or kind | API, MCP |
+| `edges` | `edge_list` | Every note-to-note edge with its evidence; optionally by note, type, or kind | API |
 
 
 ## Code structure
@@ -200,7 +199,7 @@ obsidian_knowledge_base/
 │   │   ├── search.py
 │   │   └── note.py, compass.py, neighbourhood.py, find.py, edges.py
 │   ├── api/                    # UI: FastAPI app, one route module per feature (backend.md)
-│   └── mcp/                    # UI: MCP server (backend.md)
+│   └── mcp/                    # UI: MCP server (mcp.md)
 ├── web/                        # UI: React app, TypeScript and Vite (layout in frontend.md)
 ├── scripts/                    # thin wrappers around the CLI (cli.md)
 ├── tests/
@@ -233,16 +232,16 @@ Pick the feature's name first: its tab's id in `sections.ts`, in snake_case. Eve
 1. **Query:** `.cypher` files in `queries/<name>/`.
 2. **Feature function:** `features/<name>.py`, returning a Pydantic model. Unit-test the pure parts on hand-built rows in `tests/unit/test_<name>.py`.
 3. **Route:** a `GET` in `api/routes/<name>.py`, added to the routers in `api/app.py`, that calls the function; parameters with bounds (`limit: int = Query(20, ge=1, le=200)`). Integration-test status and shape with `TestClient` on the throwaway Neo4j (`backend.md`).
-4. **MCP tool**, when a chat should reach it: a tool in `mcp/server.py` over the same function, the module imported as `<name>_feature` (`backend.md`).
+4. **MCP tool**, only when a chat model needs it to answer a question no other tool answers (a list the person works through stays in the web app): a tool in `mcp/server.py` over the same function, the module imported as `<name>_feature` (`mcp.md`).
 5. **Types:** `npm run gen:api` in `web/`; commit `openapi.json` and `schema.ts`.
 6. **Hook:** one function in `web/src/api/hooks.ts`.
 7. **UI:** a tab page under `pages/<section>/` or a panel on the note page, built from the shared components (`frontend.md`); a Vitest test against a mocked response.
 8. **Navigation:** a tab in the section of its feature-map group, at its place in the group's order (`sections.ts` and `App.tsx`), named as the feature map names it, with a one-sentence `description` of what it is for, which Home and the tab's tooltip show (`ui-design.md`, Navigation).
-9. **Docs:** the endpoint in `backend.md`, the page in `ui-design.md`, and the function in Feature functions above.
+9. **Docs:** the endpoint in `backend.md`, the tool in `mcp.md`, the page in `ui-design.md`, and the function in Feature functions above.
 
 ## Testing
 - **Unit tests** run the parser and resolver on `tests/fixtures/vault/` and compare with `tests/expected/`, and test row building and report rendering on hand-built records. They need no Neo4j and run in seconds.
 - **Integration tests** (`make test-integration`) start a throwaway Neo4j with GDS, run `sync` on the fixture vault or a small vault built per test, and check node and edge counts and the feature queries. A second `sync` must report zero changes. Settings come only from the container, never from `.env`.
-- **API and MCP tests** run on the same throwaway Neo4j (`backend.md`, Testing).
+- **API and MCP tests** run on the same throwaway Neo4j (`backend.md` and `mcp.md`, Testing).
 - **Web app tests** use Vitest against mocked API responses (`frontend.md`, Testing).
 - **Real-vault check:** after each parser change, run `vaultgraph sync --full` on the real vault and read the Graph health page. Large shifts in counts point to a parsing bug.

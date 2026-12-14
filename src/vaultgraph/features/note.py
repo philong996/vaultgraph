@@ -1,9 +1,8 @@
-"""One note: its properties and edges for the note page, its edges alone for the MCP
-server, and every note's row for the notes list.
+"""One note: its properties and edges for the note page, and every note's row for the
+notes list.
 
-`note()` returns a note's properties and edges, `note_edges()` its edges without the
-properties, `note_list()` every note with the facts the notes list filters on. The
-edge grouping is pure, so it can be tested without Neo4j.
+`note()` returns a note's properties and edges, `note_list()` every note with the facts
+the notes list filters on. The edge grouping is pure, so it can be tested without Neo4j.
 """
 
 from __future__ import annotations
@@ -50,19 +49,6 @@ class NoteDetail(BaseModel):
     properties: dict[str, Any] = {}
     out_edges: list[EdgeGroup] = []
     in_edges: list[EdgeGroup] = []
-    chunks: int = 0
-
-
-class NoteEdges(BaseModel):
-    """A note's edges, without the properties, aliases, and tags its frontmatter already shows."""
-
-    path: str
-    title: str
-    label: str | None = None
-    subtype: str | None = None
-    out_edges: list[EdgeGroup] = []
-    in_edges: list[EdgeGroup] = []
-    unresolved_targets: list[str] = []  # links to notes that don't exist
     chunks: int = 0
 
 
@@ -116,14 +102,6 @@ def note(client: GraphClient, path: str) -> NoteDetail | None:
         in_edges=group_edges(row["in_edges"]),
         chunks=row["chunks"],
     )
-
-
-def note_edges(client: GraphClient, path: str) -> NoteEdges | None:
-    """A note's edges in and out by type, its unresolved links, and its chunk count."""
-    found = note(client, path)
-    if found is None:
-        return None
-    return NoteEdges(**found.model_dump(include=set(NoteEdges.model_fields)))
 
 
 def note_list(client: GraphClient) -> list[NoteRow]:

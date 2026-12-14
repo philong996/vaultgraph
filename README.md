@@ -2,8 +2,8 @@
 
 GraphRAG over an Obsidian vault, with Neo4j holding the graph and the vectors.
 Design documents live in `docs/` (the phases in `docs/project-plan.md`, the
-components in `docs/architecture.md`, the CLI in `docs/cli.md`, the API and MCP
-server in `docs/backend.md`, the web app in `docs/frontend.md` and `docs/ui-design.md`).
+components in `docs/architecture.md`, the CLI in `docs/cli.md`, the API in
+`docs/backend.md`, the MCP server in `docs/mcp.md`, the web app in `docs/frontend.md` and `docs/ui-design.md`).
 
 ## Setup (Phase 0)
 
@@ -133,9 +133,10 @@ response models and committed; `make test` fails when they are out of date.
 ## MCP server for chat applications
 
 The MCP server gives an agent in a chat application (Claude Code, Claude
-Desktop, Kiro, any MCP client) what the graph and the chunk vectors know: typed
-edges, graph health, the knowledge features, search by meaning, missing-link
-suggestions, and how two notes are connected. It is read-only. Run it as its
+Desktop, Kiro, any MCP client) what the graph and the chunk vectors know: how a
+note relates to the notes around it, where it sits in the trees, how two notes
+connect, graph health, and search by meaning. It is read-only; lists of work
+(notes to write, links to add) stay in the web app. Run it as its
 own process, like the API, and point the chat applications at its URL:
 
 ```sh
@@ -158,7 +159,7 @@ without a restart; restart it after changing its code. Neo4j must be running
 a browser Origin; it has no authentication, so any program on this machine can
 read through it. Ctrl-C stops it within 3 s, even with chat sessions still
 connected. Limits and excerpt length are in the `mcp:` block of
-`config.yaml`.
+`config.yaml`; the tools and their conventions are in `docs/mcp.md`.
 
 It keeps at most `mcp.max_sessions` (10) chat sessions open. A client that
 connects when that many are open is refused with a 503, and the server logs

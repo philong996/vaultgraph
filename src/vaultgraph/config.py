@@ -268,7 +268,7 @@ class McpConfig(BaseModel):
     default_limit: int = Field(20, gt=0)  # rows a list tool returns when the agent gives no limit
     max_limit: int = Field(100, gt=0)  # the most rows one call may ask for
     excerpt_chars: int = Field(400, gt=0)  # chunk texts are cut to this
-    sources_per_row: int = Field(5, gt=0)  # source notes listed per most-wanted target
+    max_paths: int = Field(3, gt=0)  # explain_path: shortest paths shown, typed-richest first
     # HTTP only: chat sessions open at once (one more is refused until one ends), and the
     # minutes a session may sit with nothing in flight and no open stream before it is closed.
     max_sessions: int = Field(10, gt=0)

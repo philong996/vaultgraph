@@ -1,7 +1,9 @@
 """The MCP server's pure parts, without Neo4j: note references, paging, excerpts, error
-messages, the edge filters, and the read-only client."""
+messages, paths as steps, compact results, the edge filters, and the read-only client."""
 
 from __future__ import annotations
+
+import json
 
 import pytest
 from neo4j.exceptions import ServiceUnavailable
@@ -13,6 +15,8 @@ from vaultgraph.graph.client import GraphClient, ReadOnly
 from vaultgraph.mcp import server
 from vaultgraph.features.find import AmbiguousNote, NoteNotFound, match_ref
 from vaultgraph.features import missing_links as ml
+from vaultgraph.features.common import NoteRef
+from vaultgraph.features.relationship import NotePath, PathExplanation, PathStep, StepEdge
 
 
 def row(path, aliases=(), in_links=0):
@@ -91,6 +95,56 @@ def test_errors_say_what_to_do(settings):
     assert "--extra embed" in server.message(ImportError("torch"), settings)
     assert server.message(NoteNotFound("x", []), settings).startswith("no note is called")
     assert server.message(KeyError("bug"), settings) is None  # a bug is not dressed up as advice
+
+
+# --- Results as the model reads them ---------------------------------------------------
+
+
+def ref(name):
+    return NoteRef(path=f"Evergreen/{name}.md", title=name, label="Evergreen")
+
+
+def note_path(*steps):
+    """A path from (source, target, [(type, relation, forward, evidence or sections)]) steps."""
+    built = [PathStep(source=ref(a), target=ref(b), edges=[
+        StepEdge(type=t, relation=r, forward=f, evidence=x if isinstance(x, str) else None,
+                 sections=x if isinstance(x, list) else []) for t, r, f, x in edges]) for a, b, edges in steps]
+    notes = [built[0].source] + [s.target for s in built]
+    return NotePath(notes=notes, steps=built, typed_steps=sum(any(e.type != "LINKS_TO" for e in s.edges) for s in built))
+
+
+LINK = ("LINKS_TO", "links-to", True, ["Notes"])
+TYPED = ("BELONG_TO", "belong-to", True, "This belongs to (belong-to:: [[B]])")
+
+
+def test_a_path_names_each_note_once_and_shows_the_typed_edge():
+    p = server.path_of(note_path(("A", "B", [LINK, TYPED]), ("B", "C", [("LINKS_TO", "links-to", False, ["Notes", "See also"])])))
+    assert [s.model_dump(by_alias=True) for s in p.steps] == [
+        {"from": "Evergreen/A.md", "relation": "belong-to", "to": "Evergreen/B.md", "forward": True,
+         "evidence": "This belongs to (belong-to:: [[B]])"},
+        {"from": "Evergreen/B.md", "relation": "links-to", "to": "Evergreen/C.md", "forward": False,
+         "evidence": "Notes; See also"},
+    ]
+
+
+def test_explain_path_keeps_a_few_paths_and_the_typed_one():
+    typed = note_path(("A", "D", [TYPED]), ("D", "C", [TYPED]))
+    plain = [note_path(("A", n, [LINK]), (n, "C", [LINK])) for n in "BEFG"]
+    x = PathExplanation(a=ref("A"), b=ref("C"), hops=6, search_hops=12, distance=2, paths=plain + [typed],
+                        more_paths=2, typed_path=None, a_linked=True, b_linked=True)
+    e = server.explanation(x, 3)
+    assert len(e.paths) == 3 and e.more_paths == 4
+    assert [s.relation for s in e.typed_path.steps] == ["belong-to", "belong-to"]
+    shown = server.explanation(x.model_copy(update={"paths": [typed] + plain}), 3)
+    assert shown.typed_path is None  # already among the paths shown
+
+
+def test_a_result_is_sent_as_compact_json():
+    r = server.compact(server.Path(steps=[server.Step(from_="Evergreen/Không.md", relation="links-to",
+                                                      to="Evergreen/B.md", forward=True)]))
+    text = r.content[0].text
+    assert text == '{"steps":[{"from":"Evergreen/Không.md","relation":"links-to","to":"Evergreen/B.md","forward":true,"evidence":null}]}'
+    assert json.loads(text) == r.structured_content
 
 
 # --- Feature functions the server calls ------------------------------------------------

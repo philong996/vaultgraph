@@ -1,6 +1,6 @@
 # CLI
 
-The `vaultgraph` command: ingestion only. It parses the vault, syncs it into Neo4j, and embeds the chunks; it also starts the two servers. Results are read in the web app (`ui-design.md`) or through the MCP server (`backend.md`), not in the CLI. The components it runs are in `architecture.md`; the setup and everyday use are in `README.md`.
+The `vaultgraph` command: ingestion only. It parses the vault, syncs it into Neo4j, and embeds the chunks; it also starts the two servers. Results are read in the web app (`ui-design.md`) or through the MCP server (`mcp.md`), not in the CLI. The components it runs are in `architecture.md`; the setup and everyday use are in `README.md`.
 
 ## Commands
 

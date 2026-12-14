@@ -1,6 +1,6 @@
 # Backend: API and MCP server
 
-The two servers over the feature functions: the HTTP JSON API that the web app calls, and the MCP server that chat applications call. Both only read. The feature functions they wrap, and the principles they follow, are in `architecture.md`; the web app is in `frontend.md` and `ui-design.md`.
+The two servers over the feature functions: the HTTP JSON API that the web app calls, and the MCP server that chat applications call. Both only read. This document holds what they share and the API; the MCP server is in `mcp.md`. The feature functions they wrap, and the principles they follow, are in `architecture.md`; the web app is in `frontend.md` and `ui-design.md`.
 
 ## Shared by both servers
 - **A `Runtime`** (`src/vaultgraph/runtime.py`) holds what a server keeps for its life: the settings, one read-only Neo4j client with short timeouts, the embedder, and the caches (the all-pairs pass behind missing links, and the block evaluation), keyed by a graph stamp so a `sync` or `embed` shows on the next request.
@@ -55,7 +55,7 @@ FastAPI runs on uvicorn. FastAPI runs plain `def` routes in a thread pool, so a 
 - **Errors** have one shape everywhere: `{"detail": "<message a person can act on>"}`, e.g. "no chunk_embedding index yet: run `vaultgraph embed` first".
 
 ### Response models
-Each feature's records are Pydantic models that live beside the feature functions; `api/models.py` re-exports them for the routes and the OpenAPI schema, and the MCP server returns the same ones. Some knowledge features still return `dict` rows that the models validate; moving a feature to typed records is done when that feature is next touched. The hierarchy (sizes, depths, a note's paths to each root), graph health, and the cached missing links are built in their feature modules, so a route only calls a function.
+Each feature's records are Pydantic models that live beside the feature functions; `api/models.py` re-exports them for the routes and the OpenAPI schema, and the MCP server returns them as is where they fit a chat model (`mcp.md`). Some knowledge features still return `dict` rows that the models validate; moving a feature to typed records is done when that feature is next touched. The hierarchy (sizes, depths, a note's paths to each root), graph health, and the cached missing links are built in their feature modules, so a route only calls a function.
 
 Shared shapes:
 
@@ -64,7 +64,7 @@ Shared shapes:
 | `NoteRef` | `path`, `title`, `label`, `subtype` | lists that name a note |
 | `EdgeGroup` | `type`, `notes: [{path, title, label, subtype, count}]` | a note's edges in and out |
 | `Compass` | the note's `path`, `title`, `label`, `subtype`; `north`, `south`, `west`, `east`, each a `CompassSide` (`name`, `rows: [{relation, direction, label, notes}]`, `questions` when it has no rows); `links_out`, `links_in`, `other`, `unresolved` | the note page's compass, `note_compass` |
-| `Neighbourhood` | `center`, `nodes: [NoteRef + ring]`, `edges: [{source, type, target}]`, `truncated` | the neighbourhood graph, in the API and the MCP server |
+| `Neighbourhood` | `center`, `nodes: [NoteRef + ring]`, `edges: [{source, type, target}]`, `truncated` | the neighbourhood graph |
 | `ChunkHit` | `path`, `uid`, `heading_path`, `text`, `score` | search, by meaning and by words |
 
 ### Endpoints
@@ -87,29 +87,7 @@ No job queue: anything slower than an answer (re-embedding) stays a CLI command.
 
 ## MCP server
 
-`src/vaultgraph/mcp/server.py`, with the official Python MCP SDK (`mcp`). `make serve-mcp` (`vaultgraph mcp --http`) serves it at `http://127.0.0.1:<mcp.port>/mcp` for every chat session, so the embedding model and the cache are shared; `vaultgraph mcp` alone talks over stdio to a chat application that starts it. `README.md` has the setup.
-
-- **Beside an Obsidian MCP server, not in place of one.** Reading a note, its frontmatter, listing notes, and search by words are the Obsidian server's job; this server has no tool for them. Its results give each note's vault path, which the agent passes to the Obsidian server.
-- **Each tool** resolves its note arguments (`resolve_note`: a path or a title, accents optional), calls one feature function, and cuts the result to fit a chat context. List tools take `limit` (`mcp.default_limit`, at most `mcp.max_limit`) and `offset`, and return `items`, `total`, `offset`, and `has_more`. Chunk texts are cut to `mcp.excerpt_chars`.
-- **Read-only, always:** it writes neither to Neo4j nor to the vault.
-- **Sessions** (HTTP only): a client over `mcp.max_sessions` is refused until a session ends; a session idle for `mcp.session_idle_minutes` is closed.
-- **Errors** are tool errors that say what to do: start Neo4j, run `vaultgraph embed`, start the server with `--extra embed`, or which notes a title could mean. Logs go to stderr; stdout carries the protocol.
-
-| Tool | Does | Feature function |
-| --- | --- | --- |
-| `overview` | Note and edge counts, the health checks, last sync, the chunk index; each knowledge feature is its own tool | `graph_health.report` |
-| `note_edges` | A note's edges in and out by relation, unresolved links, chunk count | `note_edges` |
-| `note_compass` | How a note relates to the notes around it: its relations placed north, south, west, east by what they mean, each note with its label and subtype, plus the plain links, other links, and missing notes | `compass` |
-| `neighbourhood` | The notes and edges within 1–2 hops | `neighbourhood` |
-| `list_edges` | Edges with their evidence, by note, relation, or kind | `edge_list` |
-| `most_wanted`, `orphans`, `reading_gap`, `open_questions`, `hub_notes`, `rule_candidates` | The knowledge features | `knowledge.*` |
-| `hierarchy` | Where a note sits in the trees: its paths to each root with ancestors and siblings, the notes below it, its cycles | `hierarchy_focus` |
-| `search` | By meaning only: the best passage of each nearest note | `search_chunks` |
-| `similar_notes` | The notes nearest a note, linked or not | `similar_notes` |
-| `extraction_coverage` | Each block of a Literature note with the Evergreen notes it links or that are close, to decide whether to link, extend a note, or write a new one | `note_blocks` |
-| `suggest_links` | Unlinked similar pairs, optionally for one note | `missing_link_pairs` |
-| `compare_notes` | Why two notes are close: their best chunk pairs and the notes linked to both | `pair_detail` |
-| `explain_path` | The shortest paths between two notes, typed steps first, with evidence | `paths.explain_path` |
+The MCP server, its tools, sessions, and settings are in `mcp.md`. It shares the `Runtime` and the rules above with the API.
 
 ## Testing
 | Layer | How |
@@ -117,4 +95,3 @@ No job queue: anything slower than an answer (re-embedding) stays a CLI command.
 | API without Neo4j | `TestClient`: the `Host` check, CORS for the app's origin only, `503` with CORS headers, GET-only routes |
 | API with Neo4j | `TestClient` against the throwaway Neo4j: every endpoint's status and shape, `404`, Vietnamese title lookup, both search modes. |
 | Schema drift | A unit test compares `create_app().openapi()` with `web/openapi.json` |
-| MCP | The server's tools called in-process through the SDK's client, against the same throwaway Neo4j: each tool's result and its default limit |

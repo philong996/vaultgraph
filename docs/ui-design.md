@@ -28,7 +28,7 @@ What the web app shows and how a person moves through it: the sections and tabs,
 | **Evaluate** `/evaluate/…` | Where is my knowledge strong or weak? | Reading gap, Most-wanted, Orphans, Open questions |
 | **Recall** `/recall/…` | What do my notes say about this? | Search (by meaning or by words) |
 
-The feature map's MCP tools are not a page; they are the MCP server (`backend.md`).
+The feature map's MCP tools are not a page; they are the MCP server (`mcp.md`).
 
 **Graph health** (`/health`) sits in the top bar between Home and Connect, as one page with no tabs; the status dot and the Home health strip link to it too. It is not a feature map group: it checks the graph every feature reads. The vector index's chunk count is listed under Totals, beside notes and edges.
 

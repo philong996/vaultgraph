@@ -1,10 +1,11 @@
 """The MCP server on a throwaway Neo4j, through the SDK's in-process client: the tools it
-lists, the same numbers as the API, notes by title, the errors an agent can act on, and
-the read-only client."""
+lists, the same numbers as the API, notes by title, compact results, the errors an agent
+can act on, and the read-only client."""
 
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from typing import Any
 
@@ -28,9 +29,8 @@ pytestmark = pytest.mark.integration
 DIMS = 32
 TWIN_A, TWIN_B = "Evergreen/Twin A.md", "Evergreen/Twin B.md"
 TOOLS = {
-    "overview", "note_edges", "note_compass", "neighbourhood", "list_edges",
-    "most_wanted", "orphans", "reading_gap", "open_questions", "hub_notes", "hierarchy", "rule_candidates",
-    "search", "similar_notes", "extraction_coverage", "suggest_links", "compare_notes", "explain_path",
+    "overview", "note_compass", "note_tree", "explain_path", "orphans", "hub_notes",
+    "semantic_search", "extraction_coverage",
 }
 
 
@@ -85,6 +85,9 @@ def call(rt: Runtime, name: str, **args: Any):
 def ok(rt: Runtime, name: str, **args: Any) -> dict[str, Any]:
     r = call(rt, name, **args)
     assert not r.is_error, r.content[0].text
+    # The text the model reads is the structured result as compact JSON.
+    assert len(r.content) == 1 and "\n" not in r.content[0].text
+    assert json.loads(r.content[0].text) == r.structured_content
     return r.structured_content
 
 
@@ -104,58 +107,40 @@ def test_the_tools_listed(rt):
     for t in tools:
         assert t.description and len(t.description) > 40, t.name
         assert t.input_schema["type"] == "object" and t.output_schema, t.name
-    note_arg = next(t for t in tools if t.name == "note_edges").input_schema["properties"]["note"]
+    note_arg = next(t for t in tools if t.name == "note_compass").input_schema["properties"]["note"]
     assert "title" in note_arg["description"]
 
 
 def test_overview_matches_the_api(rt, embedded, api):
     o = ok(rt, "overview")
     h = api("/graph-health")
-    for k in ("notes", "empty_notes", "edges", "unresolved_targets", "by_label", "by_subtype", "edges_by_type"):
+    for k in ("notes", "empty_notes", "edges", "unresolved_targets", "by_label", "by_subtype"):
         assert o[k] == h[k], k
-    assert [(c["name"], c["passed"], c["failing"]) for c in o["checks"]] == [
-        (c["name"], c["passed"], len(c["rows"])) for c in h["checks"]]
+    assert o["edges_by_type"] == [{"type": e["type"], "edges": e["edges"]} for e in h["edges_by_type"]]
+    assert o["failing_checks"] == [{"title": c["title"], "failing": len(c["rows"])} for c in h["checks"] if not c["passed"]]
+    assert "checks" not in o
     assert o["duplicate_titles"] == len(h["duplicate_titles"])
     assert "knowledge" not in o
     health = api("/health")
     assert (o["chunk_index"], o["chunks"]) == (True, health["chunks"])
 
 
-@pytest.mark.parametrize(("tool", "route"), [
-    ("most_wanted", "/knowledge/most-wanted"), ("orphans", "/knowledge/orphans"),
-    ("reading_gap", "/knowledge/reading-gap"), ("open_questions", "/knowledge/open-questions"),
-    ("list_edges", "/edges/all"),
-])
-def test_list_tools_page_the_api_lists(rt, api, tool, route):
-    full = api(route)
-    first = ok(rt, tool)
+def test_orphans_page_the_api_list(rt, api):
+    full = api("/knowledge/orphans")
+    first = ok(rt, "orphans", include_empty=True)
     assert first["total"] == len(full)
     assert len(first["items"]) == min(len(full), rt.settings.mcp.default_limit)
     assert first["has_more"] == (len(full) > rt.settings.mcp.default_limit)
-    every = ok(rt, tool, limit=rt.settings.mcp.max_limit)["items"]
-    key = "target" if tool == "most_wanted" else None
-    if key:
-        assert [r[key] for r in every] == [r[key] for r in full[:len(every)]]
-    elif tool != "list_edges":
-        assert every == full[:len(every)]
-
-
-def test_most_wanted_lists_a_few_sources_and_the_whole_count(rt, api):
-    rows = ok(rt, "most_wanted", limit=100)["items"]
-    full = {r["target"]: r for r in api("/knowledge/most-wanted")}
-    for r in rows:
-        assert r["notes"] == full[r["target"]]["notes"]
-        assert r["sources"] == full[r["target"]]["sources"][:rt.settings.mcp.sources_per_row]
+    assert ok(rt, "orphans", include_empty=True, limit=rt.settings.mcp.max_limit)["items"] == full[:rt.settings.mcp.max_limit]
+    with_text = ok(rt, "orphans", limit=rt.settings.mcp.max_limit)
+    assert with_text["total"] == sum(not r["empty"] for r in full)
+    assert not any(r["empty"] for r in with_text["items"])
 
 
 def test_a_note_by_its_title_without_accents(rt, api):
-    e = ok(rt, "note_edges", note="bon mua trong nam")
-    assert e["path"] == "Evergreen/Bốn mùa trong năm.md"
-    n = api("/note", path=e["path"])
-    for k in ("out_edges", "in_edges", "unresolved_targets", "chunks"):
-        assert e[k] == n[k], k
-    assert "properties" not in e and "tags" not in e
-    assert "no note is called" in error(rt, "note_edges", note="no such note anywhere")
+    c = ok(rt, "note_compass", note="bon mua trong nam")
+    assert c["path"] == "Evergreen/Bốn mùa trong năm.md"
+    assert c == api("/note/compass", path=c["path"])
 
 
 def test_the_compass_by_title_matches_the_api(rt, api):
@@ -167,33 +152,36 @@ def test_the_compass_by_title_matches_the_api(rt, api):
     assert "no note is called" in error(rt, "note_compass", note="no such note anywhere")
 
 
-def test_filters_and_the_hierarchy_around_a_note(rt, api):
-    path = "Evergreen/Photosynthesis.md"
-    edges = ok(rt, "list_edges", note="photosynthesis", limit=100)
-    assert edges["items"] and all(path in (r["source"], r["target"]) for r in edges["items"])
-    links = ok(rt, "list_edges", relation="links-to", limit=1)
-    assert links["total"] == sum(r["type"] == "LINKS_TO" for r in api("/edges/all"))
-    h = api("/knowledge/hierarchy/focus", path=path, down=2)
-    assert ok(rt, "hierarchy", note="photosynthesis") == h
-    assert "no note is called" in error(rt, "hierarchy", note="no such note anywhere")
+def test_the_tree_around_a_note(rt, api):
+    h = api("/knowledge/hierarchy/focus", path="Evergreen/Photosynthesis.md", down=2)
+    assert ok(rt, "note_tree", note="photosynthesis") == h
+    assert "no note is called" in error(rt, "note_tree", note="no such note anywhere")
 
 
-def test_explain_path_matches_the_api(rt, api):
-    a, b = "Evergreen/Photosynthesis.md", "Evergreen/Solar System.md"
-    assert ok(rt, "explain_path", a="photosynthesis", b="solar system", hops=12) == api("/path", a=a, b=b, hops=12)
+def test_explain_path_as_steps(rt, api):
+    a, b = "Evergreen/Photosynthesis.md", "Evergreen/Crop rotation.md"
+    got = ok(rt, "explain_path", a="photosynthesis", b="crop rotation", hops=12)
+    full = api("/path", a=a, b=b, hops=12)
+    assert (got["a"], got["b"], got["distance"]) == (a, b, full["distance"])
+    assert got["paths"] and len(got["paths"]) <= rt.settings.mcp.max_paths
+    assert got["more_paths"] == full["more_paths"] + len(full["paths"]) - len(got["paths"])
+    first, want = got["paths"][0]["steps"], full["paths"][0]
+    assert [s["from"] for s in first] + [first[-1]["to"]] == [n["path"] for n in want["notes"]]
+    # The Synthetic note supports both, and also links Photosynthesis plainly: the typed edge is shown.
+    assert [(s["from"], s["relation"], s["forward"]) for s in first] == [
+        (a, "support", False), ("Evergreen/Synthetic - Parser edge cases.md", "support", True)]
+    assert all("(support:: [[Crop rotation]], [[Photosynthesis]])" in s["evidence"] for s in first)
     assert "same note" in error(rt, "explain_path", a="Photosynthesis", b=a)
 
 
-def test_search_and_suggestions_need_the_chunk_index(rt):
-    assert error(rt, "search", query="quokka").endswith(NO_INDEX)
-    assert error(rt, "similar_notes", note="Twin A").endswith(NO_INDEX)
-    assert error(rt, "suggest_links").endswith(NO_INDEX)
-    assert error(rt, "compare_notes", a="Twin A", b="Twin B").endswith(NO_INDEX)
+def test_search_by_meaning_needs_the_chunk_index(rt):
+    assert error(rt, "semantic_search", query="quokka").endswith(NO_INDEX)
+    assert error(rt, "extraction_coverage", note="Literature/Fermentation.md").endswith(NO_INDEX)
     assert ok(rt, "overview")["chunk_index"] is False
 
 
 def test_search_by_meaning(rt, embedded):
-    hits = ok(rt, "search", query="quokka marsupial island")["hits"]
+    hits = ok(rt, "semantic_search", query="quokka marsupial island")["hits"]
     assert {h["path"] for h in hits[:2]} == {TWIN_A, TWIN_B}
     assert hits[0]["title"] in ("Twin A", "Twin B") and hits[0]["excerpt"].startswith("- quokka")
     # The twins' one chunk is longer than the excerpt: cut at a word, marked.
@@ -201,26 +189,14 @@ def test_search_by_meaning(rt, embedded):
     assert hits[0]["cut"] is True
 
 
-def test_suggestions_and_their_reasons(rt, embedded, api):
-    similar = ok(rt, "similar_notes", note="twin a")
-    assert similar["note"]["path"] == TWIN_A and similar["notes"][0]["path"] == TWIN_B
-    pairs = ok(rt, "suggest_links", note="Twin A", include_duplicates=True)["items"]
-    assert (pairs[0]["a"], pairs[0]["b"], pairs[0]["possible_duplicate"]) == (TWIN_A, TWIN_B, True)
-    assert all(not p["possible_duplicate"] for p in ok(rt, "suggest_links", limit=100)["items"])
-    c = ok(rt, "compare_notes", a="Twin A", b="Twin B", limit=1)
-    full = api("/suggestions/pair", a=TWIN_A, b=TWIN_B)
-    assert len(c["chunk_pairs"]) == 1 and c["chunk_pairs_total"] == len(full["chunk_pairs"])
-    assert c["score"] == full["score"] and c["linked_to_both"] == full["linked_to_both"]
+def test_a_new_link_shows_without_a_restart(rt, vault):
+    def links_out():
+        return {n["path"] for n in ok(rt, "note_compass", note="Twin A")["links_out"]}
 
-
-def test_a_new_link_drops_the_pair_without_a_restart(rt, embedded):
-    def pairs():
-        return {(p["a"], p["b"]) for p in ok(rt, "suggest_links", include_duplicates=True, limit=100)["items"]}
-
-    assert (TWIN_A, TWIN_B) in pairs()
-    edit(embedded.vault.path / TWIN_A, "# Notes\n", "# Notes\n- see [[Twin B]]\n")
-    sync(embedded)
-    assert (TWIN_A, TWIN_B) not in pairs()
+    assert TWIN_B not in links_out()
+    edit(vault.vault.path / TWIN_A, "# Notes\n", "# Notes\n- see [[Twin B]]\n")
+    sync(vault)
+    assert TWIN_B in links_out()
 
 
 def test_neo4j_down_is_a_tool_error_and_the_server_keeps_running(vault):
@@ -230,7 +206,7 @@ def test_neo4j_down_is_a_tool_error_and_the_server_keeps_running(vault):
     async def go():
         async with Client(build_server(rt)) as c:
             first = await c.call_tool("overview", {})
-            second = await c.call_tool("note_edges", {"note": "Photosynthesis"})
+            second = await c.call_tool("note_compass", {"note": "Photosynthesis"})
             return first, second
 
     start = time.monotonic()

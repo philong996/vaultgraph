@@ -12,7 +12,8 @@ Read the relevant document before changing an area, and update it when the chang
 | `docs/project-plan.md` | The phases and what each builds |
 | `docs/architecture.md` | Principles, components, feature functions, code structure |
 | `docs/cli.md` | The CLI: commands, the sync run, run output, Make targets |
-| `docs/backend.md` | The API and the MCP server |
+| `docs/backend.md` | The API, and what it shares with the MCP server |
+| `docs/mcp.md` | The MCP server: running it, its tools, sessions, settings |
 | `docs/frontend.md` | The web app's code: layout, data, shared components |
 | `docs/graph-design.md` | The Neo4j schema |
 | `docs/feature-map.md` | The planned features, by the job they do |

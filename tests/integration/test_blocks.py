@@ -175,3 +175,14 @@ def test_api_and_mcp_return_the_function_s_result(garden):
     assert got["note"]["path"] == SOURCE
     assert [(b["block"], b["state"]) for b in got["blocks"]] == [(b["block"], b["state"]) for b in want["blocks"]]
     assert got["counts"] == want["counts"]
+    # Matches without passages; only the blocks of one state when asked.
+    assert all(set(m) == {"path", "label", "score", "linked"} for b in got["blocks"] for m in b["matches"])
+    assert [(m["path"], m["linked"]) for b in got["blocks"] for m in b["matches"]] == [
+        (m["path"], m["linked"]) for b in want["blocks"] for m in b["matches"]]
+    rt = Runtime(settings=garden, client=read_only_client(garden), embedder_factory=lambda _: fake_embedder(DIMS))
+    try:
+        new = ok(rt, "extraction_coverage", note="garden course", state="new")
+    finally:
+        rt.client.close()
+    assert [b["block"] for b in new["blocks"]] == [b["block"] for b in want["blocks"] if b["state"] == "new"]
+    assert new["counts"] == want["counts"]

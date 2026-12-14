@@ -72,5 +72,5 @@ With the pieces above tested, add the LLM-heavy features one at a time, each wit
 1. Typed relation inference, using the existing relations as few-shot examples and the Phase 4 split for scoring
 2. The suggestion review queue, which writes `(relation:: [[X]])` to the vault only when a suggestion is accepted
 3. Contradiction finder, cross-domain analogies, global Q&A
-4. MCP tools: built for Phases 1–4 (`vaultgraph mcp`: the graph, the knowledge features, search by meaning, `suggest_links`, `explain_path`; see `backend.md`); `cluster_report` and `ask` arrive with Phases 5 and 6
+4. MCP tools: built for Phases 1–4 (`vaultgraph mcp`: a note's relations and trees, `explain_path`, search by meaning, a Literature note's blocks, hubs and orphans; see `mcp.md`); `cluster_report` and `ask` arrive with Phases 5 and 6
 
