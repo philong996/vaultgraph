@@ -25,8 +25,28 @@ export const useOpenQuestions = () =>
 export const useHubs = (limit = 50) =>
   useQuery({ queryKey: ["knowledge", "hubs", limit], queryFn: () => getJson<S["Hubs"]>("/knowledge/hubs", { limit }) });
 
-export const useHierarchy = () =>
-  useQuery({ queryKey: ["knowledge", "hierarchy"], queryFn: () => getJson<S["Hierarchy"]>("/knowledge/hierarchy") });
+export const useHierarchyIndex = () =>
+  useQuery({ queryKey: ["knowledge", "hierarchy"], queryFn: () => getJson<S["HierarchyIndex"]>("/knowledge/hierarchy") });
+
+// `down`: levels below the note, null for every level. The previous answer stays on screen
+// while another tree or depth loads, so the outline doesn't blink.
+export const useHierarchyFocus = (path: string, root: string | null, down: number | null) =>
+  useQuery({
+    queryKey: ["knowledge", "hierarchy", "focus", path, root, down],
+    queryFn: () =>
+      getJson<S["HierarchyFocus"]>("/knowledge/hierarchy/focus", {
+        path, ...(root ? { root } : {}), ...(down ? { down } : {}),
+      }),
+    enabled: !!path,
+    placeholderData: (prev) => (prev?.path === path ? prev : undefined),
+  });
+
+export const useHierarchySearch = (q: string, limit: number) =>
+  useQuery({
+    queryKey: ["knowledge", "hierarchy", "search", q, limit],
+    queryFn: () => getJson<S["HierarchyHit"][]>("/knowledge/hierarchy/search", { q, limit }),
+    enabled: q.trim().length > 0,
+  });
 
 export const useRules = () =>
   useQuery({ queryKey: ["knowledge", "rules"], queryFn: () => getJson<S["Rule"][]>("/knowledge/rules") });

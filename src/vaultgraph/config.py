@@ -89,6 +89,7 @@ class RelationsConfig(BaseModel):
     vocabulary: list[str] = []
     symmetric: list[str] = []
     compass: CompassConfig | None = None
+    hierarchy: list[str] = []  # the relations that build the Hierarchy's trees, child -> parent
     frontmatter_edges: list[FrontmatterEdge] = []
 
     @model_validator(mode="after")
@@ -102,6 +103,14 @@ class RelationsConfig(BaseModel):
         extra = [k for k in self.compass.relations if k not in vocab]
         if extra:
             raise ValueError(f"compass.relations lists {', '.join(extra)}, which is not in the vocabulary")
+        return self
+
+    @model_validator(mode="after")
+    def _check_hierarchy(self) -> RelationsConfig:
+        vocab = {v.strip() for v in self.vocabulary}
+        extra = [h for h in self.hierarchy if h not in vocab]
+        if extra:
+            raise ValueError(f"relations.hierarchy lists {', '.join(extra)}, which is not in the vocabulary")
         return self
 
     @model_validator(mode="after")

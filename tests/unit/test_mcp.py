@@ -1,5 +1,5 @@
 """The MCP server's pure parts, without Neo4j: note references, paging, excerpts, error
-messages, the hierarchy around a note, the edge filters, and the read-only client."""
+messages, the edge filters, and the read-only client."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from vaultgraph.features.search import NoIndex
 from vaultgraph.graph.client import GraphClient, ReadOnly
 from vaultgraph.mcp import server
 from vaultgraph.features.find import AmbiguousNote, NoteNotFound, match_ref
-from vaultgraph.features.hierarchy import around, build_hierarchy
 from vaultgraph.features import missing_links as ml
 
 
@@ -95,21 +94,6 @@ def test_errors_say_what_to_do(settings):
 
 
 # --- Feature functions the server calls ------------------------------------------------
-
-
-def test_the_hierarchy_around_one_note():
-    edges = [
-        {"child": "a", "relation": "BELONG_TO", "parent": "r1"}, {"child": "b", "relation": "INSTANCE_OF", "parent": "a"},
-        {"child": "c", "relation": "BELONG_TO", "parent": "r2"},
-        {"child": "d", "relation": "BELONG_TO", "parent": "r1"}, {"child": "d", "relation": "BELONG_TO", "parent": "r2"},
-    ]
-    forest = build_hierarchy(edges)
-    assert [r.path for r in around(forest).roots] == ["r1", "r2"]
-    h = around(forest, "b")
-    assert [r.path for r in h.roots] == ["r1"] and h.roots[0].children[0].children[0].relation == "instance-of"
-    assert [(e.child, e.parent) for e in h.edges] == [("b", "a")]
-    assert h.several_parents == []
-    assert [p.path for p in around(forest, "r2").several_parents] == ["d"]
 
 
 class Rows:

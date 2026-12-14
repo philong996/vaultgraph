@@ -41,7 +41,7 @@ Full schema: `graph-design.md`.
 These are cheap to build, and they show quickly whether the graph is correct. Keep each one as a named `.cypher` file so the MCP tools can reuse them later.
 - **Plain Cypher:** orphan notes, most-wanted notes (`unresolved_targets` ranked by how many notes link to them), reading gap, open questions
 - **GDS:** hub notes (PageRank, degree)
-- **Hierarchy view:** variable-length paths over `:BELONG_TO|INSTANCE_OF|CONTRIBUTE_TO`, including cycle and conflicting-parent detection
+- **Hierarchy view:** paths over the relations in `relations.hierarchy` (`belong-to`, `instance-of`, `contribute-to`): a tree index, one note in focus with its paths to each root, and cycle detection
 - **Logical inference rules** (transitivity, symmetry, chains): Cypher queries that return candidate edges. They write nothing to the graph.
 - **Relationship explanation:** the shortest paths between two notes over every edge, typed relations first, each step with the line it is written on. An LLM sentence over the path comes with the LLM features.
 - **Output:** one markdown report, which becomes an early version of the weekly knowledge report.

@@ -14,7 +14,9 @@ from vaultgraph.features.common import EdgeNote, NoteRef
 from vaultgraph.features.compass import Compass, CompassRow, CompassSide
 from vaultgraph.features.edges import EdgeRow
 from vaultgraph.features.graph_health import Check, DuplicateTitle, EdgeCount, GraphHealth, LabelCount, SubtypeCount
-from vaultgraph.features.hierarchy import Hierarchy, HierarchyEdge, SeveralParents, TreeNode
+from vaultgraph.features.hierarchy import (
+    Ancestor, Below, HierarchyFocus, HierarchyHit, HierarchyIndex, Sibling, TreePath, TreeRow,
+)
 from vaultgraph.features.hubs import HubRow, Hubs
 from vaultgraph.features.inference import Rule, RuleRow
 from vaultgraph.features.missing_links import (
@@ -36,8 +38,8 @@ __all__ = [
     "ChunkPair", "ChunkText", "LinkEdge", "LinkedToBoth", "PairDetail",
     "NotePath", "PathExplanation", "PathStep", "StepEdge",
     "Check", "DuplicateTitle", "EdgeCount", "GraphHealth", "LabelCount", "SubtypeCount",
-    "Hierarchy", "HierarchyEdge", "HubRow", "Hubs", "MostWantedRow", "OpenQuestionRow", "OrphanRow",
-    "ReadingGapRow", "Rule", "RuleRow", "SeveralParents", "TreeNode",
+    "Ancestor", "Below", "HierarchyFocus", "HierarchyHit", "HierarchyIndex", "Sibling", "TreePath", "TreeRow",
+    "HubRow", "Hubs", "MostWantedRow", "OpenQuestionRow", "OrphanRow", "ReadingGapRow", "Rule", "RuleRow",
     "Block", "BlockMatch", "BlocksEval", "NoteBlocks", "ScoreSpread",
 ]
 

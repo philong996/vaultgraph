@@ -49,8 +49,8 @@ The features a GraphRAG system can offer over the Obsidian vault, grouped by the
 	- Question: How does this note relate to the notes around it?
 	- Technique: Graph (a note's edges, each typed relation placed on a side by what it means: above the more general, below the more specific and what follows, left the alike, right the contrasts), on the note page
 - **Hierarchy view**
-	- Question: What does the tree of `belong-to` / `instance-of` / `contribute-to` relations look like?
-	- Technique: Graph traversal, also flags cycles and conflicting parents
+	- Question: Where does this note sit in the trees of `belong-to` / `instance-of` / `contribute-to` relations, and what do those trees look like?
+	- Technique: Graph traversal: each tree's size and depth, every path from a note up to each root, the notes below it; flags cycles. A note with several parents is fine: it shows in each tree
 - **Relationship explanation**
 	- Question: How is X related to Y?
 	- Technique: Graph (shortest paths over every edge, typed relations preferred, each step with the line it is written on) + LLM explains the path in words (later)

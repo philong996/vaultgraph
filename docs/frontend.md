@@ -59,11 +59,12 @@ These carry most of the app; a new feature page is mostly a composition of them.
 | --- | --- | --- |
 | `Layout` | Top bar (the feature map's groups, go-to-note box, status dot, refresh) and the current section's tab bar, each tab's description as its tooltip | now |
 | `NoteLink` | File name, its type as a short coloured tag (`LabelMark`: EVG, LIT, REF, ART; the full type on hover), link to the note page, "open in Obsidian" (`obsidian://open?vault=…&file=…`) | now |
-| `NoteSearchBox` | A box that finds a note by title; the go-to-note box and Relationship explanation's two ends | now |
-| `DataTable` | Sort by column, text filter, row count, toggles, pages (`pageSize`); state in the URL so a view can be bookmarked | now |
+| `NoteSearchBox` | A box that finds a note by title; the go-to-note box and Relationship explanation's two ends. Its keys and list (`useListbox`) are shared with `HierarchySearch` | now |
+| `DataTable` | Sort by column (a column of actions can opt out with `sortable: false`), text filter, row count, toggles, pages (`pageSize`); state in the URL so a view can be bookmarked | now |
 | `FilterBar` | The filters of a list page, from its `FilterDef`s | Notes, Edges |
 | `Compass` | A note's relations as a cross around a centre card (one column when its panel is narrow, by a container query), each side headed by arrow, name, count, and compass key; notes as chips (title and subtype) that open the note; the plain links, other links, and missing notes under it, also as chips | note page |
-| `Tree` | Collapsible nested list with a relation marker per child | now (hierarchy) |
+| `HierarchySearch` | The Hierarchy's search box: any note, notes in a tree first, the match in bold, each with its place ("N notes below" or "<Root> · L1") and a tag (root, in N trees, no tree); "Show all matches"; `/` focuses it; picking a note opens it in focus | Hierarchy |
+| `RelationTag` | A hierarchy relation in its colour (`--rel-belong-to`, `--rel-instance-of`, `--rel-contribute-to`, light and dark) | Hierarchy |
 | `GraphView` | Cytoscape.js over a `Graph` model: colors by label, typed edges labeled, click opens a note, truncated notice | now (neighbourhood) |
 | Search hit (in `pages/recall/`) | A chunk's note, heading path, excerpt with highlights, score | now (search) |
 | `QueryState` / `ErrorBox` | Loading, or the API's message and, where it applies, the command that fixes it | now |

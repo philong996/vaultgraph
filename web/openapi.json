@@ -1,6 +1,85 @@
 {
   "components": {
     "schemas": {
+      "Ancestor": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation"
+          },
+          "siblings": {
+            "items": {
+              "$ref": "#/components/schemas/Sibling"
+            },
+            "title": "Siblings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "path",
+          "level",
+          "relation",
+          "siblings"
+        ],
+        "title": "Ancestor",
+        "type": "object"
+      },
+      "Below": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/Below"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "relation",
+          "level",
+          "size",
+          "truncated",
+          "children"
+        ],
+        "title": "Below",
+        "type": "object"
+      },
       "Block": {
         "properties": {
           "block": {
@@ -976,7 +1055,151 @@
         "title": "Health",
         "type": "object"
       },
-      "Hierarchy": {
+      "HierarchyFocus": {
+        "properties": {
+          "below": {
+            "items": {
+              "$ref": "#/components/schemas/Below"
+            },
+            "title": "Below",
+            "type": "array"
+          },
+          "cycles": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Cycles",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/TreePath"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "relations_below": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Relations Below",
+            "type": "object"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "paths",
+          "selected",
+          "size",
+          "relations_below",
+          "below",
+          "cycles"
+        ],
+        "title": "HierarchyFocus",
+        "type": "object"
+      },
+      "HierarchyHit": {
+        "properties": {
+          "is_root": {
+            "title": "Is Root",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "root": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trees": {
+            "title": "Trees",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "trees",
+          "is_root",
+          "size",
+          "root",
+          "level"
+        ],
+        "title": "HierarchyHit",
+        "type": "object"
+      },
+      "HierarchyIndex": {
         "properties": {
           "cycles": {
             "items": {
@@ -988,58 +1211,27 @@
             "title": "Cycles",
             "type": "array"
           },
-          "edges": {
+          "relations": {
             "items": {
-              "$ref": "#/components/schemas/HierarchyEdge"
+              "type": "string"
             },
-            "title": "Edges",
+            "title": "Relations",
             "type": "array"
           },
-          "roots": {
+          "trees": {
             "items": {
-              "$ref": "#/components/schemas/TreeNode"
+              "$ref": "#/components/schemas/TreeRow"
             },
-            "title": "Roots",
-            "type": "array"
-          },
-          "several_parents": {
-            "items": {
-              "$ref": "#/components/schemas/SeveralParents"
-            },
-            "title": "Several Parents",
+            "title": "Trees",
             "type": "array"
           }
         },
         "required": [
-          "roots",
+          "relations",
           "cycles",
-          "several_parents",
-          "edges"
+          "trees"
         ],
-        "title": "Hierarchy",
-        "type": "object"
-      },
-      "HierarchyEdge": {
-        "properties": {
-          "child": {
-            "title": "Child",
-            "type": "string"
-          },
-          "parent": {
-            "title": "Parent",
-            "type": "string"
-          },
-          "relation": {
-            "title": "Relation",
-            "type": "string"
-          }
-        },
-        "required": [
-          "child",
-          "relation",
-          "parent"
-        ],
-        "title": "HierarchyEdge",
+        "title": "HierarchyIndex",
         "type": "object"
       },
       "HubRow": {
@@ -2246,25 +2438,22 @@
         "title": "ScoreSpread",
         "type": "object"
       },
-      "SeveralParents": {
+      "Sibling": {
         "properties": {
-          "parents": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Parents",
-            "type": "array"
-          },
           "path": {
             "title": "Path",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
             "type": "string"
           }
         },
         "required": [
           "path",
-          "parents"
+          "relation"
         ],
-        "title": "SeveralParents",
+        "title": "Sibling",
         "type": "object"
       },
       "SimilarNote": {
@@ -2413,20 +2602,20 @@
         "title": "SubtypeCount",
         "type": "object"
       },
-      "TreeNode": {
+      "TreePath": {
         "properties": {
-          "children": {
+          "ancestors": {
             "items": {
-              "$ref": "#/components/schemas/TreeNode"
+              "$ref": "#/components/schemas/Ancestor"
             },
-            "title": "Children",
+            "title": "Ancestors",
             "type": "array"
           },
-          "path": {
-            "title": "Path",
-            "type": "string"
+          "level": {
+            "title": "Level",
+            "type": "integer"
           },
-          "relation": {
+          "note_relation": {
             "anyOf": [
               {
                 "type": "string"
@@ -2435,15 +2624,82 @@
                 "type": "null"
               }
             ],
-            "title": "Relation"
+            "title": "Note Relation"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "siblings": {
+            "items": {
+              "$ref": "#/components/schemas/Sibling"
+            },
+            "title": "Siblings",
+            "type": "array"
+          },
+          "tree_depth": {
+            "title": "Tree Depth",
+            "type": "integer"
+          },
+          "tree_size": {
+            "title": "Tree Size",
+            "type": "integer"
           }
         },
         "required": [
-          "path",
-          "relation",
-          "children"
+          "root",
+          "level",
+          "tree_size",
+          "tree_depth",
+          "ancestors",
+          "note_relation",
+          "siblings"
         ],
-        "title": "TreeNode",
+        "title": "TreePath",
+        "type": "object"
+      },
+      "TreeRow": {
+        "properties": {
+          "changed": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "relations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "root",
+          "relations",
+          "size",
+          "depth",
+          "changed"
+        ],
+        "title": "TreeRow",
         "type": "object"
       },
       "ValidationError": {
@@ -2594,12 +2850,43 @@
     },
     "/api/knowledge/hierarchy": {
       "get": {
-        "operationId": "hierarchy_api_knowledge_hierarchy_get",
+        "description": "One row per tree, largest first, and the cycles.",
+        "operationId": "hierarchy_index_api_knowledge_hierarchy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HierarchyIndex"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Hierarchy Index"
+      }
+    },
+    "/api/knowledge/hierarchy/focus": {
+      "get": {
+        "description": "Where a note sits: its paths from each root, and the notes below it.",
+        "operationId": "hierarchy_focus_api_knowledge_hierarchy_focus_get",
         "parameters": [
           {
-            "description": "Only the trees that contain this note",
+            "description": "Vault-relative path",
             "in": "query",
             "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The tree to show; the largest one when left out or not the note's",
+            "in": "query",
+            "name": "root",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2610,8 +2897,28 @@
                   "type": "null"
                 }
               ],
-              "description": "Only the trees that contain this note",
-              "title": "Path"
+              "description": "The tree to show; the largest one when left out or not the note's",
+              "title": "Root"
+            }
+          },
+          {
+            "description": "Levels below the note; leave out for every level",
+            "in": "query",
+            "name": "down",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 10,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Levels below the note; leave out for every level",
+              "title": "Down"
             }
           }
         ],
@@ -2620,7 +2927,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Hierarchy"
+                  "$ref": "#/components/schemas/HierarchyFocus"
                 }
               }
             },
@@ -2637,7 +2944,66 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Hierarchy"
+        "summary": "Hierarchy Focus"
+      }
+    },
+    "/api/knowledge/hierarchy/search": {
+      "get": {
+        "description": "Notes by title, those in a tree first, each with its place.",
+        "operationId": "hierarchy_search_api_knowledge_hierarchy_search_get",
+        "parameters": [
+          {
+            "description": "Part of a note title, any case, accents optional",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Part of a note title, any case, accents optional",
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 8,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HierarchyHit"
+                  },
+                  "title": "Response Hierarchy Search Api Knowledge Hierarchy Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hierarchy Search"
       }
     },
     "/api/knowledge/hubs": {

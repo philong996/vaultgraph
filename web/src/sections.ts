@@ -40,7 +40,7 @@ export const SECTIONS: Section[] = [
     question: "What is the shape of my knowledge?",
     tabs: [
       { id: "hubs", label: "Hub notes", description: "Your core ideas: the notes most links lead to." },
-      { id: "hierarchy", label: "Hierarchy", description: "The tree your hierarchy relations build, with cycles and notes that have two parents." },
+      { id: "hierarchy", label: "Hierarchy", description: "Where a note sits in the trees of belong-to, instance-of and contribute-to relations." },
       { id: "relationship", label: "Relationship explanation", description: "The shortest paths from note A to note B." },
     ],
   },
@@ -93,7 +93,8 @@ export function sectionOf(pathname: string): Section | undefined {
 }
 
 export function tabOf(section: Section, pathname: string): Tab | undefined {
-  return section.tabs.find((t) => pathname === `${section.path}/${t.id}`);
+  // A tab's own pages below it (the Hierarchy's focus page) count as the tab.
+  return section.tabs.find((t) => pathname === `${section.path}/${t.id}` || pathname.startsWith(`${section.path}/${t.id}/`));
 }
 
 // "Evaluate › Orphans" for the note page's breadcrumb.

@@ -70,10 +70,9 @@ def test_each_knowledge_query(small):
     assert names(reading_gap.reading_gap(g, s)) == ["Not started", "Unread"]
     assert names(open_questions.open_questions(g)) == ["Open Q"]
 
-    h = hierarchy.forest(g)
+    h = hierarchy.forest(g, s)
     assert h.cycles == [["Evergreen/Cyc A.md", "Evergreen/Cyc B.md"]]
-    assert h.several_parents == {"Evergreen/Two parents.md": ["Evergreen/Other.md", "Evergreen/Root.md"]}
-    assert sorted(r.path.rsplit("/", 1)[-1] for r in h.roots) == ["Other.md", "Root.md"]
+    assert sorted(r.rsplit("/", 1)[-1] for r in h.roots) == ["Other.md", "Root.md"]
 
     got = {rule: [(names([{"path": r["a"]}])[0], r["suggest"]) for r in rows] for rule, rows in inference.rule_candidates(g).items()}
     assert got == {

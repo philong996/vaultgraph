@@ -105,8 +105,51 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hierarchy */
-        get: operations["hierarchy_api_knowledge_hierarchy_get"];
+        /**
+         * Hierarchy Index
+         * @description One row per tree, largest first, and the cycles.
+         */
+        get: operations["hierarchy_index_api_knowledge_hierarchy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/hierarchy/focus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hierarchy Focus
+         * @description Where a note sits: its paths from each root, and the notes below it.
+         */
+        get: operations["hierarchy_focus_api_knowledge_hierarchy_focus_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/hierarchy/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hierarchy Search
+         * @description Notes by title, those in a tree first, each with its place.
+         */
+        get: operations["hierarchy_search_api_knowledge_hierarchy_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -426,6 +469,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Ancestor */
+        Ancestor: {
+            /** Level */
+            level: number;
+            /** Path */
+            path: string;
+            /** Relation */
+            relation: string | null;
+            /** Siblings */
+            siblings: components["schemas"]["Sibling"][];
+        };
+        /** Below */
+        Below: {
+            /** Children */
+            children: components["schemas"]["Below"][];
+            /** Level */
+            level: number;
+            /** Path */
+            path: string;
+            /** Relation */
+            relation: string;
+            /** Size */
+            size: number;
+            /** Truncated */
+            truncated: boolean;
+        };
         /** Block */
         Block: {
             /** Block */
@@ -768,25 +837,54 @@ export interface components {
             /** Vector Index */
             vector_index?: boolean | null;
         };
-        /** Hierarchy */
-        Hierarchy: {
+        /** HierarchyFocus */
+        HierarchyFocus: {
+            /** Below */
+            below: components["schemas"]["Below"][];
             /** Cycles */
             cycles: string[][];
-            /** Edges */
-            edges: components["schemas"]["HierarchyEdge"][];
-            /** Roots */
-            roots: components["schemas"]["TreeNode"][];
-            /** Several Parents */
-            several_parents: components["schemas"]["SeveralParents"][];
+            /** Path */
+            path: string;
+            /** Paths */
+            paths: components["schemas"]["TreePath"][];
+            /** Relations Below */
+            relations_below: {
+                [key: string]: number;
+            };
+            /** Selected */
+            selected: number | null;
+            /** Size */
+            size: number;
         };
-        /** HierarchyEdge */
-        HierarchyEdge: {
-            /** Child */
-            child: string;
-            /** Parent */
-            parent: string;
-            /** Relation */
-            relation: string;
+        /** HierarchyHit */
+        HierarchyHit: {
+            /** Is Root */
+            is_root: boolean;
+            /** Label */
+            label?: string | null;
+            /** Level */
+            level: number | null;
+            /** Path */
+            path: string;
+            /** Root */
+            root: string | null;
+            /** Size */
+            size: number;
+            /** Subtype */
+            subtype?: string | null;
+            /** Title */
+            title: string;
+            /** Trees */
+            trees: number;
+        };
+        /** HierarchyIndex */
+        HierarchyIndex: {
+            /** Cycles */
+            cycles: string[][];
+            /** Relations */
+            relations: string[];
+            /** Trees */
+            trees: components["schemas"]["TreeRow"][];
         };
         /** HubRow */
         HubRow: {
@@ -1218,12 +1316,12 @@ export interface components {
             /** P90 */
             p90: number | null;
         };
-        /** SeveralParents */
-        SeveralParents: {
-            /** Parents */
-            parents: string[];
+        /** Sibling */
+        Sibling: {
             /** Path */
             path: string;
+            /** Relation */
+            relation: string;
         };
         /** SimilarNote */
         SimilarNote: {
@@ -1290,14 +1388,35 @@ export interface components {
             /** Subtype */
             subtype: string;
         };
-        /** TreeNode */
-        TreeNode: {
-            /** Children */
-            children: components["schemas"]["TreeNode"][];
-            /** Path */
-            path: string;
-            /** Relation */
-            relation: string | null;
+        /** TreePath */
+        TreePath: {
+            /** Ancestors */
+            ancestors: components["schemas"]["Ancestor"][];
+            /** Level */
+            level: number;
+            /** Note Relation */
+            note_relation: string | null;
+            /** Root */
+            root: string;
+            /** Siblings */
+            siblings: components["schemas"]["Sibling"][];
+            /** Tree Depth */
+            tree_depth: number;
+            /** Tree Size */
+            tree_size: number;
+        };
+        /** TreeRow */
+        TreeRow: {
+            /** Changed */
+            changed: string | null;
+            /** Depth */
+            depth: number;
+            /** Relations */
+            relations: string[];
+            /** Root */
+            root: string;
+            /** Size */
+            size: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1421,11 +1540,35 @@ export interface operations {
             };
         };
     };
-    hierarchy_api_knowledge_hierarchy_get: {
+    hierarchy_index_api_knowledge_hierarchy_get: {
         parameters: {
-            query?: {
-                /** @description Only the trees that contain this note */
-                path?: string | null;
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HierarchyIndex"];
+                };
+            };
+        };
+    };
+    hierarchy_focus_api_knowledge_hierarchy_focus_get: {
+        parameters: {
+            query: {
+                /** @description Vault-relative path */
+                path: string;
+                /** @description The tree to show; the largest one when left out or not the note's */
+                root?: string | null;
+                /** @description Levels below the note; leave out for every level */
+                down?: number | null;
             };
             header?: never;
             path?: never;
@@ -1439,7 +1582,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Hierarchy"];
+                    "application/json": components["schemas"]["HierarchyFocus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hierarchy_search_api_knowledge_hierarchy_search_get: {
+        parameters: {
+            query: {
+                /** @description Part of a note title, any case, accents optional */
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HierarchyHit"][];
                 };
             };
             /** @description Validation Error */

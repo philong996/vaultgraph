@@ -12,7 +12,8 @@ import { Edges } from "./pages/edges/Edges";
 import { Note } from "./pages/note/Note";
 import { Notes } from "./pages/notes/Notes";
 import { Search } from "./pages/recall/Search";
-import { Hierarchy } from "./pages/understand/Hierarchy";
+import { HierarchyFocus } from "./pages/understand/HierarchyFocus";
+import { HierarchyIndex } from "./pages/understand/HierarchyIndex";
 import { Hubs } from "./pages/understand/Hubs";
 import { Relationship } from "./pages/understand/Relationship";
 import { firstTab, MOVED, SECTIONS } from "./sections";
@@ -20,7 +21,7 @@ import { firstTab, MOVED, SECTIONS } from "./sections";
 // Section -> tab -> page, in the feature map's groups (docs/feature-map.md).
 const PAGES: Record<string, Record<string, () => React.JSX.Element>> = {
   connect: { "missing-links": MissingLinks, "logical-inference": Rules },
-  understand: { hubs: Hubs, hierarchy: Hierarchy, relationship: Relationship },
+  understand: { hubs: Hubs, hierarchy: HierarchyIndex, relationship: Relationship },
   evaluate: { "reading-gap": ReadingGap, "most-wanted": MostWanted, orphans: Orphans, "open-questions": OpenQuestions },
   recall: { search: Search },
 };
@@ -63,6 +64,7 @@ export function AppRoutes() {
         {Object.entries(MOVED).map(([from, to]) => (
           <Route key={from} path={from} element={<Moved to={to} />} />
         ))}
+        <Route path="understand/hierarchy/focus" element={<HierarchyFocus />} />
         <Route path="note" element={<Note />} />
         <Route path="notes" element={<Notes />} />
         <Route path="edges" element={<Edges />} />

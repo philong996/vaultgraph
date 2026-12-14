@@ -69,21 +69,38 @@ def test_hubs(api):
     assert h["error"] is None and [r["rank"] for r in h["rows"]] == [1, 2, 3]
 
 
-def test_hierarchy_whole_and_around_a_note(api):
+def test_hierarchy_index(api):
     h = get(api, "/knowledge/hierarchy")
     assert h["cycles"] == [["Evergreen/Cyc A.md", "Evergreen/Cyc B.md"]]
-    assert h["several_parents"] == [{"path": "Evergreen/Two parents.md", "parents": ["Evergreen/Other.md", "Evergreen/Root.md"]}]
-    root = next(r for r in h["roots"] if r["path"] == "Evergreen/Root.md")
-    mid = next(c for c in root["children"] if c["path"] == "Evergreen/Mid.md")
-    assert mid["relation"] == "belong-to"
-    assert {(c["path"], c["relation"]) for c in mid["children"]} == {
-        ("Evergreen/Leaf.md", "belong-to"), ("Evergreen/Inst.md", "instance-of"),
-    }
-    other = next(r for r in h["roots"] if r["path"] == "Evergreen/Other.md")
-    assert ("Evergreen/Part.md", "contribute-to") in {(c["path"], c["relation"]) for c in other["children"]}
-    around = get(api, "/knowledge/hierarchy", path="Evergreen/Leaf.md")
-    assert [r["path"] for r in around["roots"]] == ["Evergreen/Root.md"]
-    assert around["cycles"] == []
+    assert "several_parents" not in h
+    assert [(t["root"], t["size"], t["depth"], t["relations"]) for t in h["trees"]] == [
+        ("Evergreen/Root.md", 4, 2, ["belong-to", "instance-of"]),
+        ("Evergreen/Other.md", 2, 1, ["belong-to", "contribute-to"]),
+    ]
+    assert all(t["changed"] for t in h["trees"])
+
+
+def test_hierarchy_focus(api):
+    two = get(api, "/knowledge/hierarchy/focus", path="Evergreen/Two parents.md")
+    assert [(x["root"], x["level"], x["tree_depth"], x["tree_size"]) for x in two["paths"]] == [
+        ("Evergreen/Root.md", 1, 2, 4), ("Evergreen/Other.md", 1, 1, 2),
+    ]
+    assert two["selected"] == 0
+    assert get(api, "/knowledge/hierarchy/focus", path="Evergreen/Two parents.md", root="Evergreen/Other.md")["selected"] == 1
+    assert [s["path"] for s in two["paths"][1]["siblings"]] == ["Evergreen/Part.md"]
+    root = get(api, "/knowledge/hierarchy/focus", path="Evergreen/Root.md", down=1)
+    assert [(b["path"], b["truncated"]) for b in root["below"]] == [("Evergreen/Mid.md", True), ("Evergreen/Two parents.md", False)]
+    assert root["size"] == 4 and root["relations_below"] == {"belong-to": 3, "instance-of": 1}
+    cyc = get(api, "/knowledge/hierarchy/focus", path="Evergreen/Cyc A.md")
+    assert cyc["paths"] == [] and cyc["selected"] is None and cyc["cycles"] == [["Evergreen/Cyc A.md", "Evergreen/Cyc B.md"]]
+    assert api.get("/api/knowledge/hierarchy/focus", params={"path": "Evergreen/Nope.md"}).status_code == 404
+
+
+def test_hierarchy_search(api):
+    hits = get(api, "/knowledge/hierarchy/search", q="two")
+    assert [(h["path"], h["trees"], h["root"], h["level"]) for h in hits] == [("Evergreen/Two parents.md", 2, "Evergreen/Root.md", 1)]
+    roots = {h["path"]: h for h in get(api, "/knowledge/hierarchy/search", q="root")}
+    assert roots["Evergreen/Root.md"]["is_root"] and roots["Evergreen/Root.md"]["size"] == 4
 
 
 def test_rules(api):

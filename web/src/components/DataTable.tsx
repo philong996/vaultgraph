@@ -10,6 +10,7 @@ export interface Column<T> {
   numeric?: boolean;
   filterable?: boolean; // matched by the filter box; default: text columns
   nowrap?: boolean; // short values such as a subtype
+  sortable?: boolean; // default true; false for a column of actions, such as a link
 }
 
 interface Props<T> {
@@ -110,14 +111,18 @@ export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty =
                 <th
                   key={c.key}
                   className={c.numeric ? "num" : undefined}
-                  aria-sort={sort === c.key ? (dir === "asc" ? "ascending" : "descending") : "none"}
+                  aria-sort={c.sortable === false ? undefined : sort === c.key ? (dir === "asc" ? "ascending" : "descending") : "none"}
                 >
-                  <button type="button" onClick={() => toggleSort(c.key, c.numeric)}>
-                    {c.label}
-                    <span className="sort-mark" aria-hidden="true">
-                      {sort === c.key ? (dir === "asc" ? "▲" : "▼") : ""}
-                    </span>
-                  </button>
+                  {c.sortable === false ? (
+                    c.label
+                  ) : (
+                    <button type="button" onClick={() => toggleSort(c.key, c.numeric)}>
+                      {c.label}
+                      <span className="sort-mark" aria-hidden="true">
+                        {sort === c.key ? (dir === "asc" ? "▲" : "▼") : ""}
+                      </span>
+                    </button>
+                  )}
                 </th>
               ))}
             </tr>

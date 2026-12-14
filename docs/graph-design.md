@@ -295,7 +295,7 @@ All projections read the domain graph only. Subject graph edges are inferred and
 | --- | --- | --- | --- |
 | `links_directed` | `:Note` | `:LINKS_TO` (directed, weight = `count`) | PageRank, hub notes |
 | `links_undirected` | `:Note`, less Literature `book` and `course` notes | `:LINKS_TO` + typed relations (undirected) | Leiden, betweenness, bridge notes |
-| `hierarchy` | `:Note` | `:BELONG_TO`, `:INSTANCE_OF`, `:CONTRIBUTE_TO` (directed) | Hierarchy view, cycle detection |
+| `hierarchy` | `:Note` | The relations in `relations.hierarchy`: `:BELONG_TO`, `:INSTANCE_OF`, `:CONTRIBUTE_TO` (directed, child to parent) | Hierarchy view, cycle detection |
 
 ## Example queries
 

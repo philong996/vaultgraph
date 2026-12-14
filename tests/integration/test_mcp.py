@@ -173,10 +173,9 @@ def test_filters_and_the_hierarchy_around_a_note(rt, api):
     assert edges["items"] and all(path in (r["source"], r["target"]) for r in edges["items"])
     links = ok(rt, "list_edges", relation="links-to", limit=1)
     assert links["total"] == sum(r["type"] == "LINKS_TO" for r in api("/edges/all"))
-    h = api("/knowledge/hierarchy")
-    root = h["roots"][0]["path"]
-    assert ok(rt, "hierarchy", note=root) == api("/knowledge/hierarchy", path=root)
-    assert ok(rt, "hierarchy") == h
+    h = api("/knowledge/hierarchy/focus", path=path, down=2)
+    assert ok(rt, "hierarchy", note="photosynthesis") == h
+    assert "no note is called" in error(rt, "hierarchy", note="no such note anywhere")
 
 
 def test_explain_path_matches_the_api(rt, api):

@@ -55,7 +55,7 @@ FastAPI runs on uvicorn. FastAPI runs plain `def` routes in a thread pool, so a 
 - **Errors** have one shape everywhere: `{"detail": "<message a person can act on>"}`, e.g. "no chunk_embedding index yet: run `vaultgraph embed` first".
 
 ### Response models
-Each feature's records are Pydantic models that live beside the feature functions; `api/models.py` re-exports them for the routes and the OpenAPI schema, and the MCP server returns the same ones. Some knowledge features still return `dict` rows that the models validate; moving a feature to typed records is done when that feature is next touched. The hierarchy around one note, graph health, and the cached missing links are built in their feature modules, so a route only calls a function.
+Each feature's records are Pydantic models that live beside the feature functions; `api/models.py` re-exports them for the routes and the OpenAPI schema, and the MCP server returns the same ones. Some knowledge features still return `dict` rows that the models validate; moving a feature to typed records is done when that feature is next touched. The hierarchy (sizes, depths, a note's paths to each root), graph health, and the cached missing links are built in their feature modules, so a route only calls a function.
 
 Shared shapes:
 
@@ -73,6 +73,7 @@ Shared shapes:
 | Health | System status: whether Neo4j and GDS are reachable, the vault path, the last sync, which optional data exists | UI |
 | Graph health | Counts by label, subtype, and edge type, the four checks, duplicate titles | UI |
 | Knowledge | One read endpoint per feature function, under `/api/knowledge/` (most-wanted, orphans, reading gap, open questions, hubs, hierarchy, rule candidates), with that function's parameters as query parameters | UI |
+| Hierarchy | `GET /api/knowledge/hierarchy` → `HierarchyIndex`: one row per tree (root, relations, size, depth, last change) and the cycles. `GET /api/knowledge/hierarchy/focus?path=&root=&down=` → `HierarchyFocus`: every path from a root to the note (each with its ancestors and their siblings, and the note's siblings), the one to `root` selected (else the largest tree), the notes below it `down` levels deep (every level when left out), `truncated` where more lie deeper; `404` for an unknown note. `GET /api/knowledge/hierarchy/search?q=&limit=` → `HierarchyHit[]`: notes by title, an exact match first, then notes in a tree, each with its trees, size, and default root and level | UI |
 | Notes and edges | One note with its edges, its compass (`GET /api/note/compass?path=`), its neighbourhood, find notes by title, every note (`/api/notes/all`), every edge (`/api/edges/all`) | UI |
 | Search | Vector and full-text search over chunks | 4 |
 | Paths | `GET /api/path?a=&b=&hops=` → `PathExplanation`: the distance (up to `paths.search_hops`), the shortest paths over every edge up to `hops` (default `paths.max_hops`), typed-richest first, at most `paths.max_paths` with the rest counted, a typed-only path when it isn't among them, and whether each end has links; each step lists its edges with their direction and evidence | 3 |
@@ -101,7 +102,8 @@ No job queue: anything slower than an answer (re-embedding) stays a CLI command.
 | `note_compass` | How a note relates to the notes around it: its relations placed north, south, west, east by what they mean, each note with its label and subtype, plus the plain links, other links, and missing notes | `compass` |
 | `neighbourhood` | The notes and edges within 1–2 hops | `neighbourhood` |
 | `list_edges` | Edges with their evidence, by note, relation, or kind | `edge_list` |
-| `most_wanted`, `orphans`, `reading_gap`, `open_questions`, `hub_notes`, `hierarchy`, `rule_candidates` | The knowledge features | `knowledge.*` |
+| `most_wanted`, `orphans`, `reading_gap`, `open_questions`, `hub_notes`, `rule_candidates` | The knowledge features | `knowledge.*` |
+| `hierarchy` | Where a note sits in the trees: its paths to each root with ancestors and siblings, the notes below it, its cycles | `hierarchy_focus` |
 | `search` | By meaning only: the best passage of each nearest note | `search_chunks` |
 | `similar_notes` | The notes nearest a note, linked or not | `similar_notes` |
 | `extraction_coverage` | Each block of a Literature note with the Evergreen notes it links or that are close, to decide whether to link, extend a note, or write a new one | `note_blocks` |

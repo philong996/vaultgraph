@@ -24,6 +24,11 @@
   --reference: #9a6a1f;
   --artifact: #8a4b8f;
 
+  /* The hierarchy relations, each in its own colour. */
+  --rel-belong-to: #2f5d9e;
+  --rel-instance-of: #8a5a12;
+  --rel-contribute-to: #6a4aa8;
+
   --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
   --step--1: 0.8125rem;
   --step-0: 0.875rem;
@@ -55,6 +60,9 @@
     --literature: #86a5e3;
     --reference: #d6a65a;
     --artifact: #c891cc;
+    --rel-belong-to: #8db4f0;
+    --rel-instance-of: #e8b46e;
+    --rel-contribute-to: #c0a8f5;
   }
 }
 
@@ -1369,61 +1377,406 @@ a.compass-chip:hover {
 
 /* --- Hierarchy -------------------------------------------------------------- */
 
-.problem-kind {
-  color: var(--bad);
-  font-weight: 500;
-  margin-right: 0.75rem;
+.rel-tag {
+  font-size: var(--step--1);
+  color: var(--rel, var(--muted));
 }
 
-.tree,
-.tree ul {
+.rel-belong-to {
+  --rel: var(--rel-belong-to);
+}
+
+.rel-instance-of {
+  --rel: var(--rel-instance-of);
+}
+
+.rel-contribute-to {
+  --rel: var(--rel-contribute-to);
+}
+
+.rel-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+}
+
+.status-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--frame);
+  border-radius: var(--radius);
+}
+
+.status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 0.45rem;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.status-line.warn {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.status-line.warn .status-dot {
+  background: var(--bad);
+}
+
+.cycle-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+}
+
+.hierarchy-toolbar,
+.focus-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+/* The Hierarchy's search box and its list of notes. */
+.hsearch {
+  position: relative;
+  flex: 1 1 18rem;
+  display: flex;
+}
+
+.hsearch input {
+  flex: 1;
+}
+
+.hsearch-large input {
+  padding: 0.6rem 0.8rem;
+  font-size: var(--step-1);
+}
+
+.hsearch-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 6;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.hsearch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+.hsearch-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.hsearch-list li.active {
+  background: var(--accent-soft);
+}
+
+.hsearch-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hsearch-title strong {
+  font-weight: 600;
+}
+
+.hsearch-context {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.hsearch-tag {
+  font-size: var(--step--1);
+  color: var(--muted);
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.hsearch-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--rule);
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.hsearch-none {
+  padding: 0.6rem;
+  color: var(--muted);
+}
+
+/* The focus page. */
+.focus-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+.crumb {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.crumb a {
+  color: var(--muted);
+}
+
+.crumb-here {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.back-button {
+  background: none;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  color: var(--ink);
+  padding: 0 0.5rem;
+}
+
+.focus-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.focus-title h1 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--step-3);
+}
+
+.focus-title h1 a {
+  color: inherit;
+}
+
+.focus-title h1 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.focus-control {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+}
+
+.button-link {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.focus-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.outline-panel {
+  flex: 999 1 36rem;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--frame);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+}
+
+.outline-head {
+  display: flex;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: var(--step--1);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.outline {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-/* Room for the open/close arrows, which sit outside each line. */
-.tree {
-  padding-left: 0.9rem;
+.outline-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
 }
 
-.tree ul {
-  padding-left: 1.25rem;
-  border-left: 1px solid var(--rule-strong);
-  margin-left: 0.3rem;
+.outline-level {
+  flex: none;
+  width: 2rem;
+  color: var(--muted);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
 }
 
-.tree li {
-  padding: 0.12rem 0;
+.outline-note {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-/* Each tree is its own block, split from the next by a line. */
-.tree > li {
-  padding: 0.5rem 0;
+.outline-marker {
+  color: var(--muted);
+  width: 0.8rem;
 }
 
-.tree > li + li {
-  border-top: 1px solid var(--rule);
-}
-
-.tree summary {
-  cursor: pointer;
-  list-style-position: outside;
-}
-
-.tree summary::marker {
+.outline-ancestor .outline-note a,
+.outline-sibling .outline-note a {
   color: var(--muted);
 }
 
-.tree-label.match {
-  background: var(--mark);
-  border-radius: 3px;
-  padding: 0 0.2rem;
+.outline-focus .outline-level {
+  color: var(--accent);
+  font-weight: 600;
 }
 
-.tree-size {
-  margin-left: 0.5rem;
+.outline-focus .outline-note {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.outline-grow {
+  flex: 1;
+}
+
+.outline-meta {
+  color: var(--muted);
   font-size: var(--step--1);
+}
+
+.siblings-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+
+.siblings-button:hover {
+  color: var(--accent);
+}
+
+.focus-side {
+  flex: 1 1 16rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--frame);
+  border-radius: var(--radius);
+}
+
+.side-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.side-label {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.tree-cards {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tree-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+}
+
+button.tree-card {
+  cursor: pointer;
+}
+
+button.tree-card:hover {
+  border-color: var(--accent);
+}
+
+/* The tree shown: the accent, as the focused row of the outline. */
+.tree-card[aria-pressed="true"],
+div.tree-card {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tree-card-root {
+  font-weight: 600;
+}
+
+.tree-card-path,
+.tree-card-meta {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.side-split {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
 }
 
 /* --- Health ----------------------------------------------------------------- */
