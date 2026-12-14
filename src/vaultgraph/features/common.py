@@ -1,5 +1,5 @@
 """Records and helpers several features share: a reference to a note, a note at the
-other end of an edge, and query rows."""
+other end of an edge, query rows, and the filter by note type and subtype."""
 
 from __future__ import annotations
 
@@ -7,9 +7,19 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from vaultgraph.models.domain import LINKS_TO
+from vaultgraph.models.domain import LINKS_TO, NoteLabel
 
 Rows = list[dict[str, Any]]
+
+
+def kind(type: NoteLabel | None = None, subtype: str | None = None) -> dict[str, str | None]:
+    """The `$type` and `$subtype` parameters of a query that keeps one kind of note, None
+    meaning any. A subtype comes from a tag, so it is matched trimmed and in any case."""
+    return {"type": type, "subtype": (subtype or "").strip().lower() or None}
+
+
+def any_kind(k: dict[str, str | None]) -> bool:
+    return k["type"] is None and k["subtype"] is None
 
 
 class NoteRef(BaseModel):

@@ -189,6 +189,18 @@ def test_search_by_meaning(rt, embedded):
     assert hits[0]["cut"] is True
 
 
+def test_one_kind_of_note_matches_the_api(rt, embedded, api):
+    hits = ok(rt, "semantic_search", query="quokka marsupial island", type="Literature", limit=3)["hits"]
+    assert len(hits) == 3 and all(h["path"].startswith("Literature/") for h in hits)
+    assert [h["path"] for h in hits] == [h["path"] for h in api("/search", q="quokka marsupial island", type="Literature", limit=3)]
+    hubs = ok(rt, "hub_notes", type="Literature", limit=3)
+    assert hubs == api("/knowledge/hubs", type="Literature", limit=3)
+    assert {r["label"] for r in hubs["rows"]} == {"Literature"}
+    concepts = api("/knowledge/orphans", type="Evergreen", subtype="concept")
+    page = ok(rt, "orphans", type="Evergreen", subtype="concept", include_empty=True, limit=rt.settings.mcp.max_limit)
+    assert page["total"] == len(concepts) and page["items"] == concepts[: rt.settings.mcp.max_limit]
+
+
 def test_a_new_link_shows_without_a_restart(rt, vault):
     def links_out():
         return {n["path"] for n in ok(rt, "note_compass", note="Twin A")["links_out"]}

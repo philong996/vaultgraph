@@ -24,7 +24,7 @@ class ClosableBackend(FakeBackend):
 @pytest.fixture(autouse=True)
 def no_neo4j(monkeypatch):
     """search_chunks only embeds the query: no Neo4j."""
-    monkeypatch.setattr(search, "search_chunks", lambda client, embedder, query, limit: embedder.embed_query(query) and [])
+    monkeypatch.setattr(search, "search_chunks", lambda client, embedder, query, limit, **kind: embedder.embed_query(query) and [])
 
 
 def runtime(settings, minutes: float):

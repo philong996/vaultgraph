@@ -2,15 +2,24 @@
 
 `search_chunks()` (by meaning) is called through the `Runtime`, which holds the
 embedding model; `search_text()` (by words) needs no model.
+
+Both can keep one type or subtype of note. The indexes return their best chunks over
+every note, and filtering those afterwards would leave a page short when the type
+holds few of the chunks (Evergreen notes hold about a fifth). So with a filter, every
+chunk of the matching notes is scored exactly by meaning, and every chunk matching the
+words is read by words; with the vault's few thousand chunks that takes well under a
+second.
 """
 
 from __future__ import annotations
 
 import re
 
+from vaultgraph.features.common import any_kind, kind
 from vaultgraph.graph import store
 from vaultgraph.embedding.embedder import EmbedError, Embedder
 from vaultgraph.graph.client import GraphClient
+from vaultgraph.models.domain import NoteLabel
 from vaultgraph.models.lexical import ChunkHit
 from vaultgraph.text import words
 
@@ -34,13 +43,21 @@ def best_per_note(rows: list[dict], limit: int) -> list[ChunkHit]:
     return sorted(best.values(), key=lambda h: -h.score)[:limit]
 
 
-def search_chunks(client: GraphClient, embedder: Embedder, query: str, limit: int = 10) -> list[ChunkHit]:
-    """The best-scoring chunk of each of the `limit` notes nearest to `query`."""
+def search_chunks(
+    client: GraphClient, embedder: Embedder, query: str, limit: int = 10,
+    type: NoteLabel | None = None, subtype: str | None = None,
+) -> list[ChunkHit]:
+    """The best-scoring chunk of each of the `limit` notes nearest to `query`, among the
+    notes of `type` and `subtype` when given."""
     if store.index_dimensions(client) is None:
         raise NoIndex("no chunk_embedding index yet: run `vaultgraph embed` first")
     store.check_model(client, embedder.model_id, embedder.dimensions)
     vector = embedder.embed_query(query)
-    rows = client.run_named("search/vector", k=limit * CANDIDATES_PER_RESULT, vector=vector)
+    k = kind(type, subtype)
+    if any_kind(k):
+        rows = client.run_named("search/vector", k=limit * CANDIDATES_PER_RESULT, vector=vector)
+    else:
+        rows = client.run_named("search/vector_kind", vector=vector, **k)
     return best_per_note(rows, limit)
 
 
@@ -54,10 +71,18 @@ def lucene_query(text: str) -> str:
     return " ".join("+" + w for w in escaped)
 
 
-def search_text(client: GraphClient, query: str, limit: int = 10) -> list[ChunkHit]:
-    """The best-matching chunk of each of the `limit` notes whose chunks contain the query's words."""
+def search_text(
+    client: GraphClient, query: str, limit: int = 10,
+    type: NoteLabel | None = None, subtype: str | None = None,
+) -> list[ChunkHit]:
+    """The best-matching chunk of each of the `limit` notes whose chunks contain the query's
+    words, among the notes of `type` and `subtype` when given."""
     q = lucene_query(query)
     if not q:
         return []
-    rows = client.run_named("search/text", query=q, k=limit * CANDIDATES_PER_RESULT)
+    k = kind(type, subtype)
+    if any_kind(k):
+        rows = client.run_named("search/text", query=q, k=limit * CANDIDATES_PER_RESULT)
+    else:
+        rows = client.run_named("search/text_kind", query=q, **k)
     return best_per_note(rows, limit)

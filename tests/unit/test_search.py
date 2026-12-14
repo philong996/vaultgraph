@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from vaultgraph.features.common import any_kind, kind
 from vaultgraph.features.search import best_per_note, lucene_query
 
 
@@ -29,3 +30,10 @@ def test_best_per_note_keeps_the_best_chunk_of_each_note():
     hits = best_per_note(rows, 10)
     assert [(h.path, h.uid) for h in hits] == [("b.md", "b:0"), ("a.md", "a:1")]
     assert len(best_per_note(rows, 1)) == 1
+
+
+def test_a_kind_is_one_type_and_a_subtype_in_any_case():
+    assert kind() == {"type": None, "subtype": None} and any_kind(kind())
+    assert kind("Evergreen", " Concept ") == {"type": "Evergreen", "subtype": "concept"}
+    assert kind(subtype="  ") == {"type": None, "subtype": None}  # a blank subtype is no filter
+    assert not any_kind(kind(subtype="book"))

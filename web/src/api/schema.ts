@@ -165,7 +165,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hubs */
+        /**
+         * Hubs
+         * @description The most central notes; `rank` is the rank in the whole vault, also when filtered.
+         */
         get: operations["hubs_api_knowledge_hubs_get"];
         put?: never;
         post?: never;
@@ -1631,6 +1634,10 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description Only notes of this type */
+                type?: ("Evergreen" | "Literature" | "Reference" | "Artifact") | null;
+                /** @description Only notes of this subtype, any case */
+                subtype?: string | null;
             };
             header?: never;
             path?: never;
@@ -1700,7 +1707,12 @@ export interface operations {
     };
     orphans_api_knowledge_orphans_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only notes of this type */
+                type?: ("Evergreen" | "Literature" | "Reference" | "Artifact") | null;
+                /** @description Only notes of this subtype, any case */
+                subtype?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1714,6 +1726,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrphanRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2017,6 +2038,10 @@ export interface operations {
                 q: string;
                 mode?: "vector" | "text";
                 limit?: number;
+                /** @description Only notes of this type */
+                type?: ("Evergreen" | "Literature" | "Reference" | "Artifact") | null;
+                /** @description Only notes of this subtype, any case */
+                subtype?: string | null;
             };
             header?: never;
             path?: never;

@@ -212,3 +212,27 @@ def test_search_by_meaning_loads_the_embedder_once(api):
     hits = get(api, "/search", q="poured over ice phin")
     assert hits[0]["path"] == "Evergreen/Cà phê sữa đá.md"
     assert get(api, "/health")["embedder_loaded"] is True
+
+
+def test_search_and_lists_keep_one_kind_of_note(api):
+    literature = {"Literature/Read.md", "Literature/Unread.md"}  # the Literature notes with text
+    # By meaning: the filter fills the page with the notes the index's top chunks would miss,
+    # each scored as it is without the filter.
+    query = "poured over ice phin"
+    unfiltered = {h["path"]: h["score"] for h in get(api, "/search", q=query, limit=50)}
+    hits = get(api, "/search", q=query, type="Literature", limit=2)
+    assert {h["path"] for h in hits} == literature
+    assert all(abs(h["score"] - unfiltered[h["path"]]) < 1e-6 for h in hits)
+    assert get(api, "/search", q=query, type="Literature", subtype="book") == []
+    # By words.
+    assert {h["path"] for h in get(api, "/search", q="notes", mode="text", type="Literature")} == literature
+    assert get(api, "/search", q="phin", mode="text", type="Literature") == []
+
+    rows = get(api, "/knowledge/hubs", type="Literature", limit=200)["rows"]
+    assert {r["label"] for r in rows} == {"Literature"} and len(rows) == 3
+    vault_rank = {r["path"]: r["rank"] for r in get(api, "/knowledge/hubs", limit=200)["rows"]}
+    assert [r["rank"] for r in rows] == [vault_rank[r["path"]] for r in rows]
+
+    assert {r["path"] for r in get(api, "/knowledge/orphans", type="Evergreen", subtype="CONCEPT")} \
+        == {"Evergreen/Lonely.md", "Evergreen/Empty lonely.md", "Evergreen/Cà phê sữa đá.md"}
+    assert api.get("/api/knowledge/orphans", params={"type": "Note"}).status_code == 422

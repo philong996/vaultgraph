@@ -3000,6 +3000,7 @@
     },
     "/api/knowledge/hubs": {
       "get": {
+        "description": "The most central notes; `rank` is the rank in the whole vault, also when filtered.",
         "operationId": "hubs_api_knowledge_hubs_get",
         "parameters": [
           {
@@ -3012,6 +3013,48 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Only notes of this type",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Evergreen",
+                    "Literature",
+                    "Reference",
+                    "Artifact"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only notes of this type",
+              "title": "Type"
+            }
+          },
+          {
+            "description": "Only notes of this subtype, any case",
+            "in": "query",
+            "name": "subtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only notes of this subtype, any case",
+              "title": "Subtype"
             }
           }
         ],
@@ -3087,6 +3130,50 @@
     "/api/knowledge/orphans": {
       "get": {
         "operationId": "orphans_api_knowledge_orphans_get",
+        "parameters": [
+          {
+            "description": "Only notes of this type",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Evergreen",
+                    "Literature",
+                    "Reference",
+                    "Artifact"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only notes of this type",
+              "title": "Type"
+            }
+          },
+          {
+            "description": "Only notes of this subtype, any case",
+            "in": "query",
+            "name": "subtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only notes of this subtype, any case",
+              "title": "Subtype"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3101,6 +3188,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Orphans"
@@ -3597,6 +3694,48 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Only notes of this type",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Evergreen",
+                    "Literature",
+                    "Reference",
+                    "Artifact"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only notes of this type",
+              "title": "Type"
+            }
+          },
+          {
+            "description": "Only notes of this subtype, any case",
+            "in": "query",
+            "name": "subtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only notes of this subtype, any case",
+              "title": "Subtype"
             }
           }
         ],

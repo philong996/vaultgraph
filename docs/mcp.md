@@ -73,6 +73,7 @@ The texts below are copied from the code: the code is what the model reads, so c
 > - A topic, or the notes related to a note: `semantic_search` matches by meaning, across both languages; for a note, search for its title or main idea. For exact words, use the Obsidian server's search.
 > - A Literature note: `extraction_coverage` shows which of its blocks an Evergreen note already covers.
 > - The shape of the graph: `hub_notes` lists the most central notes; `orphans` the notes with text that nothing connects.
+> - `semantic_search`, `hub_notes`, and `orphans` take `type` and `subtype` to keep one kind of note, such as only Evergreen concepts: ask for it rather than filtering a longer list.
 >
 > ## Conventions
 > - A note argument takes the note's vault path (`Folder/Title.md`) or its title, in any case, with or without accents. If a title matches several notes, the error lists their paths: call again with one of them.
@@ -88,6 +89,8 @@ The texts below are copied from the code: the code is what the model reads, so c
 | `note`, `a`, `b` (`NoteArg`) | string, required | The note's vault path (Folder/Title.md) or its title, any case, accents optional | resolved by `resolve_note` |
 | `limit` (`Limit`) | integer, optional | Rows to return; default and maximum in the server's settings | ≥ 1; default `mcp.default_limit` (20), at most `mcp.max_limit` (100) |
 | `offset` (`Offset`) | integer | Rows to skip, to read the next page | ≥ 0; default 0 |
+| `type` (`TypeArg`) | `Evergreen`, `Literature`, `Reference`, `Artifact`, optional | Only notes of this type; every type when left out | the entity labels (`NoteLabel`) |
+| `subtype` (`SubtypeArg`) | string, optional | Only notes of this subtype, such as concept or book (`overview` lists them by type), any case; any subtype when left out | trimmed and lowercased; an unknown subtype returns no rows |
 
 ### Which tool for which question
 
@@ -103,6 +106,7 @@ Tools that could look alike to a model, and what sets each apart. When a model p
 | Notes related to a note | `semantic_search` with its title or main idea | `note_compass` (only the notes it links) |
 | Which blocks of a Literature note an Evergreen note covers | `extraction_coverage` | |
 | The most central notes | `hub_notes` | |
+| Only one kind of note (Evergreen, or Evergreen concepts) | `type`, `subtype` on `semantic_search`, `hub_notes`, `orphans` | filtering a longer list |
 | Notes with text that nothing connects | `orphans` | |
 | A note's text or frontmatter, or the line a relation is written on | the Obsidian MCP server | every tool here |
 | Notes to write, links to add, Literature notes to process | the web app | every tool here |
@@ -153,25 +157,29 @@ Returns `HierarchyFocus`, the same as the Hierarchy focus page. Calls `hierarchy
 
 #### `hub_notes`
 
-> The most central notes by PageRank over the links, with their in-links and how many notes reach them within 2 and 3 links. `error` says why when it can't run.
+> The most central notes by PageRank over the links, with their in-links and how many notes reach them within 2 and 3 links. With `type` or `subtype`, the most central notes of that kind, still ranked against every note in the vault: `rank` is the vault-wide rank, not the position in this list, so a filtered list can start at rank 45 and skip numbers. Read a high rank as "this kind of note is not central in the vault". `error` says why when it can't run.
 
 | Parameter | Type | Default | Description the model reads |
 | --- | --- | --- | --- |
+| `type` | `Evergreen`, `Literature`, `Reference`, `Artifact` | none | Only notes of this type; every type when left out |
+| `subtype` | string | none | Only notes of this subtype, such as concept or book (`overview` lists them by type), any case; any subtype when left out |
 | `limit` | integer, ≥ 1 | none | Rows to return; default and maximum in the server's settings |
 
-No `offset`. Returns `Hubs`; `error` is set when Neo4j has no GDS. Calls `hubs.hub_notes`.
+No `offset`. Returns `Hubs`; `error` is set when Neo4j has no GDS. PageRank runs over the whole vault whatever the filter, and `rank` stays the vault-wide rank, so a filtered page can start at rank 45 (Literature on the real vault). Calls `hubs.hub_notes`.
 
 #### `orphans`
 
-> Notes with text that nothing connects: no edge in either direction. Empty notes (no text yet) are left out unless `include_empty` is true.
+> Notes with text that nothing connects: no edge in either direction. Empty notes (no text yet) are left out unless `include_empty` is true; `type` and `subtype` keep one kind of note, and `total` counts only those.
 
 | Parameter | Type | Default | Description the model reads |
 | --- | --- | --- | --- |
 | `include_empty` | boolean | `false` | Also list notes with no text yet |
+| `type` | `Evergreen`, `Literature`, `Reference`, `Artifact` | none | Only notes of this type; every type when left out |
+| `subtype` | string | none | Only notes of this subtype, such as concept or book (`overview` lists them by type), any case; any subtype when left out |
 | `limit` | integer, ≥ 1 | none | Rows to return; default and maximum in the server's settings |
 | `offset` | integer, ≥ 0 | `0` | Rows to skip, to read the next page |
 
-Returns `Page[OrphanRow]`. Calls `orphans.orphans`.
+Returns `Page[OrphanRow]`; the filters apply before paging, so `total` counts the matching orphans. Calls `orphans.orphans`.
 
 ### Search by meaning
 
@@ -179,14 +187,16 @@ These need the chunk index: before `vaultgraph embed` has built it they return "
 
 #### `semantic_search`
 
-> Search the vault by meaning: the best passage of each of the notes closest to the query, with its heading and an excerpt. Finds notes that say the same thing in other words or in the other language; for the notes related to a note, search for its title or main idea. An excerpt is only the start of the passage (`cut` says when it goes on), so read the notes you use through the Obsidian MCP server by their `path` before quoting or summarising them. The first search loads the model (about 5 s). For exact words, use the Obsidian server's search.
+> Search the vault by meaning: the best passage of each of the notes closest to the query, with its heading and an excerpt. Finds notes that say the same thing in other words or in the other language; for the notes related to a note, search for its title or main idea. An excerpt is only the start of the passage (`cut` says when it goes on), so read the notes you use through the Obsidian MCP server by their `path` before quoting or summarising them. `type` and `subtype` search only that kind of note, and still return `limit` of them when there are enough. The first search loads the model (about 5 s). For exact words, use the Obsidian server's search.
 
 | Parameter | Type | Default | Description the model reads |
 | --- | --- | --- | --- |
 | `query` | string, not empty | required | What to look for, in Vietnamese or English |
+| `type` | `Evergreen`, `Literature`, `Reference`, `Artifact` | none | Only notes of this type; every type when left out |
+| `subtype` | string | none | Only notes of this subtype, such as concept or book (`overview` lists them by type), any case; any subtype when left out |
 | `limit` | integer, ≥ 1 | none | Notes to return; default 10 |
 
-`limit` defaults to 10, at most `mcp.max_limit`. Returns `SearchResults`: `query`, `hits` (`path`, `title`, `heading_path`, `excerpt`, `cut`, `score`). Calls `Runtime.search_chunks` (`search.search_chunks`).
+`limit` defaults to 10, at most `mcp.max_limit`. Returns `SearchResults`: `query`, `hits` (`path`, `title`, `heading_path`, `excerpt`, `cut`, `score`). With `type` or `subtype`, every chunk of the matching notes is scored exactly instead of asking the index, so the page is full whenever enough notes match; without, the index's candidates are scored again exactly, so a note scores the same either way. Calls `Runtime.search_chunks` (`search.search_chunks`).
 
 #### `extraction_coverage`
 
@@ -233,5 +243,5 @@ The embedding model's unload after `embedding.unload_idle_minutes` is shared wit
 | Layer | How |
 | --- | --- |
 | Unit (`tests/unit/test_mcp.py`) | Note resolution (path, title, alias, Vietnamese without accents, ambiguous, closest titles), paging, excerpt cutting, error messages, a path as steps (each note once, the typed edge shown, the typed-only path kept), compact JSON, the read-only client |
-| Integration (`tests/integration/test_mcp.py`) | The tools called in-process through the SDK's client against the throwaway Neo4j: the tool list, results that match the API's, every result's text equal to its structured content as compact JSON, search before and after `embed`, a new link seen without a restart, Neo4j down as a tool error, HTTP on `127.0.0.1` only |
+| Integration (`tests/integration/test_mcp.py`) | The tools called in-process through the SDK's client against the throwaway Neo4j: the tool list, results that match the API's (also filtered by `type` and `subtype`), every result's text equal to its structured content as compact JSON, search before and after `embed`, a new link seen without a restart, Neo4j down as a tool error, HTTP on `127.0.0.1` only |
 | Integration (`tests/integration/test_blocks.py`) | `extraction_coverage` against `note_blocks`: the same blocks and states, matches without passages, the `state` filter |

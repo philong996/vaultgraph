@@ -69,7 +69,7 @@ Two paths meet only at `graph`: the CLI writes, the servers read. Left out to ke
 
 - **Two paths, one gate to Neo4j.** The write path is `ingestion/` and runs only from the CLI: `sync` scans and parses the vault and loads the domain graph; `embed` chunks the same notes, sends new text to the embedding model, and writes the chunks; `pipeline` (`ingestion.flow`) runs both. The read path is `features/` and runs in the two servers; it never imports `ingestion`. Both go through `graph`, the only code that talks to Neo4j, and through the `.cypher` files in `queries/`.
 - **The servers hold a `Runtime`** (`backend.md`): the settings, a read-only `GraphClient`, the embedder (loaded on the first search, dropped after a quiet spell), and the caches by graph stamp. A route or a tool resolves its arguments, calls one feature function with what the `Runtime` holds, and returns the result. The feature functions don't know which interface called them.
-- **Feature functions call each other only downward:** `compass` builds on `note`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors' index through `graph.store`. What several features return (`NoteRef`, `EdgeNote`) is in `features/common.py`.
+- **Feature functions call each other only downward:** `compass` builds on `note`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors' index through `graph.store`. What several features return (`NoteRef`, `EdgeNote`), and the filter by note type and subtype (`kind`), are in `features/common.py`.
 - **`embed` reuses the sync's reading code:** the same scanner and parser, so a note is chunked from exactly what `sync` loaded. In `pipeline`, the notes `sync` parsed are handed to `embed` as they are.
 - **The CLI only starts the servers** (`serve`, `mcp`); it never calls a feature function. The web app reaches the data only through the API, and a chat application only through the MCP server.
 
@@ -113,12 +113,12 @@ They live in `src/vaultgraph/features/`, one module per feature, named after the
 | --- | --- | --- | --- |
 | `graph_health` | `report()` | Counts by label, subtype, and edge type; the four checks; duplicate titles; last sync | API, MCP |
 | `most_wanted` | `most_wanted` | Unresolved targets with counts and linking notes | API |
-| `orphans` | `orphans` | Note rows | API, MCP |
+| `orphans` | `orphans` | Note rows, of one type and subtype when asked | API, MCP |
 | `open_questions` | `open_questions` | Note rows | API |
 | `reading_gap` | `reading_gap` | Literature notes with no Evergreen link, and those with blocks to review | API |
 | `reading_gap` | `note_blocks` | Each block of a note with its state (linked, short, similar, new), the `blocks.to` notes it links, and its closest others scoring `blocks.min_match_score` or more | API, MCP |
 | `reading_gap` | `evaluate_blocks`, `cached_evaluation` | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
-| `hubs` | `hub_notes` | PageRank rows, or "GDS missing" | API, MCP |
+| `hubs` | `hub_notes` | PageRank rows (ranked over the whole vault, then kept to one type and subtype when asked), or "GDS missing" | API, MCP |
 | `hierarchy` | `hierarchy_index` | One row per tree (root, size, depth, last change), and the cycles | API |
 | `hierarchy` | `hierarchy_focus` | One note's paths to each root, with ancestors and siblings, and the notes below it | API, MCP |
 | `hierarchy` | `hierarchy_search` | Notes by title, those in a tree first, each with its place | API |
@@ -126,7 +126,7 @@ They live in `src/vaultgraph/features/`, one module per feature, named after the
 | `relationship` | `explain_path` | The shortest paths between two notes over every edge, typed steps first, each step with its evidence; the distance when longer | API, MCP |
 | `missing_links` | `similar_notes`, `pair_detail` | The notes nearest a note; one pair's chunk pairs and the notes linked to both | API |
 | `missing_links` | `missing_link_pairs`, `cached_evaluation` | The unlinked similar pairs and their recall, cached in the `Runtime` by graph stamp | API |
-| `search` | `search_chunks`, `search_text` | The best chunk of each note nearest to a query, by meaning or by words | API (both), MCP (by meaning) |
+| `search` | `search_chunks`, `search_text` | The best chunk of each note nearest to a query, by meaning or by words, among one type and subtype when asked | API (both), MCP (by meaning) |
 | `note` | `note` | One note: properties, edges in and out by type, unresolved targets | API |
 | `note` | `note_list` | Every note with its type, size, and links, for the notes list | API |
 | `compass` | `compass` | A note's relations placed around it by `relations.compass`, with the plain links, other links, and unresolved targets | API, MCP |

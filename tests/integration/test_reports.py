@@ -115,3 +115,21 @@ def test_failed_ranking_still_drops_the_gds_graph(small, db):
 def test_graph_health_passes(small):
     s, g = small
     assert graph_health.collect(g, s).failed_checks == {}
+
+
+def test_orphans_of_one_kind(small):
+    _, g = small
+    assert names(orphans.orphans(g, type="Literature")) == ["Not started", "Unread"]
+    assert names(orphans.orphans(g, type="Evergreen", subtype=" Concept ")) == ["Empty lonely", "Lonely"]
+    assert orphans.orphans(g, subtype="no such subtype") == []
+
+
+def test_hubs_of_one_kind_keep_their_rank_in_the_vault(small):
+    _, g = small
+    vault_rank = {r["path"]: r["rank"] for r in hubs.rank(g).rows}
+    lit = hubs.rank(g, type="Literature").rows
+    assert names(lit) == ["Not started", "Read", "Unread"]
+    assert [r["rank"] for r in lit] == sorted(vault_rank[r["path"]] for r in lit)
+    assert all(r["rank"] == vault_rank[r["path"]] for r in lit)
+    # The limit applies after the filter: the two most central questions, not two of the vault's top rows.
+    assert names(hubs.rank(g, limit=2, subtype="question").rows) == ["Answered Q", "Open Q"]

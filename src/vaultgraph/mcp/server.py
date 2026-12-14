@@ -47,7 +47,7 @@ from vaultgraph.features.hubs import Hubs
 from vaultgraph.features.orphans import OrphanRow
 from vaultgraph.features.reading_gap import State
 from vaultgraph.features.relationship import NotePath, PathExplanation
-from vaultgraph.models.domain import LINKS_TO
+from vaultgraph.models.domain import LINKS_TO, NoteLabel
 from vaultgraph.runtime import Runtime
 from vaultgraph.text import note_title
 
@@ -76,6 +76,7 @@ Use this server to understand how the notes connect: how a note relates to the n
 - A topic, or the notes related to a note: `semantic_search` matches by meaning, across both languages; for a note, search for its title or main idea. For exact words, use the Obsidian server's search.
 - A Literature note: `extraction_coverage` shows which of its blocks an Evergreen note already covers.
 - The shape of the graph: `hub_notes` lists the most central notes; `orphans` the notes with text that nothing connects.
+- `semantic_search`, `hub_notes`, and `orphans` take `type` and `subtype` to keep one kind of note, such as only Evergreen concepts: ask for it rather than filtering a longer list.
 
 ## Conventions
 - A note argument takes the note's vault path (`Folder/Title.md`) or its title, in any case, with or without accents. If a title matches several notes, the error lists their paths: call again with one of them.
@@ -98,6 +99,10 @@ NOT_FOUND = (find_feature.NoteNotFound, find_feature.AmbiguousNote, ml.NotFound,
 NoteArg = Annotated[str, Field(description="The note's vault path (Folder/Title.md) or its title, any case, accents optional")]
 Limit = Annotated[int | None, Field(ge=1, description="Rows to return; default and maximum in the server's settings")]
 Offset = Annotated[int, Field(ge=0, description="Rows to skip, to read the next page")]
+TypeArg = Annotated[NoteLabel | None, Field(description="Only notes of this type; every type when left out")]
+SubtypeArg = Annotated[str | None, Field(description=(
+    "Only notes of this subtype, such as concept or book (`overview` lists them by type), any case; "
+    "any subtype when left out"))]
 
 
 # --- Records only the MCP server returns ------------------------------------------
@@ -400,24 +405,34 @@ def build_server(rt: Runtime) -> MCPServer:
     @tool
     def orphans(
         include_empty: Annotated[bool, Field(description="Also list notes with no text yet")] = False,
+        type: TypeArg = None,
+        subtype: SubtypeArg = None,
         limit: Limit = None,
         offset: Offset = 0,
     ) -> Page[OrphanRow]:
         """Notes with text that nothing connects: no edge in either direction. Empty notes (no
-        text yet) are left out unless `include_empty` is true."""
-        return page([OrphanRow(**r) for r in orphans_feature.orphans(g, include_empty)], limit, offset, cfg)
+        text yet) are left out unless `include_empty` is true; `type` and `subtype` keep one
+        kind of note, and `total` counts only those."""
+        rows = orphans_feature.orphans(g, include_empty, type, subtype)
+        return page([OrphanRow(**r) for r in rows], limit, offset, cfg)
 
     @tool
-    def hub_notes(limit: Limit = None) -> Hubs:
+    def hub_notes(type: TypeArg = None, subtype: SubtypeArg = None, limit: Limit = None) -> Hubs:
         """The most central notes by PageRank over the links, with their in-links and how many
-        notes reach them within 2 and 3 links. `error` says why when it can't run."""
-        return hubs_feature.hub_notes(g, limit_of(limit, cfg))
+        notes reach them within 2 and 3 links. With `type` or `subtype`, the most central notes
+        of that kind, still ranked against every note in the vault: `rank` is the vault-wide
+        rank, not the position in this list, so a filtered list can start at rank 45 and skip
+        numbers. Read a high rank as "this kind of note is not central in the vault". `error`
+        says why when it can't run."""
+        return hubs_feature.hub_notes(g, limit_of(limit, cfg), type, subtype)
 
     # --- Search by meaning ---
 
     @tool
     def semantic_search(
         query: Annotated[str, Field(min_length=1, description="What to look for, in Vietnamese or English")],
+        type: TypeArg = None,
+        subtype: SubtypeArg = None,
         limit: Annotated[int | None, Field(ge=1, description="Notes to return; default 10")] = None,
     ) -> SearchResults:
         """Search the vault by meaning: the best passage of each of the notes closest to the
@@ -425,12 +440,13 @@ def build_server(rt: Runtime) -> MCPServer:
         words or in the other language; for the notes related to a note, search for its title
         or main idea. An excerpt is only the start of the passage (`cut` says when it goes on),
         so read the notes you use through the Obsidian MCP server by their `path` before
-        quoting or summarising them. The first search loads the model (about 5 s). For exact
-        words, use the Obsidian server's search."""
+        quoting or summarising them. `type` and `subtype` search only that kind of note, and
+        still return `limit` of them when there are enough. The first search loads the model
+        (about 5 s). For exact words, use the Obsidian server's search."""
         if not ml.has_index(g):
             raise ml.NoIndex(NO_INDEX)
         hits = []
-        for h in rt.search_chunks(query, limit_of(limit, cfg, 10)):
+        for h in rt.search_chunks(query, limit_of(limit, cfg, 10), type, subtype):
             text, was_cut = cut(h.text, cfg.excerpt_chars)
             hits.append(SearchHit(path=h.path, title=note_title(h.path), heading_path=h.heading_path,
                                   excerpt=text, cut=was_cut, score=h.score))

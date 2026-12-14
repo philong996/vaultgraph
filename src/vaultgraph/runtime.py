@@ -16,6 +16,7 @@ from typing import Any, TypeVar
 from vaultgraph.config import Settings
 from vaultgraph.embedding.embedder import Embedder
 from vaultgraph.graph.client import GraphClient
+from vaultgraph.models.domain import NoteLabel
 from vaultgraph.models.lexical import ChunkHit
 
 T = TypeVar("T")
@@ -74,12 +75,15 @@ class Runtime:
                 self._embedder = self.embedder_factory(self.settings)
             return self._embedder
 
-    def search_chunks(self, query: str, limit: int) -> list[ChunkHit]:
-        """Search by meaning with the process's embedder, one query at a time."""
+    def search_chunks(
+        self, query: str, limit: int, type: NoteLabel | None = None, subtype: str | None = None,
+    ) -> list[ChunkHit]:
+        """Search by meaning with the process's embedder, one query at a time; `type` and
+        `subtype` keep one kind of note."""
         from vaultgraph.features.search import search_chunks
 
         with self.search_lock:
-            hits = search_chunks(self.client, self.embedder(), query, limit)
+            hits = search_chunks(self.client, self.embedder(), query, limit, type=type, subtype=subtype)
             self.embedder_loaded = True
             self._last_search = time.monotonic()
             self._schedule_unload(self._idle_seconds())

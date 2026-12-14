@@ -1,7 +1,9 @@
 """Hub notes: PageRank over LINKS_TO, weighted by link count.
 
 Uses a temporary in-memory GDS graph that is always dropped afterwards.
-Nothing is written to the database. `rank()` runs the algorithm; `hub_notes()` is
+Nothing is written to the database. PageRank always runs over every note's links;
+a filter by type or subtype only chooses which ranked notes are returned, and each
+keeps its rank in the whole vault. `rank()` runs the algorithm; `hub_notes()` is
 the feature function, its result as records.
 """
 
@@ -14,14 +16,16 @@ from typing import Any
 from neo4j.exceptions import ClientError
 from pydantic import BaseModel
 
+from vaultgraph.features.common import kind
 from vaultgraph.graph.client import GraphClient, load_query
+from vaultgraph.models.domain import NoteLabel
 
 GDS_MISSING = "GDS is not installed in this Neo4j"
 HUB_LIMIT = 50
 
 
 class HubRow(BaseModel):
-    rank: int
+    rank: int  # in the whole vault, also when the rows are filtered
     path: str
     label: str | None
     score: float
@@ -49,7 +53,10 @@ def gds_available(client: GraphClient) -> bool:
     return True
 
 
-def rank(client: GraphClient, limit: int = 50, weight: str = "count") -> Ranking:
+def rank(
+    client: GraphClient, limit: int = 50, weight: str = "count",
+    type: NoteLabel | None = None, subtype: str | None = None,
+) -> Ranking:
     if not gds_available(client):
         return Ranking(error=GDS_MISSING)
     if client.run_cypher(load_query("hubs/links_count"))[0]["links"] == 0:
@@ -57,12 +64,15 @@ def rank(client: GraphClient, limit: int = 50, weight: str = "count") -> Ranking
     graph = f"vaultgraph-hubs-{uuid.uuid4().hex[:12]}"
     client.run_cypher(load_query("hubs/project"), graph=graph)
     try:
-        rows = client.run_cypher(load_query("hubs/pagerank"), graph=graph, weight=weight, limit=limit)
+        rows = client.run_cypher(load_query("hubs/pagerank"), graph=graph, weight=weight, limit=limit,
+                                 **kind(type, subtype))
     finally:
         client.run_cypher(load_query("hubs/drop"), graph=graph)
-    return Ranking([{"rank": i, **r} for i, r in enumerate(rows, start=1)])
+    return Ranking(rows)
 
 
-def hub_notes(client: GraphClient, limit: int = HUB_LIMIT) -> Hubs:
-    h = rank(client, limit=limit)
+def hub_notes(
+    client: GraphClient, limit: int = HUB_LIMIT, type: NoteLabel | None = None, subtype: str | None = None,
+) -> Hubs:
+    h = rank(client, limit=limit, type=type, subtype=subtype)
     return Hubs(rows=h.rows, error=h.error)
