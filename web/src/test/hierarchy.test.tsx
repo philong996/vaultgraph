@@ -33,7 +33,7 @@ describe("Hierarchy index", () => {
     expect(screen.queryByRole("combobox", { name: "Sort" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();
     const first = screen.getAllByRole("row")[1];
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Root note", "Notes", "Depth", "Changed", "Focus"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Root note", "Notes below", "Depth", "Changed", "Focus"]);
     expect(within(first).getByRole("link", { name: "Focus on Critical Thinking" })).toHaveAttribute(
       "href", "/understand/hierarchy/focus?note=Evergreen%2FCritical+Thinking.md",
     );
@@ -49,7 +49,7 @@ describe("Hierarchy index", () => {
     expect(rowNames().slice(0, 2)).toEqual(["Data Engineering Lifecycle", "Tree 00"]);
     await userEvent.click(screen.getByRole("button", { name: "Root note" }));
     expect(rowNames().slice(0, 3)).toEqual(["Critical Thinking", "Data Engineering Lifecycle", "Tree 00"]);
-    await userEvent.click(screen.getByRole("button", { name: "Notes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Notes below" }));
     expect(rowNames()[0]).toBe("Critical Thinking");
     const focus = screen.getByRole("columnheader", { name: "Focus" });
     expect(within(focus).queryByRole("button")).not.toBeInTheDocument();

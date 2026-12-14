@@ -15,7 +15,7 @@ type Row = S["TreeRow"];
 // The rows come largest first; a click on a column header sorts by that column.
 const columns: Column<Row>[] = [
   { key: "root", label: "Root note", value: (t) => noteName(t.root), render: (t) => <Link to={focusUrl(t.root)}>{noteName(t.root)}</Link> },
-  { key: "size", label: "Notes", value: (t) => t.size, numeric: true },
+  { key: "size", label: "Notes below", value: (t) => t.size, numeric: true },
   { key: "depth", label: "Depth", value: (t) => t.depth, numeric: true },
   {
     key: "changed",
