@@ -11,7 +11,7 @@ export VAULT NOTE
 
 CLI = uv run vaultgraph $(if $(VAULT),--vault "$$VAULT")
 
-.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline embed pipeline serve-api serve-mcp serve-web test test-integration test-model golden
+.PHONY: help setup config up down logs schema parse sync sync-full sync-dry-run sync-offline embed pipeline serve-api serve-mcp inspect-mcp serve-web test test-integration test-model golden
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-17s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -71,6 +71,9 @@ serve-api: ## Run the backend API on http://127.0.0.1:8765 (docs at /docs); rest
 
 serve-mcp: ## Run the MCP server for chat applications on http://127.0.0.1:8766/mcp
 	$(CLI) mcp --http
+
+inspect-mcp: ## Open the MCP Inspector on the local MCP server (run serve-mcp in another terminal)
+	npx @modelcontextprotocol/inspector --transport http --server-url http://localhost:8766/mcp
 
 serve-web: web/node_modules ## Run the web app on http://127.0.0.1:5173 (run serve-api in another terminal)
 	cd web && npm run dev

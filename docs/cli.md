@@ -114,6 +114,6 @@ Every run writes its report to `output/` (gitignored), as Markdown with no list 
 | `pipeline-run.md` | `pipeline` | Each step's result and time, with links to `sync-run.md` and `embed-run.md`, which it writes too |
 
 ## Make targets and scripts
-One Make target per workflow, not one per subcommand: `make sync`, `make embed`, and `make pipeline` run ingestion, `make serve-api` runs the API, `make serve-mcp` the MCP server, and `make serve-web` runs the web app's dev server (installing its packages first when needed). `make help` lists the rest (setup, Neo4j, tests). The web app's other commands (`npm run build`, `npm run preview`, `npm test`, `npm run gen:api`) run in `web/`, so they get no Make target.
+One Make target per workflow, not one per subcommand: `make sync`, `make embed`, and `make pipeline` run ingestion, `make serve-api` runs the API, `make serve-mcp` the MCP server and `make inspect-mcp` the MCP Inspector on it, and `make serve-web` runs the web app's dev server (installing its packages first when needed). `make help` lists the rest (setup, Neo4j, tests). The web app's other commands (`npm run build`, `npm run preview`, `npm test`, `npm run gen:api`) run in `web/`, so they get no Make target.
 
 Scripts in `scripts/` are thin wrappers that run the CLI from the repository's source through `uv run`; the vault path is passed with `--vault`, never written into a script.

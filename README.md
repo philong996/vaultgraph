@@ -140,6 +140,7 @@ own process, like the API, and point the chat applications at its URL:
 
 ```sh
 make serve-mcp                # http://127.0.0.1:8766/mcp (mcp.port in config.yaml)
+make inspect-mcp              # MCP Inspector on that server, to try its tools by hand
 ```
 
 - Claude Code: `claude mcp add --transport http vaultgraph http://127.0.0.1:8766/mcp`,
