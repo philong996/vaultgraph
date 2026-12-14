@@ -61,7 +61,6 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 - Computed on read, as hub notes are: project the note graph into a temporary GDS graph, stream Leiden, and keep the communities in the API's and the MCP server's cache until a sync changes the graph. Nothing is written to Neo4j, and there is no CLI command for it.
 - Build the topic map by aggregating the edges between communities.
 - Find bridge notes by combining GDS betweenness with a participation coefficient computed in Python (GDS has no built-in for it). Exclude notes with chapters (Literature `book` and `course` notes).
-- Have an LLM name and summarize each cluster, cached with the clusters. This is the first LLM call in the project, and it's small and easy to check.
 
 ## Phase 6: Simple Local Q&A as a fixed pipeline
 - Vector index hit → Cypher expansion to 1–2 hop neighbors → rerank → answer with wikilink citations, asked from the web app (Recall › Local Q&A) or the MCP server's `ask` tool.
@@ -69,8 +68,9 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 
 ## Phase 7: Agents
 With the pieces above tested, add the LLM-heavy features one at a time, each with its own evaluation:
-1. Typed relation inference, using the existing relations as few-shot examples and the Phase 4 split for scoring
-2. The suggestion review queue, which writes `(relation:: [[X]])` to the vault only when a suggestion is accepted
-3. Contradiction finder, cross-domain analogies, global Q&A
-4. MCP tools: built for Phases 1–4 (`vaultgraph mcp`: a note's relations and trees, `explain_path`, search by meaning, a Literature note's blocks, hubs and orphans; see `mcp.md`); `cluster_report` and `ask` arrive with Phases 5 and 6
+1. Cluster names and summaries: an LLM names and summarizes each Phase 5 cluster, cached with the clusters. It's small and easy to check, so it comes first
+2. Typed relation inference, using the existing relations as few-shot examples and the Phase 4 split for scoring
+3. The suggestion review queue, which writes `(relation:: [[X]])` to the vault only when a suggestion is accepted
+4. Contradiction finder, cross-domain analogies, global Q&A
+5. MCP tools: built for Phases 1–4 (`vaultgraph mcp`: a note's relations and trees, `explain_path`, search by meaning, a Literature note's blocks, hubs and orphans; see `mcp.md`); `cluster_report` and `ask` arrive with Phases 5 and 6
 
