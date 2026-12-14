@@ -73,10 +73,7 @@ def test_hierarchy_index(api):
     h = get(api, "/knowledge/hierarchy")
     assert h["cycles"] == [["Evergreen/Cyc A.md", "Evergreen/Cyc B.md"]]
     assert "several_parents" not in h
-    assert [(t["root"], t["size"], t["depth"], t["relations"]) for t in h["trees"]] == [
-        ("Evergreen/Root.md", 4, 2, ["belong-to", "instance-of"]),
-        ("Evergreen/Other.md", 2, 1, ["belong-to", "contribute-to"]),
-    ]
+    assert [(t["root"], t["size"], t["depth"]) for t in h["trees"]] == [("Evergreen/Root.md", 4, 2), ("Evergreen/Other.md", 2, 1)]
     assert all(t["changed"] for t in h["trees"])
 
 

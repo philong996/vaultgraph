@@ -38,7 +38,6 @@ MAX_PATHS = 50  # paths from the roots to one note
 
 class TreeRow(BaseModel):
     root: str
-    relations: list[str]  # the relations used in the tree, in config order
     size: int  # distinct notes below the root
     depth: int  # the deepest level; the root is level 0
     changed: datetime | None  # the newest mtime among the tree's notes
@@ -174,10 +173,6 @@ class Forest:
         inside = self.below_of(path)
         return [(c, rel, p) for c, rel, p in self.edges if c in inside and (p in inside or p == path)]
 
-    def relations_in(self, edges: list[tuple[str, str, str]]) -> list[str]:
-        used = {rel for _, rel, _ in edges}
-        return [r for r in self.relations if r in used]
-
     def chains(self, path: str) -> list[list[str]]:
         """Every chain of notes from a root down to `path` (root first, `path` last): no note
         twice, at most MAX_DEPTH edges, at most MAX_PATHS chains. A note with no parent is the
@@ -250,7 +245,6 @@ def tree_rows(forest: Forest) -> list[TreeRow]:
         times = [t for t in (forest.mtime.get(n) for n in [root, *below]) if t is not None]
         rows.append(TreeRow(
             root=root,
-            relations=forest.relations_in(forest.edges_below(root)),
             size=len(below),
             depth=forest.depth(root),
             changed=max(times, default=None),
@@ -382,7 +376,7 @@ def forest(client: GraphClient, settings: Settings) -> Forest:
 
 
 def hierarchy_index(client: GraphClient, settings: Settings) -> HierarchyIndex:
-    """One row per tree (its root, the relations in it, its size and depth, when a note in it
+    """One row per tree (its root, its size and depth, when a note in it
     last changed), largest first, and the cycles."""
     return index_of(forest(client, settings))
 

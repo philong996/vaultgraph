@@ -5,7 +5,6 @@ import { type Column, DataTable } from "../../components/DataTable";
 import { Cycles } from "../../components/HierarchyOutline";
 import { HierarchySearch } from "../../components/HierarchySearch";
 import { QueryState } from "../../components/QueryState";
-import { RelationTag } from "../../components/RelationTag";
 import { focusUrl } from "../../hierarchy";
 import { noteName } from "../../names";
 
@@ -16,18 +15,6 @@ type Row = S["TreeRow"];
 // The rows come largest first; a click on a column header sorts by that column.
 const columns: Column<Row>[] = [
   { key: "root", label: "Root note", value: (t) => noteName(t.root), render: (t) => <Link to={focusUrl(t.root)}>{noteName(t.root)}</Link> },
-  {
-    key: "relations",
-    label: "Relations",
-    value: (t) => t.relations.join(", "),
-    render: (t) => (
-      <span className="rel-list">
-        {t.relations.map((r) => (
-          <RelationTag key={r} relation={r} />
-        ))}
-      </span>
-    ),
-  },
   { key: "size", label: "Notes", value: (t) => t.size, numeric: true },
   { key: "depth", label: "Depth", value: (t) => t.depth, numeric: true },
   {

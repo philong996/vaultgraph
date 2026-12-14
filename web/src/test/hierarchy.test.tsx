@@ -11,12 +11,11 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200
 
 // --- Index -------------------------------------------------------------------------
 
-const tree = (name: string, size: number, depth: number, changed: string, relations = ["belong-to"]): S["TreeRow"] =>
-  ({ root: evg(name), relations, size, depth, changed });
+const tree = (name: string, size: number, depth: number, changed: string): S["TreeRow"] => ({ root: evg(name), size, depth, changed });
 
 const trees: S["TreeRow"][] = [
-  tree("Critical Thinking", 10, 2, "2026-01-01T00:00:00Z", ["contribute-to"]),
-  tree("Data Engineering Lifecycle", 8, 3, "2026-12-01T00:00:00Z", ["belong-to", "instance-of"]),
+  tree("Critical Thinking", 10, 2, "2026-01-01T00:00:00Z"),
+  tree("Data Engineering Lifecycle", 8, 3, "2026-12-01T00:00:00Z"),
   ...Array.from({ length: 10 }, (_, i) => tree(`Tree ${String(i).padStart(2, "0")}`, 2, 1, "2026-02-01T00:00:00Z")),
 ];
 
@@ -34,7 +33,7 @@ describe("Hierarchy index", () => {
     expect(screen.queryByRole("combobox", { name: "Sort" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();
     const first = screen.getAllByRole("row")[1];
-    expect(within(first).getByText("contribute-to")).toHaveClass("rel-tag", "rel-contribute-to");
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Root note", "Notes", "Depth", "Changed", "Focus"]);
     expect(within(first).getByRole("link", { name: "Focus on Critical Thinking" })).toHaveAttribute(
       "href", "/understand/hierarchy/focus?note=Evergreen%2FCritical+Thinking.md",
     );

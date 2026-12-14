@@ -1411,8 +1411,6 @@ export interface components {
             changed: string | null;
             /** Depth */
             depth: number;
-            /** Relations */
-            relations: string[];
             /** Root */
             root: string;
             /** Size */

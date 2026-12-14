@@ -119,7 +119,7 @@ They live in `src/vaultgraph/features/`, one module per feature, named after the
 | `reading_gap` | `note_blocks` | Each block of a note with its state (linked, short, similar, new), the `blocks.to` notes it links, and its closest others scoring `blocks.min_match_score` or more | API, MCP |
 | `reading_gap` | `evaluate_blocks`, `cached_evaluation` | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
 | `hubs` | `hub_notes` | PageRank rows, or "GDS missing" | API, MCP |
-| `hierarchy` | `hierarchy_index` | One row per tree (root, relations, size, depth, last change), and the cycles | API |
+| `hierarchy` | `hierarchy_index` | One row per tree (root, size, depth, last change), and the cycles | API |
 | `hierarchy` | `hierarchy_focus` | One note's paths to each root, with ancestors and siblings, and the notes below it | API, MCP |
 | `hierarchy` | `hierarchy_search` | Notes by title, those in a tree first, each with its place | API |
 | `inference` | `rules` | Candidate relations with the line to paste | API, MCP |

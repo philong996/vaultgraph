@@ -30,14 +30,11 @@ def names(paths):
 # --- Index -----------------------------------------------------------------------
 
 
-def test_index_rows_sizes_depths_and_relations():
+def test_index_rows_sizes_and_depths():
     f = forest(e("Mid", "Root"), e("Leaf", "Mid"), e("Inst", "Mid", "INSTANCE_OF"), e("X", "Other", "CONTRIBUTE_TO"))
     idx = index_of(f)
     assert idx.relations == RELATIONS and idx.cycles == []
-    assert [(names([t.root])[0], t.size, t.depth, t.relations) for t in idx.trees] == [
-        ("Root", 3, 2, ["belong-to", "instance-of"]),
-        ("Other", 1, 1, ["contribute-to"]),
-    ]
+    assert [(names([t.root])[0], t.size, t.depth) for t in idx.trees] == [("Root", 3, 2), ("Other", 1, 1)]
 
 
 def test_a_note_under_two_parents_counts_once():
