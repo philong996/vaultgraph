@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import type { S } from "../../api/client";
 import { useHierarchyIndex } from "../../api/hooks";
 import { type Column, DataTable } from "../../components/DataTable";
+import { Cycles } from "../../components/HierarchyOutline";
 import { HierarchySearch } from "../../components/HierarchySearch";
 import { QueryState } from "../../components/QueryState";
 import { RelationTag } from "../../components/RelationTag";
@@ -55,22 +56,6 @@ function relationList(relations: string[]): string {
   return `${relations.slice(0, -1).join(", ")} and ${relations[relations.length - 1]}`;
 }
 
-export function Cycles({ cycles }: { cycles: string[][] }) {
-  return (
-    <ul className="cycle-list">
-      {cycles.map((c) => (
-        <li key={c.join("|")} className="inline-list path-chain">
-          {[...c, c[0]].map((p, i) => (
-            <Link key={`${p}-${i}`} to={focusUrl(p)}>
-              {noteName(p)}
-            </Link>
-          ))}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // The Hierarchy tab: one row per tree, never expanded; search a note to see it in focus.
 export function HierarchyIndex() {
   const q = useHierarchyIndex();
@@ -95,7 +80,7 @@ export function HierarchyIndex() {
                     {h.cycles.length} {h.cycles.length === 1 ? "cycle" : "cycles"}
                   </strong>{" "}
                   <span className="muted">· these notes have no root above them, so they can't be drawn as a tree</span>
-                  <Cycles cycles={h.cycles} />
+                  <Cycles cycles={h.cycles} linkTo={(p) => focusUrl(p)} />
                 </div>
               )}
             </div>

@@ -49,6 +49,7 @@ const notePage = {
   "/note/compass": compass,
   "/knowledge/most-wanted": [{ target: "missing note", notes: 2, sources: [] }],
   "/neighbourhood": { center: "Evergreen/Mid.md", nodes: [], edges: [], truncated: false },
+  "/knowledge/hierarchy/focus": { path: "Evergreen/Mid.md", paths: [], selected: null, size: 0, relations_below: {}, below: [], cycles: [] },
 };
 
 const openMid = async () => {
@@ -62,7 +63,11 @@ describe("note page", () => {
     expect(screen.queryByRole("region", { name: "Out" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "In" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Links that don't exist" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Hierarchy" })).not.toBeInTheDocument();
+    // Relations, then Hierarchy, then Similar notes.
+    const titles = screen.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby") && within(r).queryAllByRole("heading", { level: 2 })[0]?.textContent);
+    expect(titles.indexOf("Hierarchy")).toBe(titles.indexOf("Relations") + 1);
+    expect(titles.indexOf("Similar notes")).toBe(titles.indexOf("Hierarchy") + 1);
+    expect(await within(screen.getByRole("region", { name: "Hierarchy" })).findByText("Not in any hierarchy yet.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "https://example.org" })).toBeInTheDocument();
   });
 

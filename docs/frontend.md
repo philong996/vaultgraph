@@ -64,6 +64,7 @@ These carry most of the app; a new feature page is mostly a composition of them.
 | `FilterBar` | The filters of a list page, from its `FilterDef`s | Notes, Edges |
 | `Compass` | A note's relations as a cross around a centre card (one column when its panel is narrow, by a container query), each side headed by arrow, name, count, and compass key; notes as chips (title and subtype) that open the note; the plain links, other links, and missing notes under it, also as chips | note page |
 | `HierarchySearch` | The Hierarchy's search box: any note, notes in a tree first, the match in bold, each with its place ("N notes below" or "<Root> · L1") and a tag (root, in N trees, no tree); "Show all matches"; `/` focuses it; picking a note opens it in focus | Hierarchy |
+| `HierarchyOutline` | A note in its trees: the outline (level column, ancestors up to `up`, the note highlighted, siblings after a row's subtree, the notes below with cut branches opening in place), `TreeCards` (one card per path from a root), and `Cycles` / `CycleLine`; `linkTo` says where a name goes | Hierarchy focus page (names refocus), note page Hierarchy panel (names open note pages) |
 | `RelationTag` | A hierarchy relation in its colour (`--rel-belong-to`, `--rel-instance-of`, `--rel-contribute-to`, light and dark) | Hierarchy |
 | `GraphView` | Cytoscape.js over a `Graph` model: colors by label, typed edges labeled, click opens a note, truncated notice | now (neighbourhood) |
 | Search hit (in `pages/recall/`) | A chunk's note, heading path, excerpt with highlights, score | now (search) |

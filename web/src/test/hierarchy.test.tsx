@@ -259,3 +259,95 @@ describe("Hierarchy focus", () => {
     expect(within(tabs).getByRole("link", { name: "Hierarchy" })).toHaveAttribute("aria-current", "page");
   });
 });
+
+// --- Note page panel ---------------------------------------------------------------
+
+const deepPath: S["TreePath"] = {
+  root: evg("Top"), level: 3, tree_size: 9, tree_depth: 5,
+  ancestors: [
+    { path: evg("Top"), level: 0, relation: null, siblings: [] },
+    { path: evg("Big"), level: 1, relation: "belong-to", siblings: [] },
+    { path: evg("Mid"), level: 2, relation: "belong-to", siblings: [{ path: evg("Mid two"), relation: "belong-to" }] },
+  ],
+  note_relation: "instance-of",
+  siblings: [],
+};
+
+const noteDetail = (path: string): S["NoteDetail"] => ({
+  path, title: path.slice(10, -3), label: "Evergreen", subtype: "concept", aliases: [], tags: [], word_count: 3, is_empty: false,
+  mtime: null, unresolved_targets: [], properties: {}, out_edges: [], in_edges: [], chunks: 0,
+});
+
+const side = (s: "north" | "south" | "west" | "east") => ({ side: s, name: s, rows: [], questions: [] });
+
+const panelFocus = (url: URL) => {
+  const path = url.searchParams.get("path")!;
+  expect(url.searchParams.get("down")).toBe("2");
+  if (path === evg("Grand")) {
+    return json({ path, paths: [], selected: null, size: 1, relations_below: {}, cycles: [],
+                  below: [{ path: evg("Deep"), relation: "belong-to", level: 1, size: 0, truncated: false, children: [] }] });
+  }
+  if (path === evg("Cyc")) {
+    return json({ path, paths: [], selected: null, size: 0, relations_below: {}, below: [], cycles: [[evg("Cyc"), evg("Other")]] });
+  }
+  return json({ path, paths: [deepPath, smallPath], selected: 0, size: 3, relations_below: {}, below: below["2"], cycles: [] });
+};
+
+const openNote = async (name: string) => {
+  const path = evg(name);
+  renderApp(`/note?path=${encodeURIComponent(path)}`, {
+    "/note": (url: URL) => json(noteDetail(url.searchParams.get("path")!)),
+    "/note/compass": (url: URL) => json({
+      path: url.searchParams.get("path"), title: name, label: "Evergreen", subtype: null,
+      north: side("north"), south: side("south"), west: side("west"), east: side("east"),
+      links_out: [], links_in: [], other: [], unresolved: [],
+    }),
+    "/knowledge/most-wanted": [],
+    "/neighbourhood": { center: path, nodes: [], edges: [], truncated: false },
+    "/knowledge/hierarchy/focus": panelFocus,
+  });
+  const panel = await screen.findByRole("region", { name: "Hierarchy" });
+  return panel;
+};
+
+const panelRows = (panel: HTMLElement) =>
+  within(panel).getAllByRole("listitem").filter((li) => li.classList.contains("outline-row")).map((li) =>
+    li.querySelector(".outline-note a, .outline-note strong, a")!.textContent);
+
+describe("Hierarchy panel on the note page", () => {
+  it("shows 2 levels up with the rest counted, 2 levels down, and names opening their note pages", async () => {
+    const panel = await openNote("X");
+    await within(panel).findByText("X", { selector: "strong" });
+    expect(panelRows(panel)).toEqual(["1 more above", "Big", "Mid", "X", "Child", "Grand"]);
+    const focusX = "/understand/hierarchy/focus?note=Evergreen%2FX.md&root=Evergreen%2FTop.md";
+    expect(within(panel).getByRole("link", { name: "1 more above" })).toHaveAttribute("href", focusX);
+    expect(within(panel).getByRole("link", { name: "Open in Hierarchy" })).toHaveAttribute("href", focusX);
+    expect(within(panel).getByRole("link", { name: "Mid" })).toHaveAttribute("href", "/note?path=Evergreen%2FMid.md");
+    expect(within(panel).getByRole("link", { name: "Child" })).toHaveAttribute("href", "/note?path=Evergreen%2FChild.md");
+    await userEvent.click(within(panel).getByRole("button", { name: /\+1 sibling/ }));
+    expect(within(panel).getByRole("link", { name: "Mid two" })).toHaveAttribute("href", "/note?path=Evergreen%2FMid%20two.md");
+  });
+
+  it("switches tree from the cards without changing the URL, and opens a cut branch on its own", async () => {
+    const panel = await openNote("X");
+    const cards = await within(panel).findByRole("list", { name: "In 2 trees" });
+    const [, small] = within(cards).getAllByRole("button");
+    await userEvent.click(small);
+    expect(small).toHaveAttribute("aria-pressed", "true");
+    expect(panelRows(panel)).toEqual(["Small", "X", "Child", "Grand"]);
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/note\?path=Evergreen%2FX\.md$/);
+    expect(within(panel).getByRole("link", { name: "Open in Hierarchy" })).toHaveAttribute(
+      "href", "/understand/hierarchy/focus?note=Evergreen%2FX.md&root=Evergreen%2FSmall.md",
+    );
+    await userEvent.click(within(panel).getByRole("button", { name: "▸ 1 below, beyond depth 2" }));
+    await waitFor(() => expect(panelRows(panel)).toContain("Deep"));
+  });
+
+  it("says when a note is in no tree, with its cycle when it is in one", async () => {
+    const panel = await openNote("Cyc");
+    expect(await within(panel).findByText("Not in any hierarchy yet.")).toBeInTheDocument();
+    expect(within(panel).queryByRole("link", { name: "Open in Hierarchy" })).not.toBeInTheDocument();
+    const cycle = within(panel).getByRole("status", { name: "Cycles" });
+    expect(within(cycle).getAllByRole("link")[1]).toHaveAttribute("href", "/note?path=Evergreen%2FOther.md");
+  });
+});

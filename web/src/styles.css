@@ -1774,6 +1774,28 @@ div.tree-card {
   font-size: var(--step--1);
 }
 
+/* The tree cards side by side, in the note page's Hierarchy panel. */
+.tree-cards.row {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.tree-cards.row > li {
+  flex: 0 1 18rem;
+}
+
+/* In a panel, the outline uses the panel's frame. */
+.panel .outline-panel {
+  border: 0;
+  padding: 0;
+  margin-top: 0.75rem;
+}
+
+.outline-more a {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
 .side-split {
   padding-top: 0.9rem;
   border-top: 1px solid var(--rule);

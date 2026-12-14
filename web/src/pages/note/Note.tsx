@@ -13,6 +13,7 @@ import { fold, noteName, obsidianUrl } from "../../names";
 import { PairDetail } from "../connect/PairDetail";
 import { reviewUrl } from "../evaluate/BlocksReview";
 import { relationshipUrl } from "../understand/Relationship";
+import { HierarchyPanel } from "./HierarchyPanel";
 import { SimilarNotes } from "./SimilarNotes";
 
 const GraphView = lazy(() => import("../../components/GraphView").then((m) => ({ default: m.GraphView })));
@@ -173,6 +174,7 @@ export function Note() {
             ) : null}
 
             <RelationsPanel n={n} wanted={(t) => wantedCount.get(fold(t))} />
+            <HierarchyPanel key={n.path} path={n.path} />
 
             <SimilarNotes path={n.path} />
             <PairDetail />
