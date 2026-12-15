@@ -9,7 +9,6 @@ vault:
   # to them are dropped.
   exclude:
     - "*.excalidraw.md"
-    - "Reference/Template - Reference Note.md"
   # Folders whose name starts with "." are always skipped (Obsidian ignores them).
 
 parser:
