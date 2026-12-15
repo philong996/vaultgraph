@@ -5,10 +5,10 @@ The Neo4j schema for the vault graph. It follows `vault-information.md` (what th
 ## Three-graph architecture
 The database holds three graphs with different levels of trust. Each graph has its own nodes and edges, and they meet only through a few bridge edges.
 
-| Graph | Holds | Trust | Nodes | Edges inside | Built in |
+| Graph | Holds | Trust | Nodes | Edges inside | Status |
 | --- | --- | --- | --- | --- | --- |
-| **Domain graph** | Notes and the relationships written in them | Curated: the vault is the source of truth | `:Evergreen`, `:Literature`, `:Reference`, `:Artifact` (each also `:Note`) | `:LINKS_TO`, typed relations, frontmatter edges | Phase 2 |
-| **Lexical graph** | The text of each note, split into chunks | Derived deterministically from the text | `:Chunk`, some also `:Block` (the `:Note` is the document) | `:PART_OF` | Phase 4 |
+| **Domain graph** | Notes and the relationships written in them | Curated: the vault is the source of truth | `:Evergreen`, `:Literature`, `:Reference`, `:Artifact` (each also `:Note`) | `:LINKS_TO`, typed relations, frontmatter edges | Built |
+| **Lexical graph** | The text of each note, split into chunks | Derived deterministically from the text | `:Chunk`, some also `:Block` (the `:Note` is the document) | `:PART_OF` | Built |
 | **Subject graph** | Entities extracted from the chunks, and their links to notes | Inferred by an LLM and entity resolution | `:Entity` | `:RELATES_TO` | Not scheduled yet |
 
 How the graphs connect:
@@ -25,7 +25,7 @@ Lexical graph       (:Chunk) ──:MENTIONS──▶ (:Entity)        Subject g
 - **Lexical → Subject:** `(:Chunk)-[:MENTIONS]->(:Entity)`, written by entity extraction.
 - **Subject → Domain:** `(:Entity)-[:RESOLVES_TO]->(:Note)`, written by entity resolution.
 
-Outside the three graphs sits one kind of derived data: `:Suggestion` (candidate domain edges waiting for review, Phase 7). Analytics are computed on read and not stored: hub notes (PageRank), Phase 4's missing links, and Phase 5's topics (Leiden). See [Derived data](#derived-data).
+Outside the three graphs sits one kind of derived data: `:Suggestion` (candidate domain edges waiting for review, not built yet). Analytics are computed on read and not stored: hub notes (PageRank), missing links, and topics (Leiden, not built yet). See [Derived data](#derived-data).
 
 ## Design rules
 1. **The vault is the source of truth for the domain graph.** Every note-to-note edge in the domain graph comes from something written in a note. Machine output (vector, rule, entity, or LLM suggestions) lives in `:Suggestion` nodes until it is accepted. Once accepted, it is written into the vault and comes back as a normal domain edge on the next sync.
@@ -134,7 +134,7 @@ Typed relation types map one-to-one from the vault vocabulary by upper-casing an
 
 `INSTANCE_OF`, `BELONG_TO`, `CONTRIBUTE_TO`, `SUPPORT`, `LEAD_TO`, `EXPLAIN_FOR`, `COMPETE_WITH`, `SIMILAR_TO`, `OPPOSITE_TO`, `DEPEND_ON`, `COME_FROM`, `RAISE_QUESTION`, `ANALOGOUS_TO`
 
-Books and courses link to their chapters with plain links, so there is no chapter relation. PageRank ranks a note by the links into it, so a book that links to every chapter doesn't rise among the hub notes; bridge notes (Phase 5) leave out Literature `book` and `course` notes, whose links to their chapters would inflate betweenness.
+Books and courses link to their chapters with plain links, so there is no chapter relation. PageRank ranks a note by the links into it, so a book that links to every chapter doesn't rise among the hub notes; bridge notes (not built yet) leave out Literature `book` and `course` notes, whose links to their chapters would inflate betweenness.
 
 Each vocabulary relation also has an entry in `relations.compass`, which places it around a note on the note page and in the `note_compass` tool (its side, its name read from each end, its question); the settings don't load if the two lists differ.
 
@@ -235,7 +235,7 @@ The subject graph never adds note-to-note edges (design rule 2). When the subjec
 ## Derived data
 Review data computed from the three graphs. Not part of any of them.
 
-Topics (Phase 5) are not stored. Like hub notes, Leiden streams its communities from a temporary GDS graph (`links_undirected`) when the topics are read; the API and the MCP server cache them, with their LLM-written names and summaries, until a sync changes the graph. A topic's id is only valid for that cache.
+Topics (not built yet) are not stored. Like hub notes, Leiden streams its communities from a temporary GDS graph (`links_undirected`) when the topics are read; the API and the MCP server cache them, with their LLM-written names and summaries, until a sync changes the graph. A topic's id is only valid for that cache.
 
 ### `:Suggestion`
 A candidate domain edge waiting for review. This is the data behind the suggestion review queue.
@@ -256,7 +256,7 @@ A candidate domain edge waiting for review. This is the data behind the suggesti
 Edges: `(:Suggestion)-[:FROM]->(:Note)` and `(:Suggestion)-[:TO]->(:Note)`. Rejected suggestions are kept, because they tune the confidence threshold and stop the same pair from being suggested again.
 
 ## Constraints and indexes
-The full set, by graph. Each phase creates only its own part when it starts; in particular the vector indexes wait for Phase 4, because their dimension can't be changed later. `chunk_embedding` is created by `vaultgraph embed` with `embedding.dimensions` from `config.yaml`; the rest are in `queries/schema.cypher`.
+The full set, by graph. Each part is created only when the feature that needs it is built; in particular a vector index is not created ahead of time, because its dimension can't be changed later. `chunk_embedding` is created by `vaultgraph embed` with `embedding.dimensions` from `config.yaml`; the rest are in `queries/schema.cypher`.
 
 ```cypher
 // Domain graph
@@ -332,7 +332,7 @@ LIMIT $limit;
 ```
 
 ### Lexical graph
-Similar notes of one note (`queries/missing_links/similar_notes.cypher`): the best chunk pair per note, linked or not. A missing link is a pair with no edge of any type either way; `all_pairs.cypher` runs the same call for every chunk. From Phase 7, rejected `:Suggestion` pairs are left out too.
+Similar notes of one note (`queries/missing_links/similar_notes.cypher`): the best chunk pair per note, linked or not. A missing link is a pair with no edge of any type either way; `all_pairs.cypher` runs the same call for every chunk. Once the review queue is built, rejected `:Suggestion` pairs are left out too.
 ```cypher
 MATCH (a:Note {path: $path})<-[:PART_OF]-(c:Chunk)
 CALL db.index.vector.queryNodes('chunk_embedding', $k, c.embedding) YIELD node, score

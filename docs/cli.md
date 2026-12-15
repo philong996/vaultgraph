@@ -4,16 +4,16 @@ The `vaultgraph` command: ingestion only. It parses the vault, syncs it into Neo
 
 ## Commands
 
-| Command | Does | Phase |
-| --- | --- | --- |
-| `vaultgraph config` | Print the effective settings, secrets masked | 0 |
-| `vaultgraph parse <file>` | Print the `ParsedNote` for one note, for debugging the parser | 1 |
-| `vaultgraph schema` | Apply constraints and indexes | 2 |
-| `vaultgraph sync` | Run the sync pipeline and load Neo4j. `--full` ignores `mtime` and rebuilds every note; `--dry-run` writes only `output/`; `--offline` doesn't read Neo4j; `--allow-deletes` skips the delete guard. | 1–2 |
-| `vaultgraph embed` | Chunk and embed new or changed notes, write `output/embed-run.md`. `--full` re-chunks every note; `--rebuild` drops the index and all chunks first; `--dry-run` writes nothing. | 4 |
-| `vaultgraph pipeline` | The full flow: `sync`, then `embed`, in one run; notes sync parsed go to embed as they are. Writes `output/pipeline-run.md`. `--full`, `--allow-deletes` as for `sync`. If embed fails, the graph stays synced and the command says to run `vaultgraph embed`. | 4 |
-| `vaultgraph serve` | Run the backend API on `127.0.0.1:<api.port>`; `--port`, `--reload`. The web app runs on its own port | UI |
-| `vaultgraph mcp` | Run the MCP server: `--http` on 127.0.0.1 (`make serve-mcp`), or over stdio for a chat application to start | UI |
+| Command | Does |
+| --- | --- |
+| `vaultgraph config` | Print the effective settings, secrets masked |
+| `vaultgraph parse <file>` | Print the `ParsedNote` for one note, for debugging the parser |
+| `vaultgraph schema` | Apply constraints and indexes |
+| `vaultgraph sync` | Run the sync pipeline and load Neo4j. `--full` ignores `mtime` and rebuilds every note; `--dry-run` writes only `output/`; `--offline` doesn't read Neo4j; `--allow-deletes` skips the delete guard. |
+| `vaultgraph embed` | Chunk and embed new or changed notes, write `output/embed-run.md`. `--full` re-chunks every note; `--rebuild` drops the index and all chunks first; `--dry-run` writes nothing. |
+| `vaultgraph pipeline` | The full flow: `sync`, then `embed`, in one run; notes sync parsed go to embed as they are. Writes `output/pipeline-run.md`. `--full`, `--allow-deletes` as for `sync`. If embed fails, the graph stays synced and the command says to run `vaultgraph embed`. |
+| `vaultgraph serve` | Run the backend API on `127.0.0.1:<api.port>`; `--port`, `--reload`. The web app runs on its own port |
+| `vaultgraph mcp` | Run the MCP server: `--http` on 127.0.0.1 (`make serve-mcp`), or over stdio for a chat application to start |
 
 `sync` and `embed` stay separate commands; `pipeline` is the one that runs both. Neither the API nor the MCP server runs them, so a browser tab or a chat can't start a write.
 

@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Phase 4+. Kept optional so the parser and graph work without torch.
+# Kept optional so the parser and graph work without torch.
 embed = [
     "sentence-transformers>=3.0",
     "tokenizers>=0.20",

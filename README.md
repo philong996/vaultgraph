@@ -1,14 +1,14 @@
 # vaultgraph
 
 GraphRAG over an Obsidian vault, with Neo4j holding the graph and the vectors.
-Design documents live in `docs/` (the phases in `docs/project-plan.md`, the
+Design documents live in `docs/` (the plan in `docs/project-plan.md`, the
 components in `docs/architecture.md`, the CLI in `docs/cli.md`, the API in
 `docs/backend.md`, the MCP server in `docs/mcp.md`, the web app in `docs/frontend.md` and `docs/ui-design.md`).
 
-## Setup (Phase 0)
+## Setup
 
 ```sh
-uv sync                       # Python deps (add `--extra embed` for Phase 4)
+uv sync                       # Python deps (add `--extra embed` for embeddings)
 cp .env.example .env          # then set NEO4J_PASSWORD and VAULTGRAPH_VAULT_PATH
 docker compose up -d          # Neo4j 5 + APOC + GDS on :7474 / :7687
 uv run vaultgraph config      # check the effective settings
@@ -20,7 +20,7 @@ embedding instruction strings.
 `VAULTGRAPH_VAULT_PATH` (env or `.env`) sets the vault path; `--vault` overrides it.
 The vault is only ever read. All output goes to `output/`.
 
-## Parser and sync (Phase 1)
+## Parser and sync
 
 ```sh
 uv run vaultgraph parse "Evergreen/<Note>.md"       # one ParsedNote as JSON
@@ -30,7 +30,7 @@ uv run vaultgraph sync --full                       # ignore mtime, re-parse and
 uv run pytest
 ```
 
-## Graph build (Phase 2)
+## Graph build
 
 ```sh
 make up                       # start Neo4j
@@ -55,7 +55,7 @@ that was parsed, the full `note` record with resolved links. It also writes
 `output/sync-run.md`: the same report as the terminal, as Markdown, with no
 list cut short.
 
-## Chunks and embeddings (Phase 4)
+## Chunks and embeddings
 
 ```sh
 uv sync --extra embed --extra analytics   # torch, sentence-transformers, tokenizers

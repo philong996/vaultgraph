@@ -124,8 +124,7 @@ relations:
     - {entity: Literature, field: author, type: AUTHORED_BY}
     - {entity: Reference, field: people, type: INVOLVES, subtypes: [event]}
 
-# Phase 4. Kept here so Phases 4 and 6
-# share the same strings.
+# Chunking and embeddings. Kept here so search and Q&A share the same strings.
 chunking:
   # Tokenizer used to measure chunk sizes. Independent of the embedding
   # backend, so switching backends doesn't move chunk boundaries.

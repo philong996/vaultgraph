@@ -17,7 +17,7 @@ Read the relevant document before changing an area, and update it when the chang
 | `docs/frontend.md` | The web app's code: layout, data, shared components |
 | `docs/graph-design.md` | The Neo4j schema |
 | `docs/feature-map.md` | The planned features, by the job they do |
-| `docs/ui-design.md` | The web app's pages: navigation, visual design, pages by phase |
+| `docs/ui-design.md` | The web app's pages: navigation, visual design, what each page shows |
 | `specs/` (local only) | Working specs for pieces of work |
 
 `specs/` is gitignored: specs are temporary and get deleted. Never refer to a spec from the repository (code, comments, tests, config, docs, commit messages). Put the decision or reason itself where it is needed; lasting design goes in `docs/`.

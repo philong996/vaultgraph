@@ -7,7 +7,7 @@
 | `Literature/` | Notes on books, articles, videos, papers, courses, podcasts, dharma talks | ~550 | Yes |
 | `Reference/` | Particular things: events, people, tools, companies, scriptures | ~135 | Yes |
 | `Artifact/` | Synthesized outputs: projects, solutions, writing, trips, code snippets | ~70 | Yes |
-| `Plan-Journal/` | Daily notes `Daily/YYYY-MM-DD.md`, weekly notes | many | No (phase 1) |
+| `Plan-Journal/` | Daily notes `Daily/YYYY-MM-DD.md`, weekly notes | many | No |
 | `Structure/` | Dashboards, `.base` configs | — | No |
 | `Utilities/` | Templates, DataCore JSX, QuickAdd scripts, attachments, Excalidraw, clipper | — | No |
 | `.idea/` | Temp working copies | — | No |
@@ -111,7 +111,7 @@ Observed vocabulary (each relation's side and names on the note page's compass a
 
 Notes: a line can hold several relations; occasionally written without a space (`belong-to::[[Mechanics]]`); alias links inside (`[[Approximate Nearest Neighbor - ANN|ANN]]`). Most evergreen notes don't have them yet, so the LLM extraction fills gaps for the rest.
 
-Daily notes also carry inline fields (`material::`, `project::`, `area::`, `duration::`) that link time spent to literature/projects. Out of scope for phase 1 but a possible later "activity" layer.
+Daily notes also carry inline fields (`material::`, `project::`, `area::`, `duration::`) that link time spent to literature/projects. Out of scope for now, but a possible later "activity" layer.
 
 ## Language
 

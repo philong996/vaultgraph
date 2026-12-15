@@ -1,5 +1,5 @@
-"""End-to-end Phase 1 sync on a copy of the fixture vault, with Neo4j state faked
-from the previous run's output (what the Phase 2 loader will store)."""
+"""End-to-end parse run on a copy of the fixture vault, with Neo4j state faked
+from the previous run's output (what the loader stores)."""
 
 import json
 import os
