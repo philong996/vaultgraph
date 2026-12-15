@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from neo4j.exceptions import AuthError, ServiceUnavailable, SessionExpired
 
-from vaultgraph.features import hubs
+from vaultgraph.features.common import gds_available
 from vaultgraph.api.deps import state
 from vaultgraph.runtime import Runtime
 from vaultgraph.api.models import Health
@@ -30,7 +30,7 @@ def health(st: Runtime = Depends(state)) -> Health:
         h.chunks = store.chunk_count(g)
         h.vector_index = store.index_dimensions(g) is not None
         h.last_synced_at = last_synced(g)
-        h.gds = hubs.gds_available(g)
+        h.gds = gds_available(g)
     except (ServiceUnavailable, SessionExpired, AuthError) as e:
         h.neo4j = False
         h.error = f"Neo4j is not reachable at {s.neo4j.uri} ({type(e).__name__})"

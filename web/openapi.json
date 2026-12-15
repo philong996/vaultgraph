@@ -2602,6 +2602,157 @@
         "title": "SubtypeCount",
         "type": "object"
       },
+      "Topic": {
+        "properties": {
+          "by_label": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Label",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "label_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Type"
+          },
+          "links_inside": {
+            "title": "Links Inside",
+            "type": "integer"
+          },
+          "links_outside": {
+            "title": "Links Outside",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/TopicNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "label_type",
+          "size",
+          "by_label",
+          "links_inside",
+          "links_outside",
+          "notes"
+        ],
+        "title": "Topic",
+        "type": "object"
+      },
+      "TopicClusters": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "in_small_groups": {
+            "default": 0,
+            "title": "In Small Groups",
+            "type": "integer"
+          },
+          "in_topics": {
+            "default": 0,
+            "title": "In Topics",
+            "type": "integer"
+          },
+          "no_links": {
+            "default": 0,
+            "title": "No Links",
+            "type": "integer"
+          },
+          "small_groups": {
+            "default": 0,
+            "title": "Small Groups",
+            "type": "integer"
+          },
+          "topics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "title": "TopicClusters",
+        "type": "object"
+      },
+      "TopicNote": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "links": {
+            "title": "Links",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "links"
+        ],
+        "title": "TopicNote",
+        "type": "object"
+      },
       "TreePath": {
         "properties": {
           "ancestors": {
@@ -3245,6 +3396,25 @@
           }
         },
         "summary": "Rules"
+      }
+    },
+    "/api/knowledge/topic-clusters": {
+      "get": {
+        "description": "Every topic with its notes, the largest first. Returned whole, filtered in the browser.",
+        "operationId": "topic_clusters_api_knowledge_topic_clusters_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicClusters"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Topic Clusters"
       }
     },
     "/api/neighbourhood": {

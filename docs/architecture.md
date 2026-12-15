@@ -40,7 +40,7 @@ The API and the web app are two processes on two ports; each starts, restarts, a
 | `ingestion.flow` | `vaultgraph pipeline`: sync, then embed, in one process | `ingestion.sync`, `ingestion.embed` | Neo4j |
 | `graph` | Shared by both paths: the Neo4j driver and named query runner (`client`, with a read-only mode for the servers), and the reads of the stored chunks and vector index (`store`: dimensions, chunk count, model check) | `queries/` | |
 | `embedding` | Shared by both paths: the embedder interface and backends; `embed` writes vectors with it, the servers embed a search query | model files | |
-| `features` | The read path: every feature function, one module per feature (Feature functions below). Read-only; hub notes run PageRank on a temporary in-memory GDS graph, and missing links and the reading gap's blocks read the stored chunk vectors | `graph` | |
+| `features` | The read path: every feature function, one module per feature (Feature functions below). Read-only; hub notes and topic clusters run PageRank and Leiden on a temporary in-memory GDS graph, and missing links and the reading gap's blocks read the stored chunk vectors | `graph` | |
 | `api` | HTTP JSON API over the feature functions, on its own port; serves no HTML (`backend.md`) | feature functions | |
 | `web` | React web app on its own port: browse and filter the results, explore the hierarchy and a note's neighbourhood, search, suggested links (`frontend.md`, `ui-design.md`) | `api` | |
 | `mcp` | MCP server: the feature functions as tools for chat applications (`mcp.md`) | feature functions | |
@@ -67,7 +67,7 @@ Two paths meet only at `graph`: the CLI writes, the servers read. Left out to ke
 
 - **Two paths, one gate to Neo4j.** The write path is `ingestion/` and runs only from the CLI: `sync` scans and parses the vault and loads the domain graph; `embed` chunks the same notes, sends new text to the embedding model, and writes the chunks; `pipeline` (`ingestion.flow`) runs both. The read path is `features/` and runs in the two servers; it never imports `ingestion`. Both go through `graph`, the only code that talks to Neo4j, and through the `.cypher` files in `queries/`.
 - **The servers hold a `Runtime`** (`backend.md`): the settings, a read-only `GraphClient`, the embedder (loaded on the first search, dropped after a quiet spell), and the caches by graph stamp. A route or a tool resolves its arguments, calls one feature function with what the `Runtime` holds, and returns the result. The feature functions don't know which interface called them.
-- **Feature functions call each other only downward:** `compass` builds on `note`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors' index through `graph.store`. What several features return (`NoteRef`, `EdgeNote`), and the filter by note type and subtype (`kind`), are in `features/common.py`.
+- **Feature functions call each other only downward:** `compass` builds on `note`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors' index through `graph.store`. What several features return (`NoteRef`, `EdgeNote`), the filter by note type and subtype (`kind`), and the GDS check are in `features/common.py`.
 - **`embed` reuses the sync's reading code:** the same scanner and parser, so a note is chunked from exactly what `sync` loaded. In `pipeline`, the notes `sync` parsed are handed to `embed` as they are.
 - **The CLI only starts the servers** (`serve`, `mcp`); it never calls a feature function. The web app reaches the data only through the API, and a chat application only through the MCP server.
 
@@ -117,6 +117,7 @@ They live in `src/vaultgraph/features/`, one module per feature, named after the
 | `reading_gap` | `note_blocks` | Each block of a note with its state (linked, short, similar, new), the `blocks.to` notes it links, and its closest others scoring `blocks.min_match_score` or more | API, MCP |
 | `reading_gap` | `evaluate_blocks`, `cached_evaluation` | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
 | `hubs` | `hub_notes` | PageRank rows (ranked over the whole vault, then kept to one type and subtype when asked), or "GDS missing" | API, MCP |
+| `topic_clusters` | `topic_clusters`, `cached_topic_clusters` | The topics Leiden finds in the links, each with its notes; how many notes are in a topic, in a small group, or without links; or "GDS missing". Cached in the `Runtime` by graph stamp | API |
 | `hierarchy` | `hierarchy_index` | One row per tree (root, size, depth, last change), and the cycles | API |
 | `hierarchy` | `hierarchy_focus` | One note's paths to each root, with ancestors and siblings, and the notes below it | API, MCP |
 | `hierarchy` | `hierarchy_search` | Notes by title, those in a tree first, each with its place | API |
@@ -149,9 +150,10 @@ obsidian_knowledge_base/
 │   ├── schema.cypher           # constraints and indexes, chunk constraint and full-text index (applied whole)
 │   ├── sync/                   # note_state, the sync state read by change detection
 │   ├── load/                   # loader queries
+│   ├── gds/                    # shared by the features that run GDS: its version, dropping a temporary graph
 │   ├── embed/                  # chunk state, writes, and reads (graph.store); vector index
 │   └── <feature>/              # one folder per module of features/: graph_health/, most_wanted/,
-│                               # hierarchy/, hubs/, relationship/, missing_links/, note/, …
+│                               # topic_clusters/, hierarchy/, hubs/, relationship/, missing_links/, note/, …
 ├── src/vaultgraph/
 │   ├── config.py               # typed settings from config.yaml + .env
 │   ├── cli.py                  # `vaultgraph` commands
@@ -189,10 +191,10 @@ obsidian_knowledge_base/
 │   │   └── flow.py             # `vaultgraph pipeline`: sync, then embed
 │   ├── runtime.py              # what the API and the MCP server hold: settings, read-only client, embedder, cache
 │   ├── features/               # the read path: one module per feature (Feature functions above)
-│   │   ├── common.py           # NoteRef, EdgeNote: what several features return
+│   │   ├── common.py           # NoteRef, EdgeNote: what several features return; the GDS check and drop
 │   │   ├── graph_health.py     # counts, checks, duplicate titles
 │   │   ├── most_wanted.py, orphans.py, open_questions.py, reading_gap.py
-│   │   ├── hubs.py, hierarchy.py, relationship.py
+│   │   ├── topic_clusters.py, hubs.py, hierarchy.py, relationship.py
 │   │   ├── inference.py, missing_links.py
 │   │   ├── search.py
 │   │   └── note.py, compass.py, neighbourhood.py, find.py, edges.py

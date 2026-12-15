@@ -16,12 +16,13 @@ import { HierarchyFocus } from "./pages/understand/HierarchyFocus";
 import { HierarchyIndex } from "./pages/understand/HierarchyIndex";
 import { Hubs } from "./pages/understand/Hubs";
 import { Relationship } from "./pages/understand/Relationship";
+import { TopicClusters } from "./pages/understand/TopicClusters";
 import { firstTab, MOVED, SECTIONS } from "./sections";
 
 // Section -> tab -> page, in the feature map's groups (docs/feature-map.md).
 const PAGES: Record<string, Record<string, () => React.JSX.Element>> = {
   connect: { "missing-links": MissingLinks, "logical-inference": Rules },
-  understand: { hubs: Hubs, hierarchy: HierarchyIndex, relationship: Relationship },
+  understand: { "topic-clusters": TopicClusters, hubs: Hubs, hierarchy: HierarchyIndex, relationship: Relationship },
   evaluate: { "reading-gap": ReadingGap, "most-wanted": MostWanted, orphans: Orphans, "open-questions": OpenQuestions },
   recall: { search: Search },
 };

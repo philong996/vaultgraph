@@ -263,6 +263,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge/topic-clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Topic Clusters
+         * @description Every topic with its notes, the largest first. Returned whole, filtered in the browser.
+         */
+        get: operations["topic_clusters_api_knowledge_topic_clusters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/neighbourhood": {
         parameters: {
             query?: never;
@@ -1391,6 +1411,70 @@ export interface components {
             /** Subtype */
             subtype: string;
         };
+        /** Topic */
+        Topic: {
+            /** By Label */
+            by_label: {
+                [key: string]: number;
+            };
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Label Type */
+            label_type: string | null;
+            /** Links Inside */
+            links_inside: number;
+            /** Links Outside */
+            links_outside: number;
+            /** Notes */
+            notes: components["schemas"]["TopicNote"][];
+            /** Size */
+            size: number;
+        };
+        /** TopicClusters */
+        TopicClusters: {
+            /** Error */
+            error?: string | null;
+            /**
+             * In Small Groups
+             * @default 0
+             */
+            in_small_groups: number;
+            /**
+             * In Topics
+             * @default 0
+             */
+            in_topics: number;
+            /**
+             * No Links
+             * @default 0
+             */
+            no_links: number;
+            /**
+             * Small Groups
+             * @default 0
+             */
+            small_groups: number;
+            /**
+             * Topics
+             * @default []
+             */
+            topics: components["schemas"]["Topic"][];
+        };
+        /** TopicNote */
+        TopicNote: {
+            /** Label */
+            label?: string | null;
+            /** Links */
+            links: number;
+            /** Path */
+            path: string;
+            /** Subtype */
+            subtype?: string | null;
+            /** Title */
+            title: string;
+        };
         /** TreePath */
         TreePath: {
             /** Ancestors */
@@ -1775,6 +1859,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Rule"][];
+                };
+            };
+        };
+    };
+    topic_clusters_api_knowledge_topic_clusters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicClusters"];
                 };
             };
         };

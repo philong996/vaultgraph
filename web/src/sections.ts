@@ -39,6 +39,7 @@ export const SECTIONS: Section[] = [
     path: "/understand",
     question: "What is the shape of my knowledge?",
     tabs: [
+      { id: "topic-clusters", label: "Topic clusters", description: "The topics your vault contains, found from how notes link to each other." },
       { id: "hubs", label: "Hub notes", description: "Your core ideas: the notes most links lead to." },
       { id: "hierarchy", label: "Hierarchy", description: "Where a note sits in the trees of belong-to, instance-of and contribute-to relations." },
       { id: "relationship", label: "Relationship explanation", description: "The shortest paths from note A to note B." },

@@ -25,6 +25,9 @@ export const useOpenQuestions = () =>
 export const useHubs = (limit = 50) =>
   useQuery({ queryKey: ["knowledge", "hubs", limit], queryFn: () => getJson<S["Hubs"]>("/knowledge/hubs", { limit }) });
 
+export const useTopicClusters = () =>
+  useQuery({ queryKey: ["knowledge", "topic-clusters"], queryFn: () => getJson<S["TopicClusters"]>("/knowledge/topic-clusters") });
+
 export const useHierarchyIndex = () =>
   useQuery({ queryKey: ["knowledge", "hierarchy"], queryFn: () => getJson<S["HierarchyIndex"]>("/knowledge/hierarchy") });
 

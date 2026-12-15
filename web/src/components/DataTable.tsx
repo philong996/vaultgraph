@@ -8,6 +8,7 @@ export interface Column<T> {
   value: (row: T) => string | number | null | undefined; // for sorting and filtering
   render?: (row: T) => ReactNode;
   numeric?: boolean;
+  filterText?: (row: T) => string; // more text the filter box matches, not shown
   filterable?: boolean; // matched by the filter box; default: text columns
   nowrap?: boolean; // short values such as a subtype
   sortable?: boolean; // default true; false for a column of actions, such as a link
@@ -54,7 +55,7 @@ export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty =
     const words = searchWords(q);
     const filterCols = columns.filter((c) => c.filterable ?? !c.numeric);
     let out = words.length
-      ? rows.filter((r) => matchesWords(filterCols.map((c) => String(c.value(r) ?? "")).join(" "), words))
+      ? rows.filter((r) => matchesWords(filterCols.map((c) => `${c.value(r) ?? ""} ${c.filterText?.(r) ?? ""}`).join(" "), words))
       : rows.slice();
     const col = columns.find((c) => c.key === sort);
     if (col) {

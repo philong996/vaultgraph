@@ -236,3 +236,11 @@ def test_search_and_lists_keep_one_kind_of_note(api):
     assert {r["path"] for r in get(api, "/knowledge/orphans", type="Evergreen", subtype="CONCEPT")} \
         == {"Evergreen/Lonely.md", "Evergreen/Empty lonely.md", "Evergreen/Cà phê sữa đá.md"}
     assert api.get("/api/knowledge/orphans", params={"type": "Note"}).status_code == 422
+
+
+def test_topic_clusters(api):
+    r = get(api, "/knowledge/topic-clusters")
+    assert r["error"] is None
+    assert r["in_topics"] + r["in_small_groups"] + r["no_links"] == 21
+    assert r["no_links"] == len(get(api, "/knowledge/orphans"))
+    assert sum(t["size"] for t in r["topics"]) == r["in_topics"]

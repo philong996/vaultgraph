@@ -30,6 +30,7 @@ from vaultgraph.features.open_questions import OpenQuestionRow
 from vaultgraph.features.orphans import OrphanRow
 from vaultgraph.features.reading_gap import Block, BlockMatch, BlocksEval, NoteBlocks, ReadingGapRow, ScoreSpread
 from vaultgraph.features.relationship import NotePath, PathExplanation, PathStep, StepEdge
+from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote
 from vaultgraph.models.lexical import ChunkHit
 
 __all__ = [
@@ -41,6 +42,7 @@ __all__ = [
     "Ancestor", "Below", "HierarchyFocus", "HierarchyHit", "HierarchyIndex", "Sibling", "TreePath", "TreeRow",
     "HubRow", "Hubs", "MostWantedRow", "OpenQuestionRow", "OrphanRow", "ReadingGapRow", "Rule", "RuleRow",
     "Block", "BlockMatch", "BlocksEval", "NoteBlocks", "ScoreSpread",
+    "Topic", "TopicClusters", "TopicNote",
 ]
 
 

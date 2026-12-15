@@ -185,6 +185,13 @@ paths:
   search_hops: 12    # how far the distance is looked for; the bound written in queries/paths/*.cypher
   max_paths: 5       # shortest paths shown, typed-richest first
 
+# Topic clusters: Leiden over the links between notes, computed when read.
+topics:
+  gamma: 1.0         # higher gives more, smaller topics (on the real vault 0.5: 14, 1.0: 18, 2.0: 28)
+  typed_weight: 3.0  # a pair with a typed relation, against 1 for any other linked pair
+  min_size: 5        # smaller groups are counted but not listed as topics
+  seed: 1            # fixed, so every run on the same graph gives the same topics
+
 # Backend API for the web app. Listens on 127.0.0.1 only.
 api:
   port: 8765

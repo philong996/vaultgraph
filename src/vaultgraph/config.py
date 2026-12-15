@@ -252,6 +252,15 @@ class PathsConfig(BaseModel):
         return self
 
 
+class TopicsConfig(BaseModel):
+    """Topic clusters: Leiden over the links between notes."""
+
+    gamma: float = Field(1.0, gt=0)  # higher gives more, smaller topics
+    typed_weight: float = Field(3.0, ge=1)  # a pair with a typed relation, against 1 for any other linked pair
+    min_size: int = Field(5, ge=2)  # smaller groups are counted but not listed as topics
+    seed: int = Field(1, ge=0)
+
+
 class ApiConfig(BaseModel):
     """`vaultgraph serve`. The host is always 127.0.0.1 (local only: see docs/architecture.md, Principles)."""
 
@@ -303,6 +312,7 @@ class Settings(BaseModel):
     suggestions: SuggestionsConfig = Field(default_factory=SuggestionsConfig)
     blocks: BlocksConfig = Field(default_factory=BlocksConfig)
     paths: PathsConfig = Field(default_factory=PathsConfig)
+    topics: TopicsConfig = Field(default_factory=TopicsConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
     mcp: McpConfig = Field(default_factory=McpConfig)
     output_dir: Path = Path("output")

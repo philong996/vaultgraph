@@ -25,7 +25,7 @@ Lexical graph       (:Chunk) ──:MENTIONS──▶ (:Entity)        Subject g
 - **Lexical → Subject:** `(:Chunk)-[:MENTIONS]->(:Entity)`, written by entity extraction.
 - **Subject → Domain:** `(:Entity)-[:RESOLVES_TO]->(:Note)`, written by entity resolution.
 
-Outside the three graphs sits one kind of derived data: `:Suggestion` (candidate domain edges waiting for review, not built yet). Analytics are computed on read and not stored: hub notes (PageRank), missing links, and topics (Leiden, not built yet). See [Derived data](#derived-data).
+Outside the three graphs sits one kind of derived data: `:Suggestion` (candidate domain edges waiting for review, not built yet). Analytics are computed on read and not stored: hub notes (PageRank), missing links, and topics (Leiden). See [Derived data](#derived-data).
 
 ## Design rules
 1. **The vault is the source of truth for the domain graph.** Every note-to-note edge in the domain graph comes from something written in a note. Machine output (vector, rule, entity, or LLM suggestions) lives in `:Suggestion` nodes until it is accepted. Once accepted, it is written into the vault and comes back as a normal domain edge on the next sync.
@@ -235,7 +235,12 @@ The subject graph never adds note-to-note edges (design rule 2). When the subjec
 ## Derived data
 Review data computed from the three graphs. Not part of any of them.
 
-Topics (not built yet) are not stored. Like hub notes, Leiden streams its communities from a temporary GDS graph (`links_undirected`) when the topics are read; the API and the MCP server cache them, with their LLM-written names and summaries, until a sync changes the graph. A topic's id is only valid for that cache.
+Topics are not stored. Like hub notes, Leiden streams its communities from a temporary GDS graph (`links_undirected`) when the topics are read; the API caches them until a sync changes the graph.
+
+- **A pair of linked notes counts once,** however many edges join it. A typed relation is stored with a `LINKS_TO` beside it; the typed one decides the weight (`topics.typed_weight`, 3), and any other pair weighs 1, `author` and `people` links included.
+- **The pairs are projected sorted,** and Leiden runs with a fixed seed on one thread: the order of the pairs changes what it finds, so without this each run would give other topics.
+- **A group below `topics.min_size` notes** is counted, not listed. Most are notes linked to each other and to nothing else.
+- **A topic has no id that outlives a sync.** It is addressed by any note in it, and named after its most linked Evergreen or Reference note, else its most linked note. LLM-written names come later.
 
 ### `:Suggestion`
 A candidate domain edge waiting for review. This is the data behind the suggestion review queue.
@@ -294,7 +299,7 @@ All projections read the domain graph only. Subject graph edges are inferred and
 | Name | Nodes | Relationships | Used for |
 | --- | --- | --- | --- |
 | `links_directed` | `:Note` | `:LINKS_TO` (directed, weight = `count`) | PageRank, hub notes |
-| `links_undirected` | `:Note`, less Literature `book` and `course` notes | `:LINKS_TO` + typed relations (undirected) | Leiden, betweenness, bridge notes |
+| `links_undirected` | `:Note` with a link; for betweenness and bridge notes (not built yet), less Literature `book` and `course` notes | Each linked pair once, undirected, over `:LINKS_TO`, typed relations, and frontmatter edges; weight = `topics.typed_weight` for a typed relation, else 1 | Leiden, betweenness, bridge notes |
 | `hierarchy` | `:Note` | The relations in `relations.hierarchy`: `:BELONG_TO`, `:INSTANCE_OF`, `:CONTRIBUTE_TO` (directed, child to parent) | Hierarchy view, cycle detection |
 
 ## Example queries

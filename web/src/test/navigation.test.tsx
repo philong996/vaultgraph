@@ -52,11 +52,11 @@ describe("navigation", () => {
     expect(screen.queryByRole("navigation", { name: "Recall pages" })).not.toBeInTheDocument();
   });
 
-  it("has Understand's tabs: Hub notes, Hierarchy, then Relationship explanation", async () => {
+  it("has Understand's tabs: Topic clusters, Hub notes, Hierarchy, then Relationship explanation", async () => {
     renderApp("/understand/relationship");
     const tabs = await screen.findByRole("navigation", { name: "Understand pages" });
     expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual(
-      ["Hub notes", "Hierarchy", "Relationship explanation"],
+      ["Topic clusters", "Hub notes", "Hierarchy", "Relationship explanation"],
     );
   });
 

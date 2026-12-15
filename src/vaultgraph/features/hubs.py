@@ -13,14 +13,12 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from neo4j.exceptions import ClientError
 from pydantic import BaseModel
 
-from vaultgraph.features.common import kind
+from vaultgraph.features.common import GDS_MISSING, drop_gds_graph, gds_available, kind
 from vaultgraph.graph.client import GraphClient, load_query
 from vaultgraph.models.domain import NoteLabel
 
-GDS_MISSING = "GDS is not installed in this Neo4j"
 HUB_LIMIT = 50
 
 
@@ -45,14 +43,6 @@ class Ranking:
     error: str | None = None  # set when the ranking couldn't run, e.g. GDS is missing
 
 
-def gds_available(client: GraphClient) -> bool:
-    try:
-        client.run_cypher(load_query("hubs/gds_version"))
-    except ClientError:
-        return False
-    return True
-
-
 def rank(
     client: GraphClient, limit: int = 50, weight: str = "count",
     type: NoteLabel | None = None, subtype: str | None = None,
@@ -67,7 +57,7 @@ def rank(
         rows = client.run_cypher(load_query("hubs/pagerank"), graph=graph, weight=weight, limit=limit,
                                  **kind(type, subtype))
     finally:
-        client.run_cypher(load_query("hubs/drop"), graph=graph)
+        drop_gds_graph(client, graph)
     return Ranking(rows)
 
 

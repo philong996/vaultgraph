@@ -1,0 +1,125 @@
+"""Topic clusters on a throwaway Neo4j with GDS: two linked groups joined by one link."""
+
+from __future__ import annotations
+
+import pytest
+from neo4j.exceptions import ClientError
+
+from vaultgraph.features import orphans
+from vaultgraph.features.topic_clusters import cached_topic_clusters, topic_clusters
+from vaultgraph.graph.client import GraphClient, load_query
+from vaultgraph.ingestion import sync as runner
+from vaultgraph.runtime import Runtime
+from vaultgraph.text import relation_type
+
+pytestmark = pytest.mark.integration
+
+NOTES = {
+    "Evergreen/Tea.md": ("concept", "[[Pot]] [[Leaf]] [[Water]]"),
+    "Evergreen/Pot.md": ("concept", "(belong-to:: [[Tea]]) (support:: [[Tea]]) [[Leaf]]"),
+    "Evergreen/Leaf.md": ("concept", "[[Water]]"),
+    "Evergreen/Water.md": ("concept", "[[Pot]]"),
+    "Evergreen/Star.md": ("concept", "[[Planet]] [[Moon]] [[Orbit]]"),
+    "Evergreen/Planet.md": ("concept", "[[Moon]] [[Orbit]]"),
+    "Evergreen/Moon.md": ("concept", "[[Orbit]]"),
+    "Evergreen/Orbit.md": ("concept", "[[Water]]"),  # the one link between the groups
+    "Literature/Sky book.md": ("book", "[[Star]] [[Planet]] [[Sky chapter]]"),
+    "Literature/Sky chapter.md": ("book-chapter", "only the book links here"),
+    "Reference/Ann.md": ("person", "a person"),
+    "Literature/Article.md": ("article", "words", "author: '[[Ann]]'\n"),
+    "Evergreen/Alone.md": ("concept", "no links"),
+}
+
+
+def write(vault, notes) -> None:
+    for rel, (subtype, body, *front) in notes.items():
+        entity = rel.split("/", 1)[0].lower()
+        heading = "Summary" if entity == "literature" else "Notes"
+        p = vault / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"---\ntags: [{entity}/{subtype}]\n{''.join(front)}---\n# {heading}\n- {body}\n", encoding="utf-8")
+
+
+@pytest.fixture
+def synced(vault_settings, tmp_path):
+    vault = tmp_path / "topics"
+    write(vault, NOTES)
+    s = vault_settings.model_copy(update={
+        "vault": vault_settings.vault.model_copy(update={"path": vault}),
+        "topics": vault_settings.topics.model_copy(update={"min_size": 3}),
+    })
+    runner.run(s)
+    return s
+
+
+def gds_graphs(db) -> int:
+    return db.execute_query("CALL gds.graph.list() YIELD graphName RETURN count(*) AS c").records[0]["c"]
+
+
+def test_two_groups_are_two_topics(synced, db):
+    with GraphClient(synced.neo4j, read_only=True) as g:
+        r = topic_clusters(g, synced)
+        alone = orphans.orphans(g)
+    assert r.error is None
+    # The chapter only the book links to is in the book's topic.
+    assert [sorted(n.title for n in t.notes) for t in r.topics] == [
+        ["Moon", "Orbit", "Planet", "Sky book", "Sky chapter", "Star"], ["Leaf", "Pot", "Tea", "Water"],
+    ]
+    assert [t.label for t in r.topics] == ["Planet", "Leaf"]
+    assert [t.links_outside for t in r.topics] == [1, 1]
+    assert (r.in_topics, r.in_small_groups, r.small_groups, r.no_links) == (10, 2, 1, 1)
+    assert r.no_links == len(alone) and r.in_topics + r.in_small_groups + r.no_links == len(NOTES)
+    assert gds_graphs(db) == 0
+
+
+def test_separate_runs_give_the_same_topics(synced):
+    def run():
+        with GraphClient(synced.neo4j) as g:
+            return topic_clusters(g, synced)
+
+    assert run() == run()
+
+
+def test_a_pair_counts_once_and_a_typed_relation_weighs_more(synced, db):
+    with GraphClient(synced.neo4j) as g:
+        g.run_cypher(load_query("topic_clusters/project"), graph="test-weights", typed_weight=3.0,
+                     typed=[relation_type(r) for r in synced.relations.vocabulary])
+        try:
+            rows = db.execute_query(
+                "CALL gds.graph.relationshipProperty.stream('test-weights', 'weight') "
+                "YIELD sourceNodeId AS s, targetNodeId AS t, propertyValue AS w "
+                "RETURN gds.util.asNode(s).title AS a, gds.util.asNode(t).title AS b, w"
+            ).records
+        finally:
+            g.run_cypher(load_query("gds/drop"), graph="test-weights")
+    weights = {}
+    for r in rows:
+        weights.setdefault((r["a"], r["b"]), []).append(r["w"])
+    assert weights["Pot", "Tea"] == weights["Tea", "Pot"] == [3.0]  # two typed relations and links both ways
+    assert weights["Article", "Ann"] == [1.0]  # a frontmatter edge
+    assert weights["Leaf", "Water"] == [1.0]
+
+
+def test_a_failed_run_still_drops_the_gds_graph(synced, db):
+    bad = synced.model_copy(update={"topics": synced.topics.model_copy(update={"gamma": "not a number"})})
+    with GraphClient(synced.neo4j) as g, pytest.raises(ClientError):
+        topic_clusters(g, bad)
+    assert gds_graphs(db) == 0
+
+
+def test_an_empty_graph_has_no_topics(synced, db):
+    db.execute_query("MATCH (n) DETACH DELETE n")
+    with GraphClient(synced.neo4j) as g:
+        r = topic_clusters(g, synced)
+    assert r.error is None and r.topics == [] and r.no_links == 0
+
+
+def test_the_cache_is_renewed_after_a_sync(synced):
+    with GraphClient(synced.neo4j) as g:
+        rt = Runtime(settings=synced, client=g)
+        before = cached_topic_clusters(rt)
+        assert cached_topic_clusters(rt) is before
+        write(synced.vault.path, {"Evergreen/Cup.md": ("concept", "[[Tea]] [[Pot]]")})
+        runner.run(synced)
+        after = cached_topic_clusters(rt)
+    assert after.in_topics == before.in_topics + 1

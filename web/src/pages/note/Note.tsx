@@ -1,7 +1,7 @@
 import { Suspense, lazy, useMemo } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
-import { useCompass, useHealth, useMostWanted, useNeighbourhood, useNote, useNoteBlocks } from "../../api/hooks";
+import { useCompass, useHealth, useMostWanted, useNeighbourhood, useNote, useNoteBlocks, useTopicClusters } from "../../api/hooks";
 import { Compass } from "../../components/Compass";
 import type { FromState } from "../../components/NoteLink";
 import { NoteSearchBox } from "../../components/NoteSearchBox";
@@ -10,6 +10,7 @@ import { LABELS, LabelMark } from "../../components/LabelMark";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { edgesUrl } from "../../edgeFilters";
 import { fold, noteName, obsidianUrl } from "../../names";
+import { topicOf, topicUrl } from "../../topics";
 import { PairDetail } from "../connect/PairDetail";
 import { reviewUrl } from "../evaluate/BlocksReview";
 import { relationshipUrl } from "../understand/Relationship";
@@ -125,6 +126,19 @@ function ReviewBlocksLink({ path }: { path: string }) {
   return n ? <Link to={reviewUrl(path)}>Review {n} blocks</Link> : null;
 }
 
+// The topic the note is in, when it is in one.
+function TopicLine({ path }: { path: string }) {
+  const q = useTopicClusters();
+  const topic = q.data ? topicOf(q.data, path) : undefined;
+  return topic ? (
+    <p className="note-meta">
+      <span>
+        Topic: <Link to={topicUrl(topic.key)}>{topic.label}</Link>
+      </span>
+    </p>
+  ) : null;
+}
+
 export function Note() {
   const [params] = useSearchParams();
   const path = params.get("path") ?? "";
@@ -157,6 +171,7 @@ export function Note() {
                 {health.data ? <a href={obsidianUrl(health.data.vault_name, n.path)}>Open in Obsidian</a> : null}
                 <ReviewBlocksLink path={n.path} />
               </p>
+              <TopicLine path={n.path} />
               <p className="path">{n.path}</p>
               {n.is_empty ? <p className="notice">This note has no content yet in its kept sections.</p> : null}
             </header>

@@ -1,15 +1,32 @@
 """Records and helpers several features share: a reference to a note, a note at the
-other end of an edge, query rows, and the filter by note type and subtype."""
+other end of an edge, query rows, the filter by note type and subtype, and the GDS checks."""
 
 from __future__ import annotations
 
 from typing import Any
 
+from neo4j.exceptions import ClientError
 from pydantic import BaseModel
 
+from vaultgraph.graph.client import GraphClient, load_query
 from vaultgraph.models.domain import LINKS_TO, NoteLabel
 
 Rows = list[dict[str, Any]]
+
+GDS_MISSING = "GDS is not installed in this Neo4j"
+
+
+def gds_available(client: GraphClient) -> bool:
+    try:
+        client.run_cypher(load_query("gds/version"))
+    except ClientError:
+        return False
+    return True
+
+
+def drop_gds_graph(client: GraphClient, graph: str) -> None:
+    """Drop a temporary in-memory GDS graph; nothing happens when it was never projected."""
+    client.run_cypher(load_query("gds/drop"), graph=graph)
 
 
 def kind(type: NoteLabel | None = None, subtype: str | None = None) -> dict[str, str | None]:

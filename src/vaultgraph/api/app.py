@@ -17,7 +17,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from vaultgraph.api.models import Root
 from vaultgraph.api.routes import (
     compass, edges, find, graph_health, health, hierarchy, hubs, inference, missing_links, most_wanted, neighbourhood, note,
-    open_questions, orphans, reading_gap, relationship, search,
+    open_questions, orphans, reading_gap, relationship, search, topic_clusters,
 )
 from vaultgraph.config import Settings
 from vaultgraph.embedding.embedder import EmbedError, Embedder
@@ -110,7 +110,7 @@ def create_app(
 
     for module in (
         health, graph_health, most_wanted, orphans, reading_gap, open_questions, hubs, hierarchy, inference,
-        find, note, compass, neighbourhood, edges, search, missing_links, relationship,
+        find, note, compass, neighbourhood, edges, search, missing_links, relationship, topic_clusters,
     ):
         app.include_router(module.router, prefix="/api")
     return app
