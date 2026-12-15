@@ -187,9 +187,14 @@ paths:
 
 # Topic clusters: Leiden over the links between notes, computed when read.
 topics:
-  gamma: 1.0         # higher gives more, smaller topics (on the real vault 0.5: 14, 1.0: 18, 2.0: 28)
+  # One entry per layer. The first groups the whole vault; each next one splits the topics of
+  # the layer above, each on its own, so a subtopic is always inside its topic.
+  layers:
+    - gamma: 1.0       # higher gives more, smaller topics (on the real vault 0.5: 14, 1.0: 18, 2.0: 28)
+    - gamma: 0.5       # weighed only against the links inside the topic, so not on the same scale as above
+      split_above: 30  # only topics with more notes than this are split
   typed_weight: 3.0  # a pair with a typed relation, against 1 for any other linked pair
-  min_size: 5        # smaller groups are counted but not listed as topics
+  min_size: 5        # in every layer, smaller groups are counted but not listed as topics
   seed: 1            # fixed, so every run on the same graph gives the same topics
 
 # Backend API for the web app. Listens on 127.0.0.1 only.

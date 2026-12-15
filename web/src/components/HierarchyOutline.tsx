@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { S } from "../api/client";
 import { useHierarchyFocus } from "../api/hooks";
 import { noteName } from "../names";
+import { Chevron } from "./Chevron";
 import { RelationTag } from "./RelationTag";
 
 // A note in the trees, drawn as on the Hierarchy focus page and in the note page's Hierarchy
@@ -59,9 +60,7 @@ function Toggle({ path, collapsed, onToggle }: { path: string; collapsed: boolea
       aria-label={`${collapsed ? "Expand" : "Collapse"} ${noteName(path)}`}
       onClick={onToggle}
     >
-      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" className={collapsed ? "chevron closed" : "chevron"}>
-        <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <Chevron closed={collapsed} />
     </button>
   );
 }

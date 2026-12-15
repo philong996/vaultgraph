@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from neo4j.exceptions import ClientError
 
+from vaultgraph.config import TopicLayer
 from vaultgraph.features import orphans
 from vaultgraph.features.topic_clusters import cached_topic_clusters, topic_clusters
 from vaultgraph.graph.client import GraphClient, load_query
@@ -52,6 +53,10 @@ def synced(vault_settings, tmp_path):
     return s
 
 
+def with_layers(settings, layers):
+    return settings.model_copy(update={"topics": settings.topics.model_copy(update={"layers": list(layers)})})
+
+
 def gds_graphs(db) -> int:
     return db.execute_query("CALL gds.graph.list() YIELD graphName RETURN count(*) AS c").records[0]["c"]
 
@@ -83,7 +88,7 @@ def test_separate_runs_give_the_same_topics(synced):
 def test_a_pair_counts_once_and_a_typed_relation_weighs_more(synced, db):
     with GraphClient(synced.neo4j) as g:
         g.run_cypher(load_query("topic_clusters/project"), graph="test-weights", typed_weight=3.0,
-                     typed=[relation_type(r) for r in synced.relations.vocabulary])
+                     typed=[relation_type(r) for r in synced.relations.vocabulary], paths=None)
         try:
             rows = db.execute_query(
                 "CALL gds.graph.relationshipProperty.stream('test-weights', 'weight') "
@@ -101,9 +106,40 @@ def test_a_pair_counts_once_and_a_typed_relation_weighs_more(synced, db):
 
 
 def test_a_failed_run_still_drops_the_gds_graph(synced, db):
-    bad = synced.model_copy(update={"topics": synced.topics.model_copy(update={"gamma": "not a number"})})
-    with GraphClient(synced.neo4j) as g, pytest.raises(ClientError):
-        topic_clusters(g, bad)
+    bad = TopicLayer.model_construct(gamma="not a number", split_above=3)
+    for layers in ([bad], [TopicLayer(gamma=1.0), bad]):
+        with GraphClient(synced.neo4j) as g, pytest.raises(ClientError):
+            topic_clusters(g, with_layers(synced, layers))
+        assert gds_graphs(db) == 0
+
+
+def test_a_topic_splits_into_subtopics_inside_it(synced, db):
+    # A low first gamma joins the two linked groups into one topic; the next layers take them apart.
+    one = TopicLayer(gamma=0.01)
+    split, again = TopicLayer(gamma=1.0, split_above=9), TopicLayer(gamma=3.0, split_above=5)
+
+    def run(*layers):
+        with GraphClient(synced.neo4j, read_only=True) as g:
+            return topic_clusters(g, with_layers(synced, layers))
+
+    [whole] = run(one).topics
+    assert whole.size == 10 and whole.subtopics == []
+    [topic] = run(one, split).topics
+    assert topic.model_copy(update={"subtopics": [], "no_subtopic": 0}) == whole
+    assert [sorted(n.title for n in t.notes) for t in topic.subtopics] == [
+        ["Moon", "Orbit", "Planet", "Sky book", "Sky chapter", "Star"], ["Leaf", "Pot", "Tea", "Water"],
+    ]
+    assert run(one, split) == run(one, split)
+
+    def check(t):
+        for s in t.subtopics:
+            assert {n.path for n in s.notes} <= {n.path for n in t.notes}
+            check(s)
+        if t.subtopics:
+            assert sum(s.size for s in t.subtopics) + t.no_subtopic == t.size
+
+    for t in run(one, split, again).topics:
+        check(t)
     assert gds_graphs(db) == 0
 
 

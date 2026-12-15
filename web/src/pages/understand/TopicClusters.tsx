@@ -1,7 +1,8 @@
+import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
 import { useTopicClusters } from "../../api/hooks";
-import { type Column, DataTable } from "../../components/DataTable";
+import { type Column, DataTable, type RowGroup } from "../../components/DataTable";
 import { LabelMark, LABELS } from "../../components/LabelMark";
 import { NoteLink } from "../../components/NoteLink";
 import { ErrorBox, QueryState } from "../../components/QueryState";
@@ -50,6 +51,35 @@ const noteColumns: Column<TopicNote>[] = [
   { key: "links", label: "Links in this topic", value: (n) => n.links, numeric: true },
 ];
 
+// A split topic's notes by subtopic, then those in none. A subtopic can have its topic's
+// key, so a group's key also holds the keys above it.
+function subtopicGroups(t: Topic, above = ""): RowGroup[] | undefined {
+  if (!t.subtopics.length) return undefined;
+  const groups = t.subtopics.map((s): RowGroup => {
+    const key = `${above}/${s.key}`;
+    const named = s.notes.find((n) => n.title === s.label && n.label === s.label_type); // the note it is named after
+    return {
+      key,
+      label: (
+        <>
+          {s.label_type ? <LabelMark label={s.label_type} hidden /> : null}
+          {s.label}
+        </>
+      ),
+      rows: new Set(s.notes.map((n) => n.path)),
+      groups: subtopicGroups(s, key),
+      cells: {
+        label: s.label_type,
+        subtype: named?.subtype,
+        links: <span title={`${count(s.links_inside, "link")} inside this subtopic`}>{s.links_inside}</span>,
+      },
+    };
+  });
+  const grouped = new Set(groups.flatMap((g) => [...g.rows]));
+  const rest = t.notes.filter((n) => !grouped.has(n.path)).map((n) => n.path);
+  return rest.length ? [...groups, { key: `${above}/`, label: "In no subtopic", rows: new Set(rest) }] : groups;
+}
+
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // Where every note is, each count with its share of all the notes.
@@ -78,6 +108,7 @@ function TopicList({ c }: { c: Clusters }) {
 }
 
 function OneTopic({ t, total }: { t: Topic; total: number }) {
+  const groups = useMemo(() => subtopicGroups(t), [t]);
   return (
     <>
       <nav className="breadcrumb" aria-label="Topic">
@@ -87,7 +118,16 @@ function OneTopic({ t, total }: { t: Topic; total: number }) {
       <p className="muted">
         {count(t.size, "note")} ({percent(t.size, total)} of all notes) · {count(t.links_inside, "link")} inside the topic · {t.links_outside} to other topics
       </p>
-      <DataTable rows={t.notes} columns={noteColumns} rowKey={(n) => n.path} caption="Notes in this topic" pageSize={PAGE_SIZE} />
+      <DataTable
+        key={t.key}
+        rows={t.notes}
+        columns={noteColumns}
+        rowKey={(n) => n.path}
+        caption="Notes in this topic"
+        pageSize={PAGE_SIZE}
+        groups={groups}
+        unit="note"
+      />
     </>
   );
 }

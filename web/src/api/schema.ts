@@ -1427,10 +1427,20 @@ export interface components {
             links_inside: number;
             /** Links Outside */
             links_outside: number;
+            /**
+             * No Subtopic
+             * @default 0
+             */
+            no_subtopic: number;
             /** Notes */
             notes: components["schemas"]["TopicNote"][];
             /** Size */
             size: number;
+            /**
+             * Subtopics
+             * @default []
+             */
+            subtopics: components["schemas"]["Topic"][];
         };
         /** TopicClusters */
         TopicClusters: {

@@ -2638,6 +2638,11 @@
             "title": "Links Outside",
             "type": "integer"
           },
+          "no_subtopic": {
+            "default": 0,
+            "title": "No Subtopic",
+            "type": "integer"
+          },
           "notes": {
             "items": {
               "$ref": "#/components/schemas/TopicNote"
@@ -2648,6 +2653,14 @@
           "size": {
             "title": "Size",
             "type": "integer"
+          },
+          "subtopics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "title": "Subtopics",
+            "type": "array"
           }
         },
         "required": [

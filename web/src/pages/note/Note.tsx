@@ -10,7 +10,7 @@ import { LABELS, LabelMark } from "../../components/LabelMark";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { edgesUrl } from "../../edgeFilters";
 import { fold, noteName, obsidianUrl } from "../../names";
-import { topicOf, topicUrl } from "../../topics";
+import { topicPath, topicUrl } from "../../topics";
 import { PairDetail } from "../connect/PairDetail";
 import { reviewUrl } from "../evaluate/BlocksReview";
 import { relationshipUrl } from "../understand/Relationship";
@@ -126,17 +126,25 @@ function ReviewBlocksLink({ path }: { path: string }) {
   return n ? <Link to={reviewUrl(path)}>Review {n} blocks</Link> : null;
 }
 
-// The topic the note is in, when it is in one.
-function TopicLine({ path }: { path: string }) {
+// The note's topic and subtopic, when it is in one, then what its frontmatter says.
+function PropertiesPanel({ n }: { n: S["NoteDetail"] }) {
   const q = useTopicClusters();
-  const topic = q.data ? topicOf(q.data, path) : undefined;
-  return topic ? (
-    <p className="note-meta">
-      <span>
-        Topic: <Link to={topicUrl(topic.key)}>{topic.label}</Link>
-      </span>
-    </p>
-  ) : null;
+  const topics = q.data ? topicPath(q.data, n.path) : [];
+  if (!topics.length && !n.aliases.length && !n.tags.length && !Object.keys(n.properties).length) return null;
+  return (
+    <Panel title="Properties" flush>
+      <dl className="facts properties">
+        {topics.length ? (
+          <div><dt>Topic</dt><dd><Link to={topicUrl(topics[0].key)}>{topics.map((t) => t.label).join(" › ")}</Link></dd></div>
+        ) : null}
+        {n.aliases.length ? <div><dt>Aliases</dt><dd>{n.aliases.join(", ")}</dd></div> : null}
+        {n.tags.length ? <div><dt>Tags</dt><dd>{n.tags.join(", ")}</dd></div> : null}
+        {Object.entries(n.properties).map(([k, v]) => (
+          <div key={k}><dt>{k.replace(/_/g, " ")}</dt><dd><Value v={v} /></dd></div>
+        ))}
+      </dl>
+    </Panel>
+  );
 }
 
 export function Note() {
@@ -171,23 +179,11 @@ export function Note() {
                 {health.data ? <a href={obsidianUrl(health.data.vault_name, n.path)}>Open in Obsidian</a> : null}
                 <ReviewBlocksLink path={n.path} />
               </p>
-              <TopicLine path={n.path} />
               <p className="path">{n.path}</p>
               {n.is_empty ? <p className="notice">This note has no content yet in its kept sections.</p> : null}
             </header>
 
-            {n.aliases.length || n.tags.length || Object.keys(n.properties).length ? (
-              <Panel title="Properties" flush>
-              <dl className="facts properties">
-                {n.aliases.length ? <div><dt>Aliases</dt><dd>{n.aliases.join(", ")}</dd></div> : null}
-                {n.tags.length ? <div><dt>Tags</dt><dd>{n.tags.join(", ")}</dd></div> : null}
-                {Object.entries(n.properties).map(([k, v]) => (
-                  <div key={k}><dt>{k.replace(/_/g, " ")}</dt><dd><Value v={v} /></dd></div>
-                ))}
-              </dl>
-              </Panel>
-            ) : null}
-
+            <PropertiesPanel n={n} />
             <RelationsPanel n={n} wanted={(t) => wantedCount.get(fold(t))} />
             <HierarchyPanel key={n.path} path={n.path} />
 

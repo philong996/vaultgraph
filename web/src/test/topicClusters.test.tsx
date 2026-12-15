@@ -15,12 +15,12 @@ const clusters: S["TopicClusters"] = {
   topics: [
     {
       key: "Evergreen/Tham ái.md", label: "Tham ái", label_type: "Evergreen", size: 4, by_label: { Evergreen: 3, Literature: 1 },
-      links_inside: 5, links_outside: 2,
+      links_inside: 5, links_outside: 2, subtopics: [], no_subtopic: 0,
       notes: [n("Tham ái", 3), n("Bát Chánh Đạo", 2), n("Vô Minh", 2), n("The Buddha", 1, "Literature", "book")],
     },
     {
       key: "Evergreen/Apache Spark.md", label: "Apache Spark", label_type: "Evergreen", size: 3, by_label: { Evergreen: 3 },
-      links_inside: 2, links_outside: 2,
+      links_inside: 2, links_outside: 2, subtopics: [], no_subtopic: 0,
       notes: [n("Apache Spark", 2), n("Databricks", 1), n("Spark DataFrame", 1)],
     },
   ],
@@ -89,6 +89,90 @@ describe("Topic clusters", () => {
   });
 });
 
+describe("a topic split into subtopics", () => {
+  const topic = (label: string, notes: S["TopicNote"][], more: Partial<S["Topic"]> = {}): S["Topic"] => ({
+    key: notes[0].path, label, label_type: "Evergreen", size: notes.length, by_label: {}, links_inside: 1, links_outside: 1,
+    notes, subtopics: [], no_subtopic: 0, ...more,
+  });
+  const [a, b, c, d, e] = [n("Alpha", 4), n("Beta", 3), n("Gamma", 2), n("Delta", 1), n("Epsilon", 1)];
+  const whole = (subtopics: S["Topic"][]): S["TopicClusters"] => ({
+    ...clusters, topics: [topic("Alpha", [a, b, c, d, e], { subtopics, no_subtopic: 1 })],
+  });
+  const split = whole([topic("Alpha", [a, d]), topic("Beta", [b, c])]);
+  const open = (data = split, more = "") => {
+    renderApp(`/understand/topic-clusters?topic=${encodeURIComponent(e.path)}${more}`, { [ROUTE]: data });
+    return screen.findByRole("table");
+  };
+  const rows = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0].textContent);
+
+  const expandAll = () => userEvent.click(screen.getByRole("button", { name: "Expand all" }));
+
+  it("shows its subtopics, collapsed, and expands one", async () => {
+    await open();
+    expect(rows()).toEqual(["Alpha2 notes", "Beta2 notes", "In no subtopic1 note"]);
+    const beta = screen.getByRole("button", { name: /^Beta/ });
+    expect(beta).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(beta);
+    expect(beta).toHaveAttribute("aria-expanded", "true");
+    expect(rows()).toEqual(["Alpha2 notes", "Beta2 notes", "Beta", "Gamma", "In no subtopic1 note"]);
+    await userEvent.click(beta);
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("shows a subtopic's type, subtype, and links inside in the columns", async () => {
+    await open();
+    const cells = (i: number) => within(screen.getAllByRole("row")[i]).getAllByRole("cell").slice(1).map((c) => c.textContent);
+    expect(cells(1)).toEqual(["Evergreen", "concept", "1"]);
+    expect(cells(3)).toEqual(["", "", ""]); // in no subtopic
+  });
+
+  it("collapses and expands every group", async () => {
+    await open();
+    const [collapse, expand] = ["Collapse all", "Expand all"].map((name) => screen.getByRole("button", { name }));
+    expect(collapse).toBeDisabled();
+    await userEvent.click(expand);
+    expect(rows()).toEqual(["Alpha2 notes", "Alpha", "Delta", "Beta2 notes", "Beta", "Gamma", "In no subtopic1 note", "Epsilon"]);
+    expect(expand).toBeDisabled();
+    await userEvent.click(collapse);
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("sorts inside the groups, which keep their order", async () => {
+    await open(split, "&sort=path&dir=desc");
+    await expandAll();
+    expect(rows()).toEqual(["Alpha2 notes", "Delta", "Alpha", "Beta2 notes", "Gamma", "Beta", "In no subtopic1 note", "Epsilon"]);
+  });
+
+  it("filters to the groups with a match, and leaves a collapsed one collapsed", async () => {
+    await open();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Filter rows" }), "gamma");
+    expect(rows()).toEqual(["Beta1 of 2 notes"]);
+    await userEvent.click(screen.getByRole("button", { name: /^Beta/ }));
+    expect(rows()).toEqual(["Beta1 of 2 notes", "Gamma"]);
+  });
+
+  it("nests a third layer", async () => {
+    await open(whole([topic("Alpha", [a, b, c, d], { subtopics: [topic("Alpha", [a, b]), topic("Gamma", [c, d])] })]));
+    await expandAll();
+    expect(rows()).toEqual(["Alpha4 notes", "Alpha2 notes", "Alpha", "Beta", "Gamma2 notes", "Gamma", "Delta", "In no subtopic1 note", "Epsilon"]);
+    await userEvent.click(screen.getAllByRole("button", { name: /^Alpha/ })[1]);
+    expect(rows()).toEqual(["Alpha4 notes", "Alpha2 notes", "Gamma2 notes", "Gamma", "Delta", "In no subtopic1 note", "Epsilon"]);
+  });
+
+  it("has no groups or buttons when the topic is not split", async () => {
+    await open(whole([]));
+    expect(rows()).toEqual(["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]);
+    expect(screen.queryByRole("button", { name: "Collapse all" })).not.toBeInTheDocument();
+  });
+
+  it("is flat in the list of topics", async () => {
+    renderApp("/understand/topic-clusters", { [ROUTE]: split });
+    await screen.findByRole("table");
+    expect(rows()).toEqual(["Alpha"]);
+    expect(screen.queryByRole("button", { name: "Collapse all" })).not.toBeInTheDocument();
+  });
+});
+
 describe("a note's topic", () => {
   const open = (path: string, responses = {}) => {
     const note: S["NoteDetail"] = {
@@ -99,9 +183,19 @@ describe("a note's topic", () => {
     return screen.findByRole("heading", { name: "A note" });
   };
 
-  it("is in the note page's header, linking to the topic", async () => {
+  it("is the first of the note's properties, linking to the topic", async () => {
     await open("Evergreen/Databricks.md", { [ROUTE]: clusters });
-    expect(await screen.findByRole("link", { name: "Apache Spark" })).toHaveAttribute(
+    expect((await screen.findByText("Topic")).nextElementSibling).toHaveTextContent("Apache Spark");
+    expect(screen.getByRole("link", { name: "Apache Spark" })).toHaveAttribute(
+      "href", "/understand/topic-clusters?topic=Evergreen%2FApache+Spark.md",
+    );
+  });
+
+  it("shows the subtopic too, linking to the topic", async () => {
+    const [spark] = clusters.topics.slice(1);
+    const split = { ...clusters, topics: [{ ...spark, subtopics: [{ ...spark, label: "Databricks" }] }] };
+    await open("Evergreen/Databricks.md", { [ROUTE]: split });
+    expect(await screen.findByRole("link", { name: "Apache Spark › Databricks" })).toHaveAttribute(
       "href", "/understand/topic-clusters?topic=Evergreen%2FApache+Spark.md",
     );
   });
@@ -109,6 +203,6 @@ describe("a note's topic", () => {
   it("is left out when the note has none", async () => {
     await open("Evergreen/Alone.md", { [ROUTE]: clusters });
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes(ROUTE))).toBe(true));
-    expect(screen.queryByText(/^Topic:/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Topic")).not.toBeInTheDocument();
   });
 });

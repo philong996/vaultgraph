@@ -252,13 +252,38 @@ class PathsConfig(BaseModel):
         return self
 
 
+DEFAULT_SPLIT_ABOVE = 30  # notes; topics.layers
+
+
+class TopicLayer(BaseModel):
+    """One layer of topics: the first groups the whole graph, a later one splits the topics above it."""
+
+    gamma: float = Field(gt=0)  # higher gives more, smaller topics
+    split_above: int | None = None  # only topics with more notes are split; not for the first layer
+
+
 class TopicsConfig(BaseModel):
     """Topic clusters: Leiden over the links between notes."""
 
-    gamma: float = Field(1.0, gt=0)  # higher gives more, smaller topics
+    layers: list[TopicLayer] = Field(
+        default_factory=lambda: [TopicLayer(gamma=1.0), TopicLayer(gamma=0.5)], min_length=1
+    )
     typed_weight: float = Field(3.0, ge=1)  # a pair with a typed relation, against 1 for any other linked pair
     min_size: int = Field(5, ge=2)  # smaller groups are counted but not listed as topics
     seed: int = Field(1, ge=0)
+
+    @model_validator(mode="after")
+    def _layers_can_split(self) -> TopicsConfig:
+        if self.layers[0].split_above is not None:
+            raise ValueError("topics.layers: the first layer groups the whole graph, so it takes no split_above")
+        for layer in self.layers[1:]:
+            if layer.split_above is None:
+                layer.split_above = DEFAULT_SPLIT_ABOVE
+            if layer.split_above < 2 * self.min_size:
+                raise ValueError(
+                    f"topics.layers: split_above ({layer.split_above}) must be at least twice min_size ({self.min_size})"
+                )
+        return self
 
 
 class ApiConfig(BaseModel):

@@ -240,6 +240,7 @@ Topics are not stored. Like hub notes, Leiden streams its communities from a tem
 - **A pair of linked notes counts once,** however many edges join it. A typed relation is stored with a `LINKS_TO` beside it; the typed one decides the weight (`topics.typed_weight`, 3), and any other pair weighs 1, `author` and `people` links included.
 - **The pairs are projected sorted,** and Leiden runs with a fixed seed on one thread: the order of the pairs changes what it finds, so without this each run would give other topics.
 - **A group below `topics.min_size` notes** is counted, not listed. Most are notes linked to each other and to nothing else.
+- **Topics have layers,** one per entry of `topics.layers`. The first groups the whole graph; each next one runs Leiden again inside each topic with more than `split_above` notes, on its notes and the links between them only, so a subtopic is always inside its topic. (The whole graph at a higher gamma gives topics that cross those of a lower one.) A topic that gives fewer than two subtopics stays whole, and notes in smaller groups are in no subtopic.
 - **A topic has no id that outlives a sync.** It is addressed by any note in it, and named after its most linked Evergreen or Reference note, else its most linked note. LLM-written names come later.
 
 ### `:Suggestion`

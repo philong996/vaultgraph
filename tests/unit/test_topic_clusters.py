@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from vaultgraph.config import TopicsConfig
+from vaultgraph.config import TopicLayer, TopicsConfig
 from vaultgraph.features.topic_clusters import build_topics
 
 
@@ -78,7 +78,59 @@ def test_no_notes_and_no_links():
     assert build([], [], alone=[A, B]).no_links == 2
 
 
-@pytest.mark.parametrize("bad", [{"gamma": 0}, {"typed_weight": 0.5}, {"min_size": 1}])
+@pytest.mark.parametrize("bad", [
+    {"layers": []}, {"layers": [{"gamma": 0}]}, {"typed_weight": 0.5}, {"min_size": 1},
+    {"layers": [{"gamma": 1, "split_above": 30}]},  # the first layer splits nothing
+    {"layers": [{"gamma": 1}, {"gamma": 1, "split_above": 9}]},  # can't give two subtopics of 5
+])
 def test_settings_out_of_range_are_refused(bad):
     with pytest.raises(ValidationError):
         TopicsConfig(**bad)
+
+
+def test_a_later_layer_splits_above_30_notes_unless_told_otherwise():
+    layers = TopicsConfig(layers=[{"gamma": 1}, {"gamma": 0.5}, {"gamma": 0.5, "split_above": 12}]).layers
+    assert [x.split_above for x in layers] == [None, 30, 12]
+
+
+def split(titles: str, links: list[str], groups: dict[str, list[str]], layers: list[TopicLayer], outside: str = ""):
+    """One topic of one-letter notes, its size-2 subtopics set by `groups`: topic -> its groups."""
+    notes = [note(t) for t in titles + outside]
+    path = {n["title"]: n["path"] for n in notes}
+    communities = {path[t]: 0 for t in titles} | {path[t]: 1 for t in outside}
+
+    def group(paths, gamma):
+        found = groups["".join(sorted(t for t in path if path[t] in paths))]
+        return {path[t]: i for i, g in enumerate(found) for t in g}
+
+    return build_topics(communities, notes, [(path[a], path[b]) for a, b in links], 2, layers, group).topics[0]
+
+
+def titles_of(topic) -> list[str]:
+    return ["".join(sorted(n.title for n in t.notes)) for t in topic.subtopics]
+
+
+def test_a_topic_is_split_only_above_the_limit():
+    links, groups = ["AB", "BC", "CD", "DE"], {"ABCDE": ["ABC", "DE"]}
+    assert titles_of(split("ABCDE", links, groups, [TopicLayer(gamma=1, split_above=4)])) == ["ABC", "DE"]
+    assert split("ABCDE", links, groups, [TopicLayer(gamma=1, split_above=5)]).subtopics == []
+
+
+def test_a_split_into_one_subtopic_is_dropped():
+    t = split("ABCD", ["AB", "BC", "CD"], {"ABCD": ["ABC", "D"]}, [TopicLayer(gamma=1, split_above=2)])
+    assert t.subtopics == [] and t.no_subtopic == 0
+
+
+def test_notes_in_no_subtopic_are_counted_and_links_out_of_the_topic_are_outside():
+    t = split("ABCDE", ["AB", "CD", "BC", "DE", "AX"], {"ABCDE": ["AB", "CD", "E"]}, [TopicLayer(gamma=1, split_above=4)], outside="X")
+    assert titles_of(t) == ["AB", "CD"]
+    assert t.no_subtopic == 1 and sum(s.size for s in t.subtopics) + t.no_subtopic == t.size
+    # A-B inside; B-C to the other subtopic and A-X out of the topic.
+    assert (t.subtopics[0].links_inside, t.subtopics[0].links_outside) == (1, 2)
+
+
+def test_a_third_layer_splits_the_subtopics():
+    layers = [TopicLayer(gamma=1, split_above=5), TopicLayer(gamma=1, split_above=3)]
+    t = split("ABCDEF", ["AB", "BC", "CD", "DE", "EF"], {"ABCDEF": ["ABCD", "EF"], "ABCD": ["AB", "CD"]}, layers)
+    assert titles_of(t) == ["ABCD", "EF"]
+    assert titles_of(t.subtopics[0]) == ["AB", "CD"] and t.subtopics[1].subtopics == []
