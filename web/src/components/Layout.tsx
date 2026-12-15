@@ -53,14 +53,14 @@ export function Layout() {
         </Link>
         <nav className="sections" aria-label="Sections">
           {SECTIONS.map((s) => (
-            <NavLink
+            <Link
               key={s.id}
               to={firstTab(s)}
-              className={() => `section${current?.id === s.id ? " active" : ""}`}
+              className={`section${current?.id === s.id ? " active" : ""}`}
               aria-current={current?.id === s.id ? "page" : undefined}
             >
               {s.label}
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <div className="top-tools">
