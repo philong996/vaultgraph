@@ -8,7 +8,7 @@ Sources: `feature-map.md`, `vault-information.md`.
 - **Stack:** Python with `uv`, `python-frontmatter`, the official `neo4j` driver, and Qwen3-Embedding-0.6B for embeddings, run locally through `sentence-transformers` behind a backend interface, so a hosted service can replace it later.
 - **Neo4j holds both the graph and the vectors.** Run Neo4j 5 Community in Docker (`docker-compose.yml`) with the APOC and Graph Data Science (GDS) plugins. The native vector index stores the embeddings, Cypher handles traversal and path queries, and GDS provides PageRank, betweenness, and Leiden.
 - **Credentials and the vault path** go in `.env` (`VAULTGRAPH_VAULT_PATH`), which stays out of git. `--vault` overrides the path for one run.
-- **Config file:** the folders to include (`Evergreen/`, `Literature/`, `Reference/`, `Artifact/`) and the exclusions (`*.excalidraw.md`, `Reference/Template - Reference Note.md`).
+- **Config file:** the folders to include (`Evergreen/`, `Literature/`, `Reference/`, `Artifact/`) and the exclusions (`*.excalidraw.md`).
 - **Vault stays read-only.** All output goes to a separate `output/` folder until the review queue exists (Phase 7).
 
 ## Phase 1: Parser

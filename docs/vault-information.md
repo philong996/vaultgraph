@@ -12,7 +12,7 @@
 | `Utilities/` | Templates, DataCore JSX, QuickAdd scripts, attachments, Excalidraw, clipper | — | No |
 | `.idea/` | Temp working copies | — | No |
 
-Also exclude `*.excalidraw.md` files (drawing JSON) and `Reference/Template - Reference Note.md`.
+Also exclude `*.excalidraw.md` files (drawing JSON).
 
 ## Note taxonomy (node types)
 

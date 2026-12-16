@@ -250,7 +250,7 @@ def test_random_edits_give_the_same_graph_as_a_fresh_load(vault_settings, db, se
 
     def notes() -> list[Path]:
         return sorted(p for folder in ("Evergreen", "Literature", "Reference", "Artifact") for p in (vault / folder).glob("*.md")
-                      if not p.name.endswith(".excalidraw.md") and not p.name.startswith("Template"))
+                      if not p.name.endswith(".excalidraw.md"))
 
     def titles() -> list[str]:
         return [p.stem for p in notes()]

@@ -510,13 +510,6 @@ aliases:
 \t  Tre già măng mọc. ^12
 """,
 
-    # excluded by name
-    "Reference/Template - Reference Note.md": """---
-aliases:
-tags:
----
-""",
-
     # code snippet: fenced bash inside a bullet must stay in the text
     "Artifact/git aliases.md": f"""---
 aliases: null

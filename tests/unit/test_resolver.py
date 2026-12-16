@@ -30,7 +30,6 @@ def test_aliases_are_not_used(index):
 
 def test_dropped_targets(index):
     assert resolve_target(index, "Solar System diagram.excalidraw", SYN)[0] == "dropped_excluded"
-    assert resolve_target(index, "Template - Reference Note", SYN)[0] == "dropped_excluded"
     assert resolve_target(index, "2019", SYN)[0] == "dropped_excluded"  # Plan-Journal/
     assert resolve_target(index, "soil layers.png", SYN)[0] == "dropped_non_note"
 
