@@ -625,19 +625,6 @@ export interface components {
             /** Unlinked Similar */
             unlinked_similar: number;
         };
-        /** BridgeNote */
-        BridgeNote: {
-            /** Count */
-            count: number;
-            /** Label */
-            label?: string | null;
-            /** Path */
-            path: string;
-            /** Subtype */
-            subtype?: string | null;
-            /** Title */
-            title: string;
-        };
         /** Check */
         Check: {
             /** Name */
@@ -1614,13 +1601,26 @@ export interface components {
         };
         /** TopicEdgeDetail */
         TopicEdgeDetail: {
-            /** Bridges */
-            bridges: components["schemas"]["BridgeNote"][];
             edge: components["schemas"]["TopicEdge"];
             /** Pairs */
             pairs: components["schemas"]["TopicPair"][];
             /** Subtopic Pairs */
             subtopic_pairs: components["schemas"]["SubtopicPair"][];
+            /** Top Notes */
+            top_notes: components["schemas"]["TopicEdgeNote"][];
+        };
+        /** TopicEdgeNote */
+        TopicEdgeNote: {
+            /** Count */
+            count: number;
+            /** Label */
+            label?: string | null;
+            /** Path */
+            path: string;
+            /** Subtype */
+            subtype?: string | null;
+            /** Title */
+            title: string;
         };
         /** TopicMap */
         TopicMap: {

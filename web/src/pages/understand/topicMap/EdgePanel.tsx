@@ -79,13 +79,13 @@ function Detail({ d, split }: { d: S["TopicEdgeDetail"]; split: boolean }) {
         </section>
       ) : null}
       <section>
-        <h3>Bridge notes · in the most pairs</h3>
-        <ul className="map-bridges">
-          {d.bridges.map((b) => (
-            <li key={b.path}>
-              <NoteLink path={b.path} label={b.label} />
-              <span className="muted" title={count(b.count, "pair")}>
-                {b.count}
+        <h3>Notes in the most pairs</h3>
+        <ul className="map-top-notes">
+          {d.top_notes.map((n) => (
+            <li key={n.path}>
+              <NoteLink path={n.path} label={n.label} />
+              <span className="muted" title={count(n.count, "pair")}>
+                {n.count}
               </span>
             </li>
           ))}

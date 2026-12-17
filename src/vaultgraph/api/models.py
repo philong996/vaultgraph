@@ -32,7 +32,7 @@ from vaultgraph.features.reading_gap import Block, BlockMatch, BlocksEval, NoteB
 from vaultgraph.features.relationship import NotePath, PathExplanation, PathStep, StepEdge
 from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote
 from vaultgraph.features.topic_map import (
-    BridgeNote, KindCounts, MapSubtopic, MapTopic, SubtopicEnd, SubtopicPair, TopicEdge, TopicEdgeDetail, TopicMap,
+    KindCounts, MapSubtopic, MapTopic, SubtopicEnd, SubtopicPair, TopicEdge, TopicEdgeDetail, TopicEdgeNote, TopicMap,
     TopicMapSummary, TopicPair,
 )
 from vaultgraph.models.lexical import ChunkHit
@@ -47,7 +47,7 @@ __all__ = [
     "HubRow", "Hubs", "MostWantedRow", "OpenQuestionRow", "OrphanRow", "ReadingGapRow", "Rule", "RuleRow",
     "Block", "BlockMatch", "BlocksEval", "NoteBlocks", "ScoreSpread",
     "Topic", "TopicClusters", "TopicNote",
-    "BridgeNote", "KindCounts", "MapSubtopic", "MapTopic", "SubtopicEnd", "SubtopicPair", "TopicEdge", "TopicEdgeDetail", "TopicMap",
+    "KindCounts", "MapSubtopic", "MapTopic", "SubtopicEnd", "SubtopicPair", "TopicEdge", "TopicEdgeDetail", "TopicEdgeNote", "TopicMap",
     "TopicMapSummary", "TopicPair",
 ]
 

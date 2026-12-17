@@ -77,9 +77,9 @@ def test_pairs_list_typed_relations_first_then_frontmatter_then_links():
     assert len(d.pairs) == d.edge.pairs
 
 
-def test_bridge_notes_rank_by_pairs_then_typed_pairs_then_path():
+def test_top_notes_rank_by_pairs_then_typed_pairs_then_path():
     d = detail("A X", "A Y", "B Z", "C Z SUPPORT", "C Z")
-    assert [(b.title, b.count) for b in d.bridges] == [("Z", 2), ("A", 2), ("C", 1), ("B", 1), ("X", 1)]
+    assert [(n.title, n.count) for n in d.top_notes] == [("Z", 2), ("A", 2), ("C", 1), ("B", 1), ("X", 1)]
 
 
 def test_subtopic_pairs_name_a_whole_topic_and_notes_in_no_subtopic():

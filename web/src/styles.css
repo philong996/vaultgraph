@@ -3188,7 +3188,7 @@ body.dialog-open {
 }
 
 .map-bars,
-.map-bridges {
+.map-top-notes {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -3215,13 +3215,13 @@ body.dialog-open {
   border-radius: 3px;
 }
 
-.map-bridges {
+.map-top-notes {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
 }
 
-.map-bridges li {
+.map-top-notes li {
   display: inline-flex;
   gap: 0.4rem;
   border: 1px solid var(--rule-strong);

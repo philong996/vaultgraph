@@ -25,7 +25,7 @@ from vaultgraph.runtime import Runtime
 from vaultgraph.text import relation_name
 
 KIND_ORDER: tuple[Kind, ...] = ("relation", "frontmatter", "link")
-MAX_BRIDGES = 5
+MAX_TOP_NOTES = 5
 MAX_SUBTOPIC_PAIRS = 3
 NO_SUBTOPIC = "In no subtopic"
 
@@ -89,7 +89,7 @@ class TopicPair(BaseModel):
     both_ways: bool = False
 
 
-class BridgeNote(NoteRef):
+class TopicEdgeNote(NoteRef):
     count: int  # pairs of the edge it is in
 
 
@@ -107,7 +107,7 @@ class SubtopicPair(BaseModel):
 class TopicEdgeDetail(BaseModel):
     edge: TopicEdge
     pairs: list[TopicPair]  # typed relations first
-    bridges: list[BridgeNote]  # the notes in most pairs
+    top_notes: list[TopicEdgeNote]  # the notes in most pairs
     subtopic_pairs: list[SubtopicPair]
 
 
@@ -213,12 +213,12 @@ def topic_edge_detail(clusters: TopicClusters, rows: Rows, frontmatter_types: Co
             between_typed[ends] += 1
 
     pairs.sort(key=lambda p: (KIND_ORDER.index(p.kind), p.source.title, p.target.title, p.source.path, p.target.path))
-    bridges = sorted(in_pairs, key=lambda p: (-in_pairs[p], -in_typed[p], p))[:MAX_BRIDGES]
+    top_notes = sorted(in_pairs, key=lambda p: (-in_pairs[p], -in_typed[p], p))[:MAX_TOP_NOTES]
     top = sorted(between, key=lambda e: (-between[e], -between_typed[e], [(k or "", label) for k, label in e]))[:MAX_SUBTOPIC_PAIRS]
     return TopicEdgeDetail(
         edge=topic_edge(ta, tb, found, frontmatter_types),
         pairs=pairs,
-        bridges=[BridgeNote(**notes[p].model_dump(), count=in_pairs[p]) for p in bridges],
+        top_notes=[TopicEdgeNote(**notes[p].model_dump(), count=in_pairs[p]) for p in top_notes],
         subtopic_pairs=[
             SubtopicPair(a=SubtopicEnd(key=x[0], label=x[1]), b=SubtopicEnd(key=y[0], label=y[1]), count=between[x, y]) for x, y in top
         ],

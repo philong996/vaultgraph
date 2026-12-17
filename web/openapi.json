@@ -263,51 +263,6 @@
         "title": "BlocksEval",
         "type": "object"
       },
-      "BridgeNote": {
-        "properties": {
-          "count": {
-            "title": "Count",
-            "type": "integer"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label"
-          },
-          "path": {
-            "title": "Path",
-            "type": "string"
-          },
-          "subtype": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtype"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "path",
-          "title",
-          "count"
-        ],
-        "title": "BridgeNote",
-        "type": "object"
-      },
       "Check": {
         "properties": {
           "name": {
@@ -2981,13 +2936,6 @@
       },
       "TopicEdgeDetail": {
         "properties": {
-          "bridges": {
-            "items": {
-              "$ref": "#/components/schemas/BridgeNote"
-            },
-            "title": "Bridges",
-            "type": "array"
-          },
           "edge": {
             "$ref": "#/components/schemas/TopicEdge"
           },
@@ -3004,15 +2952,67 @@
             },
             "title": "Subtopic Pairs",
             "type": "array"
+          },
+          "top_notes": {
+            "items": {
+              "$ref": "#/components/schemas/TopicEdgeNote"
+            },
+            "title": "Top Notes",
+            "type": "array"
           }
         },
         "required": [
           "edge",
           "pairs",
-          "bridges",
+          "top_notes",
           "subtopic_pairs"
         ],
         "title": "TopicEdgeDetail",
+        "type": "object"
+      },
+      "TopicEdgeNote": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "count"
+        ],
+        "title": "TopicEdgeNote",
         "type": "object"
       },
       "TopicMap": {

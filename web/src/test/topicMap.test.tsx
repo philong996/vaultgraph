@@ -52,7 +52,7 @@ const pairs = (typed: number, links: number): S["TopicPair"][] => [
   ...Array.from({ length: links }, (_, i) => ({ source: ref(`L${i}`), target: ref("Tham ái"), kind: "link" as const, relations: [], both_ways: false })),
 ];
 const detail: S["TopicEdgeDetail"] = {
-  edge: map.edges[0], pairs: pairs(1, 11), bridges: [{ ...ref("Tập Đế"), count: 5 }],
+  edge: map.edges[0], pairs: pairs(1, 11), top_notes: [{ ...ref("Tập Đế"), count: 5 }],
   subtopic_pairs: [{ a: { key: null, label: "Bát Chánh Đạo" }, b: { key: path("Tâm"), label: "Tâm" }, count: 8 }],
 };
 
