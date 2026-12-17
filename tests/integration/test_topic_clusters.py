@@ -1,12 +1,14 @@
-"""Topic clusters on a throwaway Neo4j with GDS: two linked groups joined by one link."""
+"""Topic clusters and the topic map on a throwaway Neo4j with GDS: two linked groups joined by one link."""
 
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 from neo4j.exceptions import ClientError
 
+from vaultgraph.api.app import create_app
 from vaultgraph.config import TopicLayer
-from vaultgraph.features import orphans
+from vaultgraph.features import orphans, topic_clusters as feature
 from vaultgraph.features.topic_clusters import cached_topic_clusters, topic_clusters
 from vaultgraph.graph.client import GraphClient, load_query
 from vaultgraph.ingestion import sync as runner
@@ -159,3 +161,51 @@ def test_the_cache_is_renewed_after_a_sync(synced):
         runner.run(synced)
         after = cached_topic_clusters(rt)
     assert after.in_topics == before.in_topics + 1
+
+
+# --- Topic map --------------------------------------------------------------------
+
+
+@pytest.fixture
+def api(synced):
+    # Tea's group also holds a note with an accented path, typed to a note of the other group.
+    write(synced.vault.path, {"Evergreen/Trà đá.md": ("concept", "(support:: [[Tea]]) (support:: [[Pot]]) [[Leaf]] (support:: [[Star]])")})
+    runner.run(synced)
+    with TestClient(create_app(synced), base_url=f"http://127.0.0.1:{synced.api.port}") as c:
+        yield c
+
+
+def test_the_map_joins_the_two_topics(api):
+    m = api.get("/api/knowledge/topic-map").json()
+    clusters = api.get("/api/knowledge/topic-clusters").json()
+    assert [(t["key"], t["size"], t["links_outside"]) for t in m["topics"]] == [
+        (t["key"], t["size"], t["links_outside"]) for t in clusters["topics"]
+    ]
+    [e] = m["edges"]
+    assert (e["pairs"], e["relationships"], e["by_kind"]) == (2, 3, {"relation": 1, "frontmatter": 0, "link": 2})
+    assert all(t["links_outside"] == e["pairs"] for t in m["topics"])
+    assert m["summary"] == {"topics": 2, "linked_pairs": 1, "possible_pairs": 1, "standing_alone": 0}
+
+
+def test_an_edge_is_found_by_any_note_of_its_topics(api):
+    r = api.get("/api/knowledge/topic-map/edge", params={"a": "Evergreen/Trà đá.md", "b": "Evergreen/Moon.md"})
+    assert r.status_code == 200
+    d = r.json()
+    assert [(p["source"]["title"], p["target"]["title"], p["kind"], p["relations"]) for p in d["pairs"]] == [
+        ("Trà đá", "Star", "relation", ["support"]), ("Orbit", "Water", "link", []),
+    ]
+    swapped = api.get("/api/knowledge/topic-map/edge", params={"a": "Evergreen/Moon.md", "b": "Evergreen/Tea.md"})
+    assert swapped.json() == d
+
+
+@pytest.mark.parametrize("b", ["Evergreen/Alone.md", "Evergreen/Pot.md", "Evergreen/Nowhere.md"])
+def test_no_edge_is_404(api, b):
+    r = api.get("/api/knowledge/topic-map/edge", params={"a": "Evergreen/Tea.md", "b": b})
+    assert r.status_code == 404 and r.json()["detail"]
+
+
+def test_the_map_without_gds_says_so(api, monkeypatch):
+    monkeypatch.setattr(feature, "gds_available", lambda client: False)
+    m = api.get("/api/knowledge/topic-map")
+    assert m.status_code == 200 and "GDS" in m.json()["error"]
+    assert api.get("/api/knowledge/topic-map/edge", params={"a": "a", "b": "b"}).status_code == 404

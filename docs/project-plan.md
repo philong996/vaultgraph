@@ -59,7 +59,7 @@ These are cheap to build, and they show quickly whether the graph is correct. Ke
 
 ## Phase 5: Clusters
 - Computed on read, as hub notes are: project the note graph into a temporary GDS graph, stream Leiden, and keep the communities in the API's and the MCP server's cache until a sync changes the graph. Nothing is written to Neo4j, and there is no CLI command for it.
-- Build the topic map by aggregating the edges between communities.
+- **Topic map:** aggregate the edges between communities. Built: computed by the API from the cached topics, and shown above the list on Understand › Topic clusters as a map and a matrix.
 - Find bridge notes by combining GDS betweenness with a participation coefficient computed in Python (GDS has no built-in for it). Exclude notes with chapters (Literature `book` and `course` notes).
 
 ## Phase 6: Simple Local Q&A as a fixed pipeline

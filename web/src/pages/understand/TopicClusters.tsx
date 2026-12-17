@@ -1,13 +1,15 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
-import { useTopicClusters } from "../../api/hooks";
+import { useTopicClusters, useTopicMap } from "../../api/hooks";
 import { type Column, DataTable, type RowGroup } from "../../components/DataTable";
 import { LabelMark, LABELS } from "../../components/LabelMark";
 import { NoteLink } from "../../components/NoteLink";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { noteName } from "../../names";
 import { topicOf, TOPICS_PATH, topicUrl } from "../../topics";
+import { touches } from "./topicMap/text";
+import { TopicMap } from "./topicMap/TopicMap";
 
 const PAGE_SIZE = 50;
 
@@ -25,7 +27,8 @@ function percent(n: number, total: number): string {
 }
 
 // The rows come largest first. The filter box also matches the titles of a topic's notes.
-const topicColumns = (total: number): Column<Topic>[] => [
+// `edges` are the topic map's; without them, Linked topics is blank.
+const topicColumns = (total: number, edges?: S["TopicEdge"][]): Column<Topic>[] => [
   {
     key: "topic",
     label: "Topic",
@@ -39,9 +42,11 @@ const topicColumns = (total: number): Column<Topic>[] => [
     ),
   },
   { key: "size", label: "Notes", value: (t) => t.size, render: (t) => `${t.size} (${percent(t.size, total)})`, numeric: true, nowrap: true },
+  { key: "subtopics", label: "Subtopics", value: (t) => t.subtopics.length, numeric: true },
   ...LABELS.map((l): Column<Topic> => ({ key: l.toLowerCase(), label: l, value: (t) => t.by_label[l] ?? 0, numeric: true })),
   { key: "inside", label: "Links inside", value: (t) => t.links_inside, numeric: true },
   { key: "outside", label: "Links outside", value: (t) => t.links_outside, numeric: true },
+  { key: "linked", label: "Linked topics", value: (t) => edges?.filter((e) => touches(e, t.key)).length, numeric: true },
 ];
 
 const noteColumns: Column<TopicNote>[] = [
@@ -95,6 +100,8 @@ function Counts({ c }: { c: Clusters }) {
 }
 
 function TopicList({ c }: { c: Clusters }) {
+  const map = useTopicMap().data;
+  const edges = map?.error ? undefined : map?.edges;
   return (
     <>
       <p className="lede">
@@ -102,12 +109,14 @@ function TopicList({ c }: { c: Clusters }) {
         named after its most linked Evergreen or Reference note.
       </p>
       <Counts c={c} />
-      <DataTable rows={c.topics} columns={topicColumns(totalNotes(c))} rowKey={(t) => t.key} caption="Topics" empty="No topics yet: they form once enough notes link to each other." />
+      {c.topics.length ? <TopicMap clusters={c} /> : null}
+      <DataTable rows={c.topics} columns={topicColumns(totalNotes(c), edges)} rowKey={(t) => t.key} caption="Topics" empty="No topics yet: they form once enough notes link to each other." />
     </>
   );
 }
 
-function OneTopic({ t, total }: { t: Topic; total: number }) {
+function OneTopic({ t, c }: { t: Topic; c: Clusters }) {
+  const total = totalNotes(c);
   const groups = useMemo(() => subtopicGroups(t), [t]);
   return (
     <>
@@ -118,6 +127,7 @@ function OneTopic({ t, total }: { t: Topic; total: number }) {
       <p className="muted">
         {count(t.size, "note")} ({percent(t.size, total)} of all notes) · {count(t.links_inside, "link")} inside the topic · {t.links_outside} to other topics
       </p>
+      <TopicMap key={`map ${t.key}`} clusters={c} only={t.key} />
       <DataTable
         key={t.key}
         rows={t.notes}
@@ -143,7 +153,7 @@ export function TopicClusters() {
         {(c) => {
           if (c.error) return <ErrorBox error={new Error(`${c.error}. Topic clusters need the Graph Data Science plugin.`)} />;
           const topic = note ? topicOf(c, note) : undefined;
-          if (topic) return <OneTopic t={topic} total={totalNotes(c)} />;
+          if (topic) return <OneTopic t={topic} c={c} />;
           return (
             <>
               {note ? <p className="notice">{noteName(note)} is not in a topic now. These are all the topics.</p> : null}

@@ -283,6 +283,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge/topic-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Topic Map
+         * @description Every topic, the largest first, and every two linked topics, the strongest first.
+         */
+        get: operations["topic_map_api_knowledge_topic_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/topic-map/edge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Topic Map Edge
+         * @description What joins two topics: the note pairs, typed relations first, the notes in most of them, and their subtopics.
+         */
+        get: operations["topic_map_edge_api_knowledge_topic_map_edge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/neighbourhood": {
         parameters: {
             query?: never;
@@ -584,6 +624,19 @@ export interface components {
             unlinked: number;
             /** Unlinked Similar */
             unlinked_similar: number;
+        };
+        /** BridgeNote */
+        BridgeNote: {
+            /** Count */
+            count: number;
+            /** Label */
+            label?: string | null;
+            /** Path */
+            path: string;
+            /** Subtype */
+            subtype?: string | null;
+            /** Title */
+            title: string;
         };
         /** Check */
         Check: {
@@ -933,6 +986,24 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["HubRow"][];
         };
+        /** KindCounts */
+        KindCounts: {
+            /**
+             * Frontmatter
+             * @default 0
+             */
+            frontmatter: number;
+            /**
+             * Link
+             * @default 0
+             */
+            link: number;
+            /**
+             * Relation
+             * @default 0
+             */
+            relation: number;
+        };
         /** LabelCount */
         LabelCount: {
             /** Label */
@@ -961,6 +1032,47 @@ export interface components {
             label?: string | null;
             /** Path */
             path: string;
+        };
+        /** MapSubtopic */
+        MapSubtopic: {
+            /** By Label */
+            by_label: {
+                [key: string]: number;
+            };
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Label Type */
+            label_type: string | null;
+            /** Links Inside */
+            links_inside: number;
+            /** Size */
+            size: number;
+        };
+        /** MapTopic */
+        MapTopic: {
+            /** By Label */
+            by_label: {
+                [key: string]: number;
+            };
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Label Type */
+            label_type: string | null;
+            /** Links Inside */
+            links_inside: number;
+            /** Links Outside */
+            links_outside: number;
+            /** Size */
+            size: number;
+            /**
+             * Subtopics
+             * @default []
+             */
+            subtopics: components["schemas"]["MapSubtopic"][];
         };
         /** MissingLink */
         MissingLink: {
@@ -1402,6 +1514,20 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** SubtopicEnd */
+        SubtopicEnd: {
+            /** Key */
+            key: string | null;
+            /** Label */
+            label: string;
+        };
+        /** SubtopicPair */
+        SubtopicPair: {
+            a: components["schemas"]["SubtopicEnd"];
+            b: components["schemas"]["SubtopicEnd"];
+            /** Count */
+            count: number;
+        };
         /** SubtypeCount */
         SubtypeCount: {
             /** Label */
@@ -1472,6 +1598,77 @@ export interface components {
              */
             topics: components["schemas"]["Topic"][];
         };
+        /** TopicEdge */
+        TopicEdge: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            by_kind: components["schemas"]["KindCounts"];
+            /** Normalized */
+            normalized: number;
+            /** Pairs */
+            pairs: number;
+            /** Relationships */
+            relationships: number;
+        };
+        /** TopicEdgeDetail */
+        TopicEdgeDetail: {
+            /** Bridges */
+            bridges: components["schemas"]["BridgeNote"][];
+            edge: components["schemas"]["TopicEdge"];
+            /** Pairs */
+            pairs: components["schemas"]["TopicPair"][];
+            /** Subtopic Pairs */
+            subtopic_pairs: components["schemas"]["SubtopicPair"][];
+        };
+        /** TopicMap */
+        TopicMap: {
+            /**
+             * Edges
+             * @default []
+             */
+            edges: components["schemas"]["TopicEdge"][];
+            /** Error */
+            error?: string | null;
+            /**
+             * @default {
+             *       "linked_pairs": 0,
+             *       "possible_pairs": 0,
+             *       "standing_alone": 0,
+             *       "topics": 0
+             *     }
+             */
+            summary: components["schemas"]["TopicMapSummary"];
+            /**
+             * Topics
+             * @default []
+             */
+            topics: components["schemas"]["MapTopic"][];
+        };
+        /** TopicMapSummary */
+        TopicMapSummary: {
+            /**
+             * Linked Pairs
+             * @default 0
+             */
+            linked_pairs: number;
+            /**
+             * Possible Pairs
+             * @default 0
+             */
+            possible_pairs: number;
+            /**
+             * Standing Alone
+             * @default 0
+             */
+            standing_alone: number;
+            /**
+             * Topics
+             * @default 0
+             */
+            topics: number;
+        };
         /** TopicNote */
         TopicNote: {
             /** Label */
@@ -1484,6 +1681,29 @@ export interface components {
             subtype?: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * TopicPair
+         * @description Two linked notes, in the direction of their strongest kind of edge.
+         */
+        TopicPair: {
+            /**
+             * Both Ways
+             * @default false
+             */
+            both_ways: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "link" | "relation" | "frontmatter";
+            /**
+             * Relations
+             * @default []
+             */
+            relations: string[];
+            source: components["schemas"]["NoteRef"];
+            target: components["schemas"]["NoteRef"];
         };
         /** TreePath */
         TreePath: {
@@ -1889,6 +2109,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopicClusters"];
+                };
+            };
+        };
+    };
+    topic_map_api_knowledge_topic_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicMap"];
+                };
+            };
+        };
+    };
+    topic_map_edge_api_knowledge_topic_map_edge_get: {
+        parameters: {
+            query: {
+                /** @description Vault-relative path of any note in one topic */
+                a: string;
+                /** @description Vault-relative path of any note in the other topic */
+                b: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicEdgeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

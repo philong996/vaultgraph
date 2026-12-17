@@ -118,6 +118,8 @@ They live in `src/vaultgraph/features/`, one module per feature, named after the
 | `reading_gap` | `evaluate_blocks`, `cached_evaluation` | How often the vectors alone rank first the note a block links; score spreads; sets `blocks.min_score` | API |
 | `hubs` | `hub_notes` | PageRank rows (ranked over the whole vault, then kept to one type and subtype when asked), or "GDS missing" | API, MCP |
 | `topic_clusters` | `topic_clusters`, `cached_topic_clusters` | The topics Leiden finds in the links, each with its notes and subtopics (one layer per entry of `topics.layers`); how many notes are in a topic, in a small group, or without links; or "GDS missing". Cached in the `Runtime` by graph stamp | API |
+| `topic_map` | `topic_map`, `cached_topic_map` | The topics and the edges between them, each weighted by its linked note pairs, with its relationships by kind; or "GDS missing". From the cached topics, so it agrees with them | API |
+| `topic_map` | `topic_edge_detail`, `explain_topic_edge` | What joins two topics: the note pairs (typed relations first), the notes in most of them, and the subtopics | API |
 | `hierarchy` | `hierarchy_index` | One row per tree (root, size, depth, last change), and the cycles | API |
 | `hierarchy` | `hierarchy_focus` | One note's paths to each root, with ancestors and siblings, and the notes below it | API, MCP |
 | `hierarchy` | `hierarchy_search` | Notes by title, those in a tree first, each with its place | API |
@@ -153,7 +155,7 @@ obsidian_knowledge_base/
 │   ├── gds/                    # shared by the features that run GDS: its version, dropping a temporary graph
 │   ├── embed/                  # chunk state, writes, and reads (graph.store); vector index
 │   └── <feature>/              # one folder per module of features/: graph_health/, most_wanted/,
-│                               # topic_clusters/, hierarchy/, hubs/, relationship/, missing_links/, note/, …
+│                               # topic_clusters/, topic_map/, hierarchy/, hubs/, relationship/, missing_links/, note/, …
 ├── src/vaultgraph/
 │   ├── config.py               # typed settings from config.yaml + .env
 │   ├── cli.py                  # `vaultgraph` commands
@@ -194,7 +196,7 @@ obsidian_knowledge_base/
 │   │   ├── common.py           # NoteRef, EdgeNote: what several features return; the GDS check and drop
 │   │   ├── graph_health.py     # counts, checks, duplicate titles
 │   │   ├── most_wanted.py, orphans.py, open_questions.py, reading_gap.py
-│   │   ├── topic_clusters.py, hubs.py, hierarchy.py, relationship.py
+│   │   ├── topic_clusters.py, topic_map.py, hubs.py, hierarchy.py, relationship.py
 │   │   ├── inference.py, missing_links.py
 │   │   ├── search.py
 │   │   └── note.py, compass.py, neighbourhood.py, find.py, edges.py
@@ -223,7 +225,7 @@ obsidian_knowledge_base/
 | Embeddings | `sentence-transformers` (Qwen3-Embedding-0.6B, local), `tokenizers` for chunk sizes |
 | Backend API | `fastapi`, `uvicorn` |
 | MCP server | `mcp` (official Python SDK) |
-| Web app | React, TypeScript, Vite, TanStack Query, `openapi-typescript`, Cytoscape.js |
+| Web app | React, TypeScript, Vite, TanStack Query, `openapi-typescript`, Cytoscape.js, D3 (`d3-force`, `d3-hierarchy`, `d3-shape`) |
 | Tests | `pytest`, `testcontainers` (throwaway Neo4j with GDS); Vitest and React Testing Library for the web app |
 
 ## Adding a feature, end to end

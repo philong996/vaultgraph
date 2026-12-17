@@ -263,6 +263,51 @@
         "title": "BlocksEval",
         "type": "object"
       },
+      "BridgeNote": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "count"
+        ],
+        "title": "BridgeNote",
+        "type": "object"
+      },
       "Check": {
         "properties": {
           "name": {
@@ -1311,6 +1356,27 @@
         "title": "Hubs",
         "type": "object"
       },
+      "KindCounts": {
+        "properties": {
+          "frontmatter": {
+            "default": 0,
+            "title": "Frontmatter",
+            "type": "integer"
+          },
+          "link": {
+            "default": 0,
+            "title": "Link",
+            "type": "integer"
+          },
+          "relation": {
+            "default": 0,
+            "title": "Relation",
+            "type": "integer"
+          }
+        },
+        "title": "KindCounts",
+        "type": "object"
+      },
       "LabelCount": {
         "properties": {
           "label": {
@@ -1404,6 +1470,115 @@
           "edges"
         ],
         "title": "LinkedToBoth",
+        "type": "object"
+      },
+      "MapSubtopic": {
+        "properties": {
+          "by_label": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Label",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "label_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Type"
+          },
+          "links_inside": {
+            "title": "Links Inside",
+            "type": "integer"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "label_type",
+          "size",
+          "by_label",
+          "links_inside"
+        ],
+        "title": "MapSubtopic",
+        "type": "object"
+      },
+      "MapTopic": {
+        "properties": {
+          "by_label": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Label",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "label_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Type"
+          },
+          "links_inside": {
+            "title": "Links Inside",
+            "type": "integer"
+          },
+          "links_outside": {
+            "title": "Links Outside",
+            "type": "integer"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "subtopics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MapSubtopic"
+            },
+            "title": "Subtopics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "label_type",
+          "size",
+          "by_label",
+          "links_inside",
+          "links_outside"
+        ],
+        "title": "MapTopic",
         "type": "object"
       },
       "MissingLink": {
@@ -2579,6 +2754,52 @@
         "title": "StepEdge",
         "type": "object"
       },
+      "SubtopicEnd": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "SubtopicEnd",
+        "type": "object"
+      },
+      "SubtopicPair": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/SubtopicEnd"
+          },
+          "b": {
+            "$ref": "#/components/schemas/SubtopicEnd"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "count"
+        ],
+        "title": "SubtopicPair",
+        "type": "object"
+      },
       "SubtypeCount": {
         "properties": {
           "label": {
@@ -2721,6 +2942,147 @@
         "title": "TopicClusters",
         "type": "object"
       },
+      "TopicEdge": {
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "by_kind": {
+            "$ref": "#/components/schemas/KindCounts"
+          },
+          "normalized": {
+            "title": "Normalized",
+            "type": "number"
+          },
+          "pairs": {
+            "title": "Pairs",
+            "type": "integer"
+          },
+          "relationships": {
+            "title": "Relationships",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "pairs",
+          "relationships",
+          "by_kind",
+          "normalized"
+        ],
+        "title": "TopicEdge",
+        "type": "object"
+      },
+      "TopicEdgeDetail": {
+        "properties": {
+          "bridges": {
+            "items": {
+              "$ref": "#/components/schemas/BridgeNote"
+            },
+            "title": "Bridges",
+            "type": "array"
+          },
+          "edge": {
+            "$ref": "#/components/schemas/TopicEdge"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/TopicPair"
+            },
+            "title": "Pairs",
+            "type": "array"
+          },
+          "subtopic_pairs": {
+            "items": {
+              "$ref": "#/components/schemas/SubtopicPair"
+            },
+            "title": "Subtopic Pairs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "edge",
+          "pairs",
+          "bridges",
+          "subtopic_pairs"
+        ],
+        "title": "TopicEdgeDetail",
+        "type": "object"
+      },
+      "TopicMap": {
+        "properties": {
+          "edges": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TopicEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/TopicMapSummary",
+            "default": {
+              "linked_pairs": 0,
+              "possible_pairs": 0,
+              "standing_alone": 0,
+              "topics": 0
+            }
+          },
+          "topics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MapTopic"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "title": "TopicMap",
+        "type": "object"
+      },
+      "TopicMapSummary": {
+        "properties": {
+          "linked_pairs": {
+            "default": 0,
+            "title": "Linked Pairs",
+            "type": "integer"
+          },
+          "possible_pairs": {
+            "default": 0,
+            "title": "Possible Pairs",
+            "type": "integer"
+          },
+          "standing_alone": {
+            "default": 0,
+            "title": "Standing Alone",
+            "type": "integer"
+          },
+          "topics": {
+            "default": 0,
+            "title": "Topics",
+            "type": "integer"
+          }
+        },
+        "title": "TopicMapSummary",
+        "type": "object"
+      },
       "TopicNote": {
         "properties": {
           "label": {
@@ -2764,6 +3126,46 @@
           "links"
         ],
         "title": "TopicNote",
+        "type": "object"
+      },
+      "TopicPair": {
+        "description": "Two linked notes, in the direction of their strongest kind of edge.",
+        "properties": {
+          "both_ways": {
+            "default": false,
+            "title": "Both Ways",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "link",
+              "relation",
+              "frontmatter"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "relations": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/NoteRef"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NoteRef"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "kind"
+        ],
+        "title": "TopicPair",
         "type": "object"
       },
       "TreePath": {
@@ -3428,6 +3830,78 @@
           }
         },
         "summary": "Topic Clusters"
+      }
+    },
+    "/api/knowledge/topic-map": {
+      "get": {
+        "description": "Every topic, the largest first, and every two linked topics, the strongest first.",
+        "operationId": "topic_map_api_knowledge_topic_map_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicMap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Topic Map"
+      }
+    },
+    "/api/knowledge/topic-map/edge": {
+      "get": {
+        "description": "What joins two topics: the note pairs, typed relations first, the notes in most of them, and their subtopics.",
+        "operationId": "topic_map_edge_api_knowledge_topic_map_edge_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path of any note in one topic",
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path of any note in one topic",
+              "title": "A",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Vault-relative path of any note in the other topic",
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path of any note in the other topic",
+              "title": "B",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicEdgeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Topic Map Edge"
       }
     },
     "/api/neighbourhood": {

@@ -28,6 +28,17 @@ export const useHubs = (limit = 50) =>
 export const useTopicClusters = () =>
   useQuery({ queryKey: ["knowledge", "topic-clusters"], queryFn: () => getJson<S["TopicClusters"]>("/knowledge/topic-clusters") });
 
+export const useTopicMap = () =>
+  useQuery({ queryKey: ["knowledge", "topic-map"], queryFn: () => getJson<S["TopicMap"]>("/knowledge/topic-map") });
+
+// What joins the topics holding notes `a` and `b`; nothing is fetched without them.
+export const useTopicMapEdge = (a = "", b = "") =>
+  useQuery({
+    queryKey: ["knowledge", "topic-map", "edge", a, b],
+    queryFn: () => getJson<S["TopicEdgeDetail"]>("/knowledge/topic-map/edge", { a, b }),
+    enabled: !!a && !!b,
+  });
+
 export const useHierarchyIndex = () =>
   useQuery({ queryKey: ["knowledge", "hierarchy"], queryFn: () => getJson<S["HierarchyIndex"]>("/knowledge/hierarchy") });
 

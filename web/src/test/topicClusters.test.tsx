@@ -42,7 +42,7 @@ describe("Topic clusters", () => {
     );
     expect(screen.getByRole("link", { name: "5 without links" })).toHaveAttribute("href", "/evaluate/orphans?empty=1");
     const cells = within(screen.getAllByRole("row")[1]).getAllByRole("cell").slice(1).map((c) => c.textContent);
-    expect(cells).toEqual(["4 (29%)", "3", "1", "0", "0", "5", "2"]);
+    expect(cells).toEqual(["4 (29%)", "0", "3", "1", "0", "0", "5", "2", ""]); // no topic map here: Linked topics is blank
   });
 
   it("shows a share below 1% as <1%", async () => {
