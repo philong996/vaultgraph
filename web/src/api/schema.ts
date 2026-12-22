@@ -653,7 +653,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "Crossroads" | "Gateway" | "Border town" | "Side street";
+            kind: "Key connector" | "Main exit" | "Possible connection" | "Local note";
             /** Label */
             label?: string | null;
             /** Linked */

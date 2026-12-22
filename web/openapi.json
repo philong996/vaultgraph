@@ -274,10 +274,10 @@
           },
           "kind": {
             "enum": [
-              "Crossroads",
-              "Gateway",
-              "Border town",
-              "Side street"
+              "Key connector",
+              "Main exit",
+              "Possible connection",
+              "Local note"
             ],
             "title": "Kind",
             "type": "string"

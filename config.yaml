@@ -198,7 +198,8 @@ topics:
 
 bridge_notes:
   # A bridge note's Paths or Spread is high at or above this percentile of all bridge notes' values:
-  # high on both is a Crossroads, Paths only a Gateway, Spread only a Border town, neither a Side street.
+  # high on both is a Key connector, Paths only a Main exit, Spread only a Possible connection,
+  # neither a Local note.
   high_percentile: 75
 
 # Backend API for the web app. Listens on 127.0.0.1 only.

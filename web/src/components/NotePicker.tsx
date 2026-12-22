@@ -3,18 +3,33 @@ import { matchesWords, noteName, searchWords } from "../names";
 
 const SHOWN = 12;
 
-// A note filter you can type into: the notes present in the list (with how many rows
-// each has), matched by every word of the query, with or without accents.
-export function NotePicker({ label, notes, onPick }: { label: string; notes: [string, number][]; onPick: (path: string) => void }) {
+// A filter you can type into: the values present in the list (with how many rows each has),
+// matched by every word of the query, with or without accents. Notes by default; `name` reads
+// another kind of value. With `browse`, the empty box lists every value, to scroll through.
+export function NotePicker({
+  label,
+  notes,
+  onPick,
+  name = noteName,
+  browse = false,
+  none = "No note in the list matches.",
+}: {
+  label: string;
+  notes: [string, number][];
+  onPick: (value: string) => void;
+  name?: (value: string) => string;
+  browse?: boolean;
+  none?: string;
+}) {
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const listId = useId();
   const hits = useMemo(() => {
     const words = searchWords(text);
-    if (!words.length) return [];
-    return notes.filter(([p]) => matchesWords(noteName(p), words)).slice(0, SHOWN);
-  }, [notes, text]);
+    if (!words.length) return browse ? notes : [];
+    return notes.filter(([p]) => matchesWords(name(p), words)).slice(0, browse ? undefined : SHOWN);
+  }, [notes, text, name, browse]);
 
   const pick = (path: string) => {
     setText("");
@@ -72,13 +87,13 @@ export function NotePicker({ label, notes, onPick }: { label: string; notes: [st
                 }}
                 onMouseEnter={() => setActive(i)}
               >
-                <span className="goto-title">{noteName(path)}</span>
+                <span className="goto-title">{name(path)}</span>
                 <span className="goto-folder">{n}</span>
               </li>
             ))}
           </ul>
         ) : null}
-        {open && text.trim() && hits.length === 0 ? <span className="goto-list goto-none">No note in the list matches.</span> : null}
+        {open && text.trim() && hits.length === 0 ? <span className="goto-list goto-none">{none}</span> : null}
       </span>
     </label>
   );

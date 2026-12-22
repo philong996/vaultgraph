@@ -11,7 +11,7 @@ const topic = (label: string): S["TopicRef"] => ({ key: `Evergreen/${label}.md`,
 // High from these, as the API's cutoffs: ranks 1 to 4 are high on Paths, none on Spread.
 const CUTOFFS = { percentile: 75, paths: 0.09, spread: 0.4 };
 const kindOf = (paths: number, spread: number): S["BridgeNote"]["kind"] =>
-  paths >= CUTOFFS.paths ? (spread >= CUTOFFS.spread ? "Crossroads" : "Gateway") : spread >= CUTOFFS.spread ? "Border town" : "Side street";
+  paths >= CUTOFFS.paths ? (spread >= CUTOFFS.spread ? "Key connector" : "Main exit") : spread >= CUTOFFS.spread ? "Possible connection" : "Local note";
 const bridge = (rank: number, note: S["NoteRef"], own: string, connects: [string, S["NoteRef"][]][], more = {}): S["BridgeNote"] => ({
   ...note, label: note.label ?? null, subtype: note.subtype ?? null, rank, topic: topic(own), paths: 0.36 / rank, spread: 0.17, linked: 11,
   kind: kindOf(0.36 / rank, 0.17), connects: connects.map(([t, notes]) => ({ topic: topic(t), notes })), ...more,
@@ -49,7 +49,7 @@ describe("Bridge notes", () => {
     expect(row.getAllByRole("cell").slice(3, 5).map((c) => c.textContent)).toEqual(["Psychology 10 notes", "Tham ái 1 note"]);
     const science = within(list().getAllByRole("row")[3]).getAllByRole("cell");
     expect(science[4].textContent).toBe("Force 5 notesMilesian School 1 note");
-    expect(row.getAllByRole("cell").slice(-3).map((c) => c.textContent)).toEqual(["Gateway", "36.0%", "0.17"]);
+    expect(row.getAllByRole("cell").slice(-3).map((c) => c.textContent)).toEqual(["Main exit", "36.0%", "0.17"]);
     // shaded as the bar of their bucket: Paths 20% or more, the last; Spread 0.1 to under 0.2, the second
     expect(row.getAllByRole("cell").slice(-2).map((c) => c.style.background)).toEqual(["var(--paths-6)", "var(--spread-1)"]);
   });
@@ -70,7 +70,7 @@ describe("Bridge notes", () => {
     expect(kinds).toHaveAttribute("open");
     const table4 = within(screen.getByRole("table", { name: "What the two numbers say together" }));
     expect(table4.getAllByRole("row").slice(1).map((r) => { const c = within(r).getAllByRole("cell"); return [c[0].textContent, c[4].textContent]; })).toEqual([
-      ["Crossroads", "0"], ["Gateway", "4"], ["Border town", "0"], ["Side street", "1"],
+      ["Main exit", "4"], ["Key connector", "0"], ["Possible connection", "0"], ["Local note", "1"],
     ]);
     expect(kinds).toHaveTextContent("at or above the 75th percentile of all bridge notes' values: Paths from 9% (4 notes), Spread from 0.40 (0 notes)");
   });
@@ -84,11 +84,8 @@ describe("Bridge notes", () => {
     let dialog = within(screen.getByRole("dialog", { name: "Science" }));
     const force = within(dialog.getByRole("region", { name: "Psychology to Force" }));
     expect(force.getAllByRole("link").map((a) => a.textContent).filter(Boolean)).toEqual([ // less "Open in Obsidian"
-      "Psychology", "Force", "F1", "F2", "F3", "F4", "F5", "Every linked pair between these topics, on the topic map",
+      "Psychology", "Force", "F1", "F2", "F3", "F4", "F5",
     ]);
-    expect(force.getByRole("link", { name: /on the topic map/ })).toHaveAttribute(
-      "href", "/understand/topic-clusters?edge_a=Evergreen%2FPsychology.md&edge_b=Evergreen%2FForce.md",
-    );
     expect(force.getByText("None: this note is the only one.")).toBeInTheDocument();
     expect(dialog.getByRole("region", { name: "Psychology to Milesian School" })).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Close" }));
@@ -127,36 +124,60 @@ describe("Bridge notes", () => {
     expect(counts("Paths")).toEqual({ "5% to under 10%": "2", "10% to under 20%": "1" });
   });
 
-  it("filters by a range of Paths or Spread, from the select or a bar, and keeps that chart whole", async () => {
+  it("filters by a range of Paths or Spread from a bar, with no select of its own, and keeps that chart whole", async () => {
     const { container } = open();
     await table();
-    expect(options("Paths")).toEqual(["Any", "5–10% (2)", "10–20% (2)", "≥ 20% (1)"]); // low to high, not alphabetical
-    expect(options("Spread")).toEqual(["Any", "0.1–0.2 (5)"]);
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Paths" }), "10-20");
-    expect(ranks()).toEqual(["2", "3"]);
-    expect(where()).toBe(`${PAGE}?paths=10-20`);
+    expect(screen.queryByRole("combobox", { name: "Paths" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Spread" })).toBeNull();
     const bars = (chart: number) => [...container.querySelectorAll(".histogram")[chart].querySelectorAll(".histogram-bin")];
+    await userEvent.click(bars(0)[5]); // the 10–20% bar
+    expect(where()).toBe(`${PAGE}?paths=10-20`);
+    expect(ranks()).toEqual(["2", "3"]);
     expect(bars(0).map((b) => b.classList.contains("faded"))).toEqual([true, true, true, true, true, false, true]);
     expect(within(screen.getByRole("table", { name: "Paths" })).getByText("5% to under 10%").nextSibling).toHaveTextContent("2"); // still all notes
-    await userEvent.click(bars(0)[4]); // the 5–10% bar
-    expect(where()).toBe(`${PAGE}?paths=5-10`);
+    await userEvent.click(bars(0)[4]); // the 5–10% bar instead
     expect(ranks()).toEqual(["4", "5"]);
     await userEvent.click(bars(0)[4]); // again: cleared
     expect(where()).toBe(PAGE);
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Type" }), "Literature");
-    expect(options("Paths")).toEqual(["Any", "5–10% (2)", "10–20% (1)"]);
+    await userEvent.click(bars(1)[1]); // Spread 0.1–0.2
+    expect(where()).toBe(`${PAGE}?spread=0.1-0.2`);
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" })); // clears a bar's filter too
+    expect(where()).toBe(PAGE);
   });
 
-  it("filters by kind, Crossroads first, and sorts by it in that order", async () => {
+  it("filters by the topic a note is in, and by a topic it links to, typed or picked from the list", async () => {
     open();
     await table();
-    expect(options("Kind")).toEqual(["Any", "Gateway (4)", "Side street (1)"]);
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Kind" }), "Side street");
+    const box = (name: string) => screen.getByRole("combobox", { name });
+    const listed = () => within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
+    await userEvent.click(box("To")); // the empty box lists every topic, with its count
+    expect(listed()).toEqual(["Force3", "Milesian School1", "Psychology1", "Tham ái1"]);
+    await userEvent.type(box("To"), "for");
+    expect(listed()).toEqual(["Force3"]);
+    await userEvent.keyboard("{Enter}");
+    expect(ranks()).toEqual(["3", "4", "5"]); // Science links to Force and to Milesian School
+    expect(where()).toBe(`${PAGE}?to=Force`);
+    expect(screen.getByRole("button", { name: "Remove To filter" }).parentElement).toHaveTextContent("To Force");
+    await userEvent.type(box("From"), "spark");
+    await userEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /Spark/ }));
+    expect(ranks()).toEqual(["4", "5"]);
+    expect(where()).toBe(`${PAGE}?to=Force&from=Spark`);
+    await userEvent.click(screen.getByRole("button", { name: "Remove To filter" }));
+    expect(where()).toBe(`${PAGE}?from=Spark`);
+    await userEvent.type(box("To"), "tham ai"); // without accents
+    expect(screen.getByText("Nothing in the list matches.")).toBeInTheDocument(); // Spark's notes don't link to Tham ái
+  });
+
+  it("filters by kind, Key connector first, and sorts by it in that order", async () => {
+    open();
+    await table();
+    expect(options("Kind")).toEqual(["Any", "Main exit (4)", "Local note (1)"]);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Kind" }), "Local note");
     expect(ranks()).toEqual(["5"]);
-    expect(where()).toBe(`${PAGE}?kind=Side+street`);
+    expect(where()).toBe(`${PAGE}?kind=Local+note`);
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await userEvent.click(list().getByRole("button", { name: /^Kind/ }));
-    expect(ranks()).toEqual(["1", "2", "3", "4", "5"]); // Gateway before Side street
+    expect(ranks()).toEqual(["1", "2", "3", "4", "5"]); // Main exit before Local note
   });
 
   it("filters by type, then subtype, and keeps the ranks", async () => {

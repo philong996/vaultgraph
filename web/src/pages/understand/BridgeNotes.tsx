@@ -27,8 +27,6 @@ const TopicCount = ({ t, n }: { t: S["TopicRef"]; n: number }) => (
     <TopicLink t={t} /> <span className="muted topic-count">{notes(n)}</span>
   </>
 );
-const edgeUrl = (a: string, b: string) =>
-  `/understand/topic-clusters?${new URLSearchParams({ edge_a: a, edge_b: b })}`; // the topic map's panel for the pair
 
 // The open window lives in the URL, so a reload or a copied link reopens it and Back closes it.
 function useDetail() {
@@ -89,9 +87,6 @@ function BridgeDetail({ row, rows, onOpen, onClose }: { row: BridgeNoteRow; rows
               ) : (
                 <p className="muted">None: this note is the only one.</p>
               )}
-              <p>
-                <Link to={edgeUrl(row.topic.key, c.topic.key)}>Every linked pair between these topics, on the topic map</Link>
-              </p>
             </section>
           );
         })}
@@ -182,17 +177,12 @@ const Frac = ({ top, bottom }: { top: ReactNode; bottom: ReactNode }) => (
 );
 
 // What the two values mean, closed until asked for.
-// The four kinds, from which of the two values are high.
+// The four kinds, from which of the two values are high; Main exit first, as the one most worth acting on.
 const KINDS: { name: S["BridgeNote"]["kind"]; paths: boolean; spread: boolean; says: string }[] = [
-  { name: "Crossroads", paths: true, spread: true, says: "Several topics meet here, and many routes depend on it. Keep it in good shape." },
-  {
-    name: "Gateway",
-    paths: true,
-    spread: false,
-    says: "Rooted in its own topic, but its few links out carry many routes. Another link between those topics would help.",
-  },
-  { name: "Border town", paths: false, spread: true, says: "Sits between topics, but most routes go other ways. A good place to look for new connections." },
-  { name: "Side street", paths: false, spread: false, says: "A small way out of its topic that few routes use." },
+  { name: "Main exit", paths: true, spread: false, says: "One topic's main door to another. Add a second door." },
+  { name: "Key connector", paths: true, spread: true, says: "Topics meet here and many routes need it. Improve this note first." },
+  { name: "Possible connection", paths: false, spread: true, says: "Between topics, but not essential. Look here for new ideas." },
+  { name: "Local note", paths: false, spread: false, says: "Mostly one topic. No action needed." },
 ];
 
 // Where high starts, from the API: the same percentile for both values.
@@ -250,8 +240,8 @@ function HowToRead() {
 function Kinds({ data }: { data?: S["BridgeNotes"] }) {
   return (
     <details className="how-to-read">
-      <summary>Kinds of bridge: Crossroads, Gateway, Border town, Side street</summary>
-      <p>Together the two values make four kinds of bridge, named like places on a road map.</p>
+      <summary>Kinds of bridge: Key connector, Main exit, Possible connection, Local note</summary>
+      <p>Together the two values make four kinds of bridge.</p>
       <p>{highText(data)}</p>
       <table>
         <caption className="visually-hidden">What the two numbers say together</caption>

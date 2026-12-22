@@ -24,6 +24,8 @@ export interface FilterDef<Row> {
   clears?: string[]; // filters that depend on this one, cleared when it changes
   pick?: boolean; // note: also offer a box to type a note into, not only links that set it
   order?: string[]; // value: the options in this order (ranges low to high), not alphabetical
+  search?: boolean; // value: a box to type into, for a long list of values, instead of a select
+  hidden?: boolean; // set elsewhere on the page (a chart), so no control here; still cleared by Clear filters
 }
 
 export type Filter = Partial<Record<string, string>>;

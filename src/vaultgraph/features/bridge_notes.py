@@ -10,8 +10,8 @@ to the topic map's. Two values describe each note, for any type of note:
 
 Each note also gets a kind from the two together: a value is high at or above a percentile
 (`bridge_notes.high_percentile`) of all bridge notes' values, so the kinds follow the vault as it
-grows. High on both is a Crossroads, Paths only a Gateway, Spread only a Border town, neither a
-Side street.
+grows. High on both is a Key connector, Paths only a Main exit, Spread only a Possible
+connection, neither a Local note.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class Connection(BaseModel):
     notes: list[NoteRef]  # by title
 
 
-Kind = Literal["Crossroads", "Gateway", "Border town", "Side street"]
+Kind = Literal["Key connector", "Main exit", "Possible connection", "Local note"]
 
 
 class BridgeNote(NoteRef):
@@ -96,8 +96,8 @@ def cutoff(values: list[float], percentile: int) -> float:
 def kind(paths: float, spread: float, cut: Cutoffs) -> Kind:
     high_paths, high_spread = paths >= cut.paths, spread >= cut.spread
     if high_paths:
-        return "Crossroads" if high_spread else "Gateway"
-    return "Border town" if high_spread else "Side street"
+        return "Key connector" if high_spread else "Main exit"
+    return "Possible connection" if high_spread else "Local note"
 
 
 def bridge_notes(clusters: TopicClusters, pairs: Pairs, scores: dict[str, float], percentile: int = 75) -> BridgeNotes:

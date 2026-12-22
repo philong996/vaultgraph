@@ -85,10 +85,10 @@ def test_the_cutoff_is_the_smallest_value_at_or_above_the_percentile():
 
 def test_the_kind_comes_from_which_values_are_high():
     cut = Cutoffs(percentile=75, paths=0.05, spread=0.4)
-    assert kind(0.05, 0.4, cut) == "Crossroads"  # at the cutoff counts as high
-    assert kind(0.2, 0.1, cut) == "Gateway"
-    assert kind(0.01, 0.5, cut) == "Border town"
-    assert kind(0.049, 0.39, cut) == "Side street"
+    assert kind(0.05, 0.4, cut) == "Key connector"  # at the cutoff counts as high
+    assert kind(0.2, 0.1, cut) == "Main exit"
+    assert kind(0.01, 0.5, cut) == "Possible connection"
+    assert kind(0.049, 0.39, cut) == "Local note"
 
 
 def test_each_note_gets_its_kind_from_the_cutoffs_of_all_bridge_notes():
@@ -96,7 +96,7 @@ def test_each_note_gets_its_kind_from_the_cutoffs_of_all_bridge_notes():
     assert r.cutoffs is not None and r.cutoffs.percentile == 75
     assert r.cutoffs.paths == cutoff([b.paths for b in r.rows], 75)
     assert r.cutoffs.spread == cutoff([b.spread for b in r.rows], 75)
-    assert {b.kind for b in r.rows} >= {"Crossroads", "Side street"}
+    assert {b.kind for b in r.rows} >= {"Key connector", "Local note"}
     for b in r.rows:
         assert b.kind == kind(b.paths, b.spread, r.cutoffs), b.title
     assert bridge_notes(CLUSTERS, [], {}).cutoffs is None

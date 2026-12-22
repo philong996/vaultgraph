@@ -36,24 +36,28 @@ export const SPREAD = metric("spread", [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6], (x) =>
 
 export const bucketOf = (m: Metric, r: BridgeNoteRow): number => binOf(r[m.key], m.edges);
 
+// Set by clicking a bar of the metric's histogram, so it has no select of its own.
 const byBucket = (m: Metric, label: string): FilterDef<BridgeNoteRow> => ({
   key: m.key,
   label,
   kind: "value",
+  hidden: true,
   of: (r) => m.buckets[bucketOf(m, r)].key,
   show: (k) => m.buckets.find((b) => b.key === k)?.label ?? k,
   order: m.buckets.map((b) => b.key),
 });
 
-// Crossroads first: high on both values, then Paths only, Spread only, neither.
-export const KIND_ORDER: BridgeNoteRow["kind"][] = ["Crossroads", "Gateway", "Border town", "Side street"];
+// Key connector first: high on both values, then Paths only, Spread only, neither.
+export const KIND_ORDER: BridgeNoteRow["kind"][] = ["Key connector", "Main exit", "Possible connection", "Local note"];
 
 export const FILTERS: FilterDef<BridgeNoteRow>[] = [
   { key: "label", label: "Type", kind: "value", of: (r) => r.label ?? "", clears: ["subtype"] },
   { key: "subtype", label: "Subtype", kind: "value", of: (r) => r.subtype ?? list.NO_SUBTYPE },
+  { key: "from", label: "From", kind: "value", search: true, of: (r) => r.topic.label },
+  { key: "to", label: "To", kind: "value", search: true, of: (r) => r.connects.map((c) => c.topic.label) }, // any of them
+  { key: "kind", label: "Kind", kind: "value", of: (r) => r.kind, order: KIND_ORDER },
   byBucket(PATHS, "Paths"),
   byBucket(SPREAD, "Spread"),
-  { key: "kind", label: "Kind", kind: "value", of: (r) => r.kind, order: KIND_ORDER },
 ];
 
 export const readFilter = (params: URLSearchParams): Filter => list.readFilter(FILTERS, params);

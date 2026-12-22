@@ -42,11 +42,30 @@ export function FilterBar<Row>({ defs, rows, f }: { defs: FilterDef<Row>[]; rows
           <NotePicker key={d.key} label={d.label} notes={options(defs, rows, f, d.key)} onPick={(path) => set(d.key, path)} />
         ))}
       {defs
-        .filter((d) => d.kind !== "note")
+        .filter((d) => d.kind !== "note" && !d.hidden)
         .map((d) => {
           const opts = d.kind === "value" ? options(defs, rows, f, d.key) : [];
           const show = d.show ?? ((v: string) => v);
           const current = f[d.key];
+          if (d.search)
+            return current ? (
+              <span key={d.key} className="filter-chip">
+                <span className="filter-chip-label">{d.label}</span> {show(current)}
+                <button type="button" aria-label={`Remove ${d.label} filter`} title="Remove" onClick={() => set(d.key, "")}>
+                  ✕
+                </button>
+              </span>
+            ) : (
+              <NotePicker
+                key={d.key}
+                label={d.label}
+                notes={opts}
+                onPick={(v) => set(d.key, v)}
+                name={show}
+                browse
+                none="Nothing in the list matches."
+              />
+            );
           return (
             <label key={d.key} className={`filter-field${current ? " on" : ""}`}>
               <span>{d.label}</span>
