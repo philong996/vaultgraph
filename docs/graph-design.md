@@ -134,7 +134,7 @@ Typed relation types map one-to-one from the vault vocabulary by upper-casing an
 
 `INSTANCE_OF`, `BELONG_TO`, `CONTRIBUTE_TO`, `SUPPORT`, `LEAD_TO`, `EXPLAIN_FOR`, `COMPETE_WITH`, `SIMILAR_TO`, `OPPOSITE_TO`, `DEPEND_ON`, `COME_FROM`, `RAISE_QUESTION`, `ANALOGOUS_TO`
 
-Books and courses link to their chapters with plain links, so there is no chapter relation. PageRank ranks a note by the links into it, so a book that links to every chapter doesn't rise among the hub notes; bridge notes (not built yet) leave out Literature `book` and `course` notes, whose links to their chapters would inflate betweenness.
+Books and courses link to their chapters with plain links, so there is no chapter relation. PageRank ranks a note by the links into it, so a book that links to every chapter doesn't rise among the hub notes. Betweenness has no direction, so those links do raise a book's score; bridge notes still include books and courses, as leaving them out would hide links between topics that were written on purpose, and few of them rank high.
 
 Each vocabulary relation also has an entry in `relations.compass`, which places it around a note on the note page and in the `note_compass` tool (its side, its name read from each end, its question); the settings don't load if the two lists differ.
 
@@ -300,7 +300,7 @@ All projections read the domain graph only. Subject graph edges are inferred and
 | Name | Nodes | Relationships | Used for |
 | --- | --- | --- | --- |
 | `links_directed` | `:Note` | `:LINKS_TO` (directed, weight = `count`) | PageRank, hub notes |
-| `links_undirected` | `:Note` with a link; for betweenness and bridge notes (not built yet), less Literature `book` and `course` notes | Each linked pair once, undirected, over `:LINKS_TO`, typed relations, and frontmatter edges; weight = `topics.typed_weight` for a typed relation, else 1 | Leiden, betweenness, bridge notes |
+| `links_undirected` | `:Note` with a link | Each linked pair once, undirected, over `:LINKS_TO`, typed relations, and frontmatter edges; weight = `topics.typed_weight` for a typed relation, else 1 (betweenness ignores the weight: GDS would read it as a distance) | Leiden, betweenness, bridge notes |
 | `hierarchy` | `:Note` | The relations in `relations.hierarchy`: `:BELONG_TO`, `:INSTANCE_OF`, `:CONTRIBUTE_TO` (directed, child to parent) | Hierarchy view, cycle detection |
 
 ## Example queries

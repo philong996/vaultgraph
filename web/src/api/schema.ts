@@ -98,6 +98,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge/bridge-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bridge Notes
+         * @description Every note linked to another topic, those on most shortest paths first. Returned whole, filtered in the browser.
+         */
+        get: operations["bridge_notes_api_knowledge_bridge_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge/hierarchy": {
         parameters: {
             query?: never;
@@ -625,6 +645,49 @@ export interface components {
             /** Unlinked Similar */
             unlinked_similar: number;
         };
+        /** BridgeNote */
+        BridgeNote: {
+            /** Connects */
+            connects: components["schemas"]["Connection"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "Crossroads" | "Gateway" | "Border town" | "Side street";
+            /** Label */
+            label?: string | null;
+            /** Linked */
+            linked: number;
+            /** Path */
+            path: string;
+            /** Paths */
+            paths: number;
+            /** Rank */
+            rank: number;
+            /** Spread */
+            spread: number;
+            /** Subtype */
+            subtype?: string | null;
+            /** Title */
+            title: string;
+            topic: components["schemas"]["TopicRef"];
+        };
+        /** BridgeNotes */
+        BridgeNotes: {
+            cutoffs?: components["schemas"]["Cutoffs"] | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Ranked
+             * @default 0
+             */
+            ranked: number;
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["BridgeNote"][];
+        };
         /** Check */
         Check: {
             /** Name */
@@ -745,6 +808,27 @@ export interface components {
              * @enum {string}
              */
             side: "north" | "south" | "west" | "east";
+        };
+        /**
+         * Connection
+         * @description Another topic, and its notes that a bridge note is linked with.
+         */
+        Connection: {
+            /** Notes */
+            notes: components["schemas"]["NoteRef"][];
+            topic: components["schemas"]["TopicRef"];
+        };
+        /**
+         * Cutoffs
+         * @description Where high starts: the smallest value at or above the percentile of all bridge notes.
+         */
+        Cutoffs: {
+            /** Paths */
+            paths: number;
+            /** Percentile */
+            percentile: number;
+            /** Spread */
+            spread: number;
         };
         /** DuplicateTitle */
         DuplicateTitle: {
@@ -1705,6 +1789,13 @@ export interface components {
             source: components["schemas"]["NoteRef"];
             target: components["schemas"]["NoteRef"];
         };
+        /** TopicRef */
+        TopicRef: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
         /** TreePath */
         TreePath: {
             /** Ancestors */
@@ -1851,6 +1942,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    bridge_notes_api_knowledge_bridge_notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeNotes"];
                 };
             };
         };

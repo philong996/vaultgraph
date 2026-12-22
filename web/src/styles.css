@@ -791,6 +791,42 @@ th button:hover {
 }
 
 /* A group of rows: its header is one button that collapses them. */
+/* A truncated column: max-width 0 lets the cell keep its share of the table instead of growing
+   to fit one long line. */
+td.truncate {
+  max-width: 0;
+}
+
+td.truncate .note-link {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+td.truncate .note-link > a:not(.obsidian) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+td.truncate .note-link > * {
+  flex-shrink: 0;
+}
+
+td.truncate .note-link > a:not(.obsidian) {
+  flex-shrink: 1;
+}
+
+tbody tr.clickable {
+  cursor: pointer;
+}
+
+tbody tr.clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 tbody tr.group-row td {
   background: var(--band);
   font-weight: 600;
@@ -2939,6 +2975,291 @@ body.dialog-open {
 .map-alone li p {
   font-size: var(--step--1);
   margin: 0;
+}
+
+/* An explanation above a table, closed until asked for. */
+.how-to-read {
+  max-width: 46rem;
+  margin: 0.4rem 0 1rem;
+}
+
+.how-to-read > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.how-to-read dt {
+  margin-top: 0.7rem;
+  font-weight: 600;
+}
+
+.how-to-read dd {
+  margin: 0.15rem 0 0;
+}
+
+.how-to-read dd p {
+  margin: 0.3rem 0;
+}
+
+.formula {
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-size: var(--step-1);
+  line-height: 2.6;
+  margin: 0.4rem 0 !important;
+}
+
+.formula var {
+  font-style: italic;
+}
+
+.formula sub,
+.formula sup {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+.frac {
+  display: inline-grid;
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.35;
+  margin: 0 0.15em;
+}
+
+.frac > span + span {
+  border-top: 1px solid currentColor;
+  padding-top: 0.1em;
+}
+
+.frac > span:first-child {
+  padding: 0 0.3em 0.1em;
+}
+
+.how-to-read table {
+  margin-top: 0.6rem;
+}
+
+.how-to-read > p {
+  margin: 0.4rem 0;
+}
+
+.how-to-read + .how-to-read {
+  margin-top: -0.6rem;
+}
+
+.how-to-read td:first-child {
+  white-space: nowrap;
+}
+
+/* One ramp per metric on Bridge notes, a step per bucket of its histogram: from gray at the lowest
+   bucket to full colour at the highest, light to dark (dark to light on the dark theme), each with
+   the text colour that reads on it. Checked for even lightness steps, one hue in the coloured steps,
+   and contrast with the background. */
+:root {
+  --paths-0: #acacac;
+  --paths-ink-0: var(--ink);
+  --paths-1: #8d9aaa;
+  --paths-ink-1: var(--ink);
+  --paths-2: #6e87a7;
+  --paths-ink-2: var(--ink);
+  --paths-3: #4f74a3;
+  --paths-ink-3: #ffffff;
+  --paths-4: #2e609d;
+  --paths-ink-4: #ffffff;
+  --paths-5: #014b95;
+  --paths-ink-5: #ffffff;
+  --paths-6: #013a76;
+  --paths-ink-6: #ffffff;
+  --spread-0: #aeaeae;
+  --spread-ink-0: var(--ink);
+  --spread-1: #aa968b;
+  --spread-ink-1: var(--ink);
+  --spread-2: #a47e69;
+  --spread-ink-2: var(--ink);
+  --spread-3: #9d6546;
+  --spread-ink-3: #ffffff;
+  --spread-4: #944c1d;
+  --spread-ink-4: #ffffff;
+  --spread-5: #803901;
+  --spread-ink-5: #ffffff;
+  --spread-6: #672c00;
+  --spread-ink-6: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paths-0: #5d5d5d;
+    --paths-ink-0: #ffffff;
+    --paths-1: #667280;
+    --paths-ink-1: #ffffff;
+    --paths-2: #6f86a4;
+    --paths-ink-2: #141a18;
+    --paths-3: #779bc9;
+    --paths-ink-3: #141a18;
+    --paths-4: #7eb0ef;
+    --paths-ink-4: #141a18;
+    --paths-5: #99c5fe;
+    --paths-ink-5: #141a18;
+    --paths-6: #bedafe;
+    --paths-ink-6: #141a18;
+    --spread-0: #5d5d5d;
+    --spread-ink-0: #ffffff;
+    --spread-1: #7f6c62;
+    --spread-ink-1: #ffffff;
+    --spread-2: #a17b66;
+    --spread-ink-2: #141a18;
+    --spread-3: #c38968;
+    --spread-ink-3: #141a18;
+    --spread-4: #e6976a;
+    --spread-ink-4: #141a18;
+    --spread-5: #feab7d;
+    --spread-ink-5: #141a18;
+    --spread-6: #fecbaf;
+    --spread-ink-6: #141a18;
+  }
+}
+
+/* A small histogram: bars from the baseline, the largest count at the top left, a tooltip on hover. */
+.histogram {
+  margin: 0;
+  min-width: 0;
+}
+
+.histogram figcaption {
+  font-size: var(--step--1);
+  margin-bottom: 0.4rem;
+}
+
+.histogram-plot,
+.histogram-axis {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+}
+
+.histogram-plot {
+  position: relative;
+  height: 6rem;
+  align-items: end;
+  border-bottom: 1px solid var(--rule-strong);
+  padding-top: 1.4rem;
+}
+
+.histogram-max {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.histogram-bin {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  outline: none;
+}
+
+.histogram-bar {
+  width: 100%;
+  min-height: 1px;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+}
+
+.histogram-bin.pickable {
+  cursor: pointer;
+}
+
+.histogram-bin.faded .histogram-bar {
+  opacity: 0.3;
+}
+
+.histogram-bin.shown .histogram-bar {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.histogram-tip {
+  position: absolute;
+  top: -0.35rem;
+  z-index: 2;
+  white-space: nowrap;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--frame);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.histogram-axis {
+  margin-top: 0.25rem;
+  font-size: 0.7rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bridge-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 22rem));
+  gap: 1rem 2.5rem;
+  margin: 0.6rem 0 1rem;
+}
+
+/* Bridge notes: the other topics, one per line; the window, a section per pair of topics. */
+td .topic-count {
+  white-space: nowrap;
+  font-size: var(--step--1);
+}
+
+.bridge-to {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bridge-detail > p {
+  margin-top: 0;
+}
+
+.bridge-detail section {
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+
+.bridge-detail h3 {
+  margin: 0;
+  font-size: var(--step-0);
+}
+
+.bridge-detail h4 {
+  margin: 0.8rem 0 0.3rem;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.bridge-detail ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.bridge-detail .link-button {
+  font-size: inherit;
+}
+
+.bridge-detail li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
 }
 
 /* The matrix: its own table look, without the stripes and hover of the lists. */

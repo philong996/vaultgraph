@@ -39,6 +39,9 @@ export const useTopicMapEdge = (a = "", b = "") =>
     enabled: !!a && !!b,
   });
 
+export const useBridgeNotes = () =>
+  useQuery({ queryKey: ["knowledge", "bridge-notes"], queryFn: () => getJson<S["BridgeNotes"]>("/knowledge/bridge-notes") });
+
 export const useHierarchyIndex = () =>
   useQuery({ queryKey: ["knowledge", "hierarchy"], queryFn: () => getJson<S["HierarchyIndex"]>("/knowledge/hierarchy") });
 

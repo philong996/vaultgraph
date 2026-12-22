@@ -23,6 +23,7 @@ export interface FilterDef<Row> {
   no?: string; // how "no" reads ("with content")
   clears?: string[]; // filters that depend on this one, cleared when it changes
   pick?: boolean; // note: also offer a box to type a note into, not only links that set it
+  order?: string[]; // value: the options in this order (ranges low to high), not alphabetical
 }
 
 export type Filter = Partial<Record<string, string>>;
@@ -87,5 +88,6 @@ export function options<Row>(defs: FilterDef<Row>[], rows: Row[], f: Filter, key
     const v = def.of(r);
     for (const x of Array.isArray(v) ? v : [v]) if (typeof x === "string" && x) counts.set(x, (counts.get(x) ?? 0) + 1);
   }
-  return [...counts].sort((a, b) => a[0].localeCompare(b[0]));
+  const at = (v: string) => def.order?.indexOf(v) ?? -1;
+  return [...counts].sort((a, b) => (def.order ? at(a[0]) - at(b[0]) : a[0].localeCompare(b[0])));
 }

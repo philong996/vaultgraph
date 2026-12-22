@@ -10,6 +10,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from vaultgraph.features.bridge_notes import BridgeNote, BridgeNotes, Connection, Cutoffs, TopicRef
 from vaultgraph.features.common import EdgeNote, NoteRef
 from vaultgraph.features.compass import Compass, CompassRow, CompassSide
 from vaultgraph.features.edges import EdgeRow
@@ -49,6 +50,7 @@ __all__ = [
     "Topic", "TopicClusters", "TopicNote",
     "KindCounts", "MapSubtopic", "MapTopic", "SubtopicEnd", "SubtopicPair", "TopicEdge", "TopicEdgeDetail", "TopicEdgeNote", "TopicMap",
     "TopicMapSummary", "TopicPair",
+    "BridgeNote", "BridgeNotes", "Connection", "Cutoffs", "TopicRef",
 ]
 
 

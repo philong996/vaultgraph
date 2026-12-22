@@ -196,6 +196,11 @@ topics:
   min_size: 5        # in every layer, smaller groups are counted but not listed as topics
   seed: 1            # fixed, so every run on the same graph gives the same topics
 
+bridge_notes:
+  # A bridge note's Paths or Spread is high at or above this percentile of all bridge notes' values:
+  # high on both is a Crossroads, Paths only a Gateway, Spread only a Border town, neither a Side street.
+  high_percentile: 75
+
 # Backend API for the web app. Listens on 127.0.0.1 only.
 api:
   port: 8765

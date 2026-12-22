@@ -286,6 +286,13 @@ class TopicsConfig(BaseModel):
         return self
 
 
+class BridgeNotesConfig(BaseModel):
+    """Bridge notes: the kind of each note, from where its Paths and Spread fall among all of them."""
+
+    # A value is high at or above this percentile of the bridge notes' values, for both metrics.
+    high_percentile: int = Field(75, ge=1, le=99)
+
+
 class ApiConfig(BaseModel):
     """`vaultgraph serve`. The host is always 127.0.0.1 (local only: see docs/architecture.md, Principles)."""
 
@@ -338,6 +345,7 @@ class Settings(BaseModel):
     blocks: BlocksConfig = Field(default_factory=BlocksConfig)
     paths: PathsConfig = Field(default_factory=PathsConfig)
     topics: TopicsConfig = Field(default_factory=TopicsConfig)
+    bridge_notes: BridgeNotesConfig = Field(default_factory=BridgeNotesConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
     mcp: McpConfig = Field(default_factory=McpConfig)
     output_dir: Path = Path("output")

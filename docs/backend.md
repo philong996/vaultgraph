@@ -5,7 +5,7 @@ The two servers over the feature functions: the HTTP JSON API that the web app c
 ## Shared by both servers
 - **A `Runtime`** (`src/vaultgraph/runtime.py`) holds what a server keeps for its life: the settings, one read-only Neo4j client with short timeouts, the embedder, and the caches (the all-pairs pass behind missing links, and the block evaluation), keyed by a graph stamp so a `sync` or `embed` shows on the next request.
 - **Nothing is computed at start-up**, and a Neo4j that is down doesn't stop the start.
-- **Read-only.** The client runs every query in a read transaction, so a write fails instead of happening. GDS's in-memory projection for hubs and topic clusters is allowed there.
+- **Read-only.** The client runs every query in a read transaction, so a write fails instead of happening. GDS's in-memory projection for hubs, topic clusters, and bridge notes is allowed there.
 - **Local only.** Both listen on `127.0.0.1` and refuse a `Host` header other than their own, against DNS rebinding. Neither has authentication, so neither is exposed to a network.
 
 | Resource | Lifetime | Notes |
@@ -38,7 +38,7 @@ src/vaultgraph/api/
     ├── health.py         # system status (not a feature)
     ├── graph_health.py, most_wanted.py, orphans.py, open_questions.py
     ├── reading_gap.py    # the reading gap, a note's blocks and their evaluation
-    ├── topic_clusters.py, topic_map.py, hubs.py, hierarchy.py, inference.py, relationship.py
+    ├── topic_clusters.py, topic_map.py, bridge_notes.py, hubs.py, hierarchy.py, inference.py, relationship.py
     ├── missing_links.py  # similar notes, missing links, recall
     ├── search.py
     └── note.py, compass.py, neighbourhood.py, find.py, edges.py
@@ -76,6 +76,7 @@ Shared shapes:
 | Hierarchy | `GET /api/knowledge/hierarchy` → `HierarchyIndex`: one row per tree (root, size, depth, last change) and the cycles. `GET /api/knowledge/hierarchy/focus?path=&root=&down=` → `HierarchyFocus`: every path from a root to the note (each with its ancestors and their siblings, and the note's siblings), the one to `root` selected (else the largest tree), the notes below it `down` levels deep (every level when left out), `truncated` where more lie deeper; `404` for an unknown note. `GET /api/knowledge/hierarchy/search?q=&limit=` → `HierarchyHit[]`: notes by title, an exact match first, then notes in a tree, each with its trees, size, and default root and level |
 | Topic clusters | `GET /api/knowledge/topic-clusters` → `TopicClusters`: every topic, the largest first, with its `key` (its most linked note), label, counts by type, links inside and outside, notes, and, when it is split, its `subtopics` (the same shape) and how many notes are in none; and how many notes are in a topic, in small groups, and without links. `200` with `error` set without GDS; cached until a sync or embed changes the graph |
 | Topic map | `GET /api/knowledge/topic-map` → `TopicMap`: every topic without its notes, its subtopics with their size, counts by type, and links inside, every two linked topics, the strongest first (`pairs`, the linked note pairs; `relationships`, every edge between those notes, and `by_kind`; `normalized`, the pairs by the square root of the two sizes multiplied), and the totals. `200` with `error` set without GDS. `GET /api/knowledge/topic-map/edge?a=&b=` → `TopicEdgeDetail`: what joins the topics holding notes `a` and `b`: the note pairs (one row each, typed relations first, then frontmatter edges, then links), the 5 notes in most of them, and the 3 subtopic pairs with most; `404` when the notes aren't in two linked topics. Both cached with the topics |
+| Bridge notes | `GET /api/knowledge/bridge-notes` → `BridgeNotes`: every note linked to another topic, by `rank`, with its topic, `paths` (the share of all pairs of other linked notes whose shortest path runs through it), `spread` (0 to 1), `connects` (the other topics, each with the notes at the other end), and `kind`; `cutoffs`, where high starts for each value (the smallest value at or above the `bridge_notes.high_percentile` percentile, 75); `ranked`, how many notes have a link. Returned whole, so the browser filters by type and subtype. `200` with `error` set without GDS; cached with the topics |
 | Notes and edges | One note with its edges, its compass (`GET /api/note/compass?path=`), its neighbourhood, find notes by title, every note (`/api/notes/all`), every edge (`/api/edges/all`) |
 | Search | `GET /api/search?q=&mode=&limit=&type=&subtype=` → `ChunkHit[]`: vector (`mode=vector`) or full-text (`mode=text`) search over chunks, the best chunk per note; `type` and `subtype` keep one kind of note, as on `/api/knowledge/hubs` and `/api/knowledge/orphans` (the hubs keep their vault-wide `rank`) |
 | Paths | `GET /api/path?a=&b=&hops=` → `PathExplanation`: the distance (up to `paths.search_hops`), the shortest paths over every edge up to `hops` (default `paths.max_hops`), typed-richest first, at most `paths.max_paths` with the rest counted, a typed-only path when it isn't among them, and whether each end has links; each step lists its edges with their direction and evidence |

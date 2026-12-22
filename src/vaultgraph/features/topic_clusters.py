@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from pydantic import BaseModel
 
@@ -134,17 +135,23 @@ def build_topics(communities: dict[str, int], notes: Rows, pairs: Pairs, min_siz
     )
 
 
+@contextmanager
+def links_graph(client: GraphClient, settings: Settings, paths: list[str] | None = None) -> Iterator[str]:
+    """The name of a temporary GDS graph of the linked pairs, of every note or of `paths`; dropped at the end."""
+    graph = f"vaultgraph-topics-{uuid.uuid4().hex[:12]}"
+    try:
+        client.run_cypher(load_query("topic_clusters/project"), graph=graph, typed_weight=settings.topics.typed_weight,
+                          typed=[relation_type(r) for r in settings.relations.vocabulary], paths=paths)
+        yield graph
+    finally:
+        drop_gds_graph(client, graph)
+
+
 def communities_of(client: GraphClient, settings: Settings, gamma: float, paths: list[str] | None = None) -> dict[str, int]:
     """Each linked note's group, from Leiden on a temporary GDS graph: of every note, or of
     `paths` and the links between them."""
-    cfg = settings.topics
-    graph = f"vaultgraph-topics-{uuid.uuid4().hex[:12]}"
-    try:
-        client.run_cypher(load_query("topic_clusters/project"), graph=graph, typed_weight=cfg.typed_weight,
-                          typed=[relation_type(r) for r in settings.relations.vocabulary], paths=paths)
-        rows = client.run_cypher(load_query("topic_clusters/leiden"), graph=graph, gamma=gamma, seed=cfg.seed)
-    finally:
-        drop_gds_graph(client, graph)
+    with links_graph(client, settings, paths) as graph:
+        rows = client.run_cypher(load_query("topic_clusters/leiden"), graph=graph, gamma=gamma, seed=settings.topics.seed)
     return {r["path"]: r["community"] for r in rows}
 
 

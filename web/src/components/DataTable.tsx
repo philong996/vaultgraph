@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useMemo, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { matchesWords, searchWords } from "../names";
 import { Chevron } from "./Chevron";
@@ -12,6 +12,9 @@ export interface Column<T> {
   filterText?: (row: T) => string; // more text the filter box matches, not shown
   filterable?: boolean; // matched by the filter box; default: text columns
   nowrap?: boolean; // short values such as a subtype
+  truncate?: boolean; // one line, cut with … to the column's width; the full text in its tooltip
+  width?: string; // the column's share of the table, such as "22%"; others share the rest
+  cellStyle?: (row: T) => CSSProperties; // a style for the whole cell, such as a shade by value
   sortable?: boolean; // default true; false for a column of actions, such as a link
 }
 
@@ -35,6 +38,7 @@ interface Props<T> {
   pageSize?: number; // show this many rows per page, with the page in the URL; default: every row
   groups?: RowGroup[]; // every row is in one; sorting keeps their order, and there are no pages
   unit?: string; // what a group's rows are, for its count: "20 notes"
+  onRowClick?: (row: T) => void; // a click on a row, or Enter on it, outside its links and buttons
 }
 
 const GROUP_INDENT = 2.6; // rem per level of groups: past the chevron, and in from the header's text
@@ -43,7 +47,7 @@ const allKeys = (groups: RowGroup[]): string[] => groups.flatMap((g) => [g.key, 
 
 // Every feature table: sort by a column, filter by text, a row count, and pages when asked;
 // sort, filter, and page live in the URL.
-export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty = "Nothing here.", caption, pageSize: rowsPerPage, groups, unit = "row" }: Props<T>) {
+export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty = "Nothing here.", caption, pageSize: rowsPerPage, groups, unit = "row", onRowClick }: Props<T>) {
   const [params, setParams] = useSearchParams();
   const pageSize = groups ? undefined : rowsPerPage;
   const [expanded, setExpanded] = useState<Set<string>>(new Set()); // group keys; every group starts collapsed
@@ -110,13 +114,28 @@ export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty =
       return next;
     });
 
+  // Links and buttons in a clickable row keep their own action.
+  const own = (target: EventTarget) => target instanceof Element && !!target.closest("a, button, input, select, summary");
+  const rowAction = (r: T) =>
+    onRowClick
+      ? {
+          className: "clickable",
+          tabIndex: 0,
+          onClick: (e: React.MouseEvent) => !own(e.target) && onRowClick(r),
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+            e.preventDefault();
+            onRowClick(r);
+          },
+        }
+      : {};
   const renderRow = (r: T, depth = 0) => (
-    <tr key={rowKey(r)}>
+    <tr key={rowKey(r)} {...rowAction(r)}>
       {columns.map((c, i) => (
         <td
           key={c.key}
-          className={[c.numeric ? "num" : "", c.nowrap ? "nowrap" : ""].join(" ").trim() || undefined}
-          style={depth && i === 0 ? { paddingLeft: `${0.9 + depth * GROUP_INDENT}rem` } : undefined}
+          className={[c.numeric ? "num" : "", c.nowrap ? "nowrap" : "", c.truncate ? "truncate" : ""].join(" ").trim() || undefined}
+          style={{ ...c.cellStyle?.(r), ...(depth && i === 0 ? { paddingLeft: `${0.9 + depth * GROUP_INDENT}rem` } : {}) }}
         >
           {c.render ? c.render(r) : (c.value(r) ?? "")}
         </td>
@@ -190,6 +209,7 @@ export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty =
                 <th
                   key={c.key}
                   className={c.numeric ? "num" : undefined}
+                  style={c.width ? { width: c.width } : undefined}
                   aria-sort={c.sortable === false ? undefined : sort === c.key ? (dir === "asc" ? "ascending" : "descending") : "none"}
                 >
                   {c.sortable === false ? (

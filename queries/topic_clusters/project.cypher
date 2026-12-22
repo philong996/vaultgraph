@@ -1,4 +1,4 @@
-// Temporary in-memory graph for Leiden; dropped by gds/drop.cypher.
+// Temporary in-memory graph for Leiden and for bridge notes; dropped by gds/drop.cypher.
 // Two linked notes are one undirected pair, however many edges join them: at $typed_weight
 // when any of them is a typed relation ($typed: the types of relations.vocabulary), else at 1.
 // With $paths, only those notes and the links between them: one topic, to split it.

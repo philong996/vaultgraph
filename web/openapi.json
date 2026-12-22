@@ -263,6 +263,129 @@
         "title": "BlocksEval",
         "type": "object"
       },
+      "BridgeNote": {
+        "properties": {
+          "connects": {
+            "items": {
+              "$ref": "#/components/schemas/Connection"
+            },
+            "title": "Connects",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "Crossroads",
+              "Gateway",
+              "Border town",
+              "Side street"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "paths": {
+            "title": "Paths",
+            "type": "number"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "spread": {
+            "title": "Spread",
+            "type": "number"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TopicRef"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "rank",
+          "topic",
+          "paths",
+          "spread",
+          "linked",
+          "connects",
+          "kind"
+        ],
+        "title": "BridgeNote",
+        "type": "object"
+      },
+      "BridgeNotes": {
+        "properties": {
+          "cutoffs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cutoffs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "ranked": {
+            "default": 0,
+            "title": "Ranked",
+            "type": "integer"
+          },
+          "rows": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BridgeNote"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "title": "BridgeNotes",
+        "type": "object"
+      },
       "Check": {
         "properties": {
           "name": {
@@ -536,6 +659,51 @@
           "rows"
         ],
         "title": "CompassSide",
+        "type": "object"
+      },
+      "Connection": {
+        "description": "Another topic, and its notes that a bridge note is linked with.",
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteRef"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TopicRef"
+          }
+        },
+        "required": [
+          "topic",
+          "notes"
+        ],
+        "title": "Connection",
+        "type": "object"
+      },
+      "Cutoffs": {
+        "description": "Where high starts: the smallest value at or above the percentile of all bridge notes.",
+        "properties": {
+          "paths": {
+            "title": "Paths",
+            "type": "number"
+          },
+          "percentile": {
+            "title": "Percentile",
+            "type": "integer"
+          },
+          "spread": {
+            "title": "Spread",
+            "type": "number"
+          }
+        },
+        "required": [
+          "percentile",
+          "paths",
+          "spread"
+        ],
+        "title": "Cutoffs",
         "type": "object"
       },
       "DuplicateTitle": {
@@ -3168,6 +3336,24 @@
         "title": "TopicPair",
         "type": "object"
       },
+      "TopicRef": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "TopicRef",
+        "type": "object"
+      },
       "TreePath": {
         "properties": {
           "ancestors": {
@@ -3404,6 +3590,25 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/knowledge/bridge-notes": {
+      "get": {
+        "description": "Every note linked to another topic, those on most shortest paths first. Returned whole, filtered in the browser.",
+        "operationId": "bridge_notes_api_knowledge_bridge_notes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Bridge Notes"
       }
     },
     "/api/knowledge/hierarchy": {

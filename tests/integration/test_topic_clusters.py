@@ -1,4 +1,4 @@
-"""Topic clusters and the topic map on a throwaway Neo4j with GDS: two linked groups joined by one link."""
+"""Topic clusters, the topic map, and bridge notes on a throwaway Neo4j with GDS: two linked groups joined by one link."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from neo4j.exceptions import ClientError
 from vaultgraph.api.app import create_app
 from vaultgraph.config import TopicLayer
 from vaultgraph.features import orphans, topic_clusters as feature
-from vaultgraph.features.topic_clusters import cached_topic_clusters, topic_clusters
+from vaultgraph.features.bridge_notes import cached_bridge_notes, paths_share
+from vaultgraph.features.topic_clusters import cached_topic_clusters, links_graph, topic_clusters
 from vaultgraph.graph.client import GraphClient, load_query
 from vaultgraph.ingestion import sync as runner
 from vaultgraph.runtime import Runtime
@@ -209,3 +210,61 @@ def test_the_map_without_gds_says_so(api, monkeypatch):
     m = api.get("/api/knowledge/topic-map")
     assert m.status_code == 200 and "GDS" in m.json()["error"]
     assert api.get("/api/knowledge/topic-map/edge", params={"a": "a", "b": "b"}).status_code == 404
+
+
+# --- Bridge notes -----------------------------------------------------------------
+
+
+def test_the_notes_joining_the_two_groups_are_the_bridges(api, db):
+    r = api.get("/api/knowledge/bridge-notes").json()
+    assert r["error"] is None and r["ranked"] == 13
+    assert {b["title"] for b in r["rows"]} == {"Orbit", "Water", "Star", "Trà đá"}
+    assert [b["rank"] for b in r["rows"]] == [1, 2, 3, 4]
+    by_title = {b["title"]: b for b in r["rows"]}
+    assert [(c["topic"]["label"], [n["title"] for n in c["notes"]]) for c in by_title["Orbit"]["connects"]] == [
+        (by_title["Water"]["topic"]["label"], ["Water"]),
+    ]
+    pairs = sum(e["pairs"] for e in api.get("/api/knowledge/topic-map").json()["edges"])
+    assert sum(len(c["notes"]) for b in r["rows"] for c in b["connects"]) == 2 * pairs
+    assert gds_graphs(db) == 0
+
+
+def test_a_book_linking_both_groups_is_a_bridge(synced):
+    write(synced.vault.path, {"Literature/Sky book.md": ("book", "[[Star]] [[Planet]] [[Sky chapter]] [[Tea]]")})
+    runner.run(synced)
+    with GraphClient(synced.neo4j, read_only=True) as g:
+        rows = cached_bridge_notes(Runtime(settings=synced, client=g)).rows
+    assert ("Sky book", "book") in [(b.title, b.subtype) for b in rows]
+
+
+def test_betweenness_counts_each_pair_of_notes_once(synced, db):
+    """On a chain A - B - C, the one pair of other notes goes through B: a score of 1, not 2."""
+    db.execute_query("MATCH (n) DETACH DELETE n")
+    db.execute_query("CREATE (:Note {path: 'a'})-[:LINKS_TO]->(:Note {path: 'b'})<-[:LINKS_TO]-(:Note {path: 'c'})")
+    with GraphClient(synced.neo4j, read_only=True) as g, links_graph(g, synced) as graph:
+        rows = g.run_cypher(load_query("bridge_notes/betweenness"), graph=graph)
+    assert {r["path"]: paths_share(r["score"], len(rows)) for r in rows} == {"a": 0, "b": 1, "c": 0}
+
+
+def test_the_links_graph_is_dropped_when_its_query_fails(synced, db):
+    with GraphClient(synced.neo4j, read_only=True) as g:
+        with pytest.raises(ClientError):
+            with links_graph(g, synced) as graph:
+                g.run_cypher("CALL gds.betweenness.stream($graph, {nope: 1}) YIELD score RETURN score", graph=graph)
+    assert gds_graphs(db) == 0
+
+
+def test_bridge_notes_are_renewed_after_a_sync(synced):
+    with GraphClient(synced.neo4j) as g:
+        rt = Runtime(settings=synced, client=g)
+        before = cached_bridge_notes(rt)
+        assert cached_bridge_notes(rt) is before
+        write(synced.vault.path, {"Evergreen/Leaf.md": ("concept", "[[Water]] [[Moon]]")})
+        runner.run(synced)
+        assert "Leaf" in {b.title for b in cached_bridge_notes(rt).rows} - {b.title for b in before.rows}
+
+
+def test_bridge_notes_without_gds_say_so(api, monkeypatch):
+    monkeypatch.setattr(feature, "gds_available", lambda client: False)
+    r = api.get("/api/knowledge/bridge-notes")
+    assert r.status_code == 200 and "GDS" in r.json()["error"] and r.json()["rows"] == []

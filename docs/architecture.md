@@ -120,6 +120,7 @@ They live in `src/vaultgraph/features/`, one module per feature, named after the
 | `topic_clusters` | `topic_clusters`, `cached_topic_clusters` | The topics Leiden finds in the links, each with its notes and subtopics (one layer per entry of `topics.layers`); how many notes are in a topic, in a small group, or without links; or "GDS missing". Cached in the `Runtime` by graph stamp | API |
 | `topic_map` | `topic_map`, `cached_topic_map` | The topics and the edges between them, each weighted by its linked note pairs, with its relationships by kind; or "GDS missing". From the cached topics, so it agrees with them | API |
 | `topic_map` | `topic_edge_detail`, `explain_topic_edge` | What joins two topics: the note pairs (typed relations first), the notes in most of them, and the subtopics | API |
+| `bridge_notes` | `bridge_notes`, `cached_bridge_notes` | The notes of any type linked to another topic, ranked by betweenness, each with its spread (participation coefficient), the topics and notes it connects to, and its kind (Crossroads, Gateway, Border town, Side street: which of the two is at or above `bridge_notes.high_percentile` of all bridge notes' values); or "GDS missing". From the cached topics and the same links. Cached in the `Runtime` by graph stamp | API |
 | `hierarchy` | `hierarchy_index` | One row per tree (root, size, depth, last change), and the cycles | API |
 | `hierarchy` | `hierarchy_focus` | One note's paths to each root, with ancestors and siblings, and the notes below it | API, MCP |
 | `hierarchy` | `hierarchy_search` | Notes by title, those in a tree first, each with its place | API |
@@ -155,7 +156,7 @@ obsidian_knowledge_base/
 │   ├── gds/                    # shared by the features that run GDS: its version, dropping a temporary graph
 │   ├── embed/                  # chunk state, writes, and reads (graph.store); vector index
 │   └── <feature>/              # one folder per module of features/: graph_health/, most_wanted/,
-│                               # topic_clusters/, topic_map/, hierarchy/, hubs/, relationship/, missing_links/, note/, …
+│                               # topic_clusters/, topic_map/, bridge_notes/, hierarchy/, hubs/, relationship/, missing_links/, note/, …
 ├── src/vaultgraph/
 │   ├── config.py               # typed settings from config.yaml + .env
 │   ├── cli.py                  # `vaultgraph` commands
@@ -196,7 +197,7 @@ obsidian_knowledge_base/
 │   │   ├── common.py           # NoteRef, EdgeNote: what several features return; the GDS check and drop
 │   │   ├── graph_health.py     # counts, checks, duplicate titles
 │   │   ├── most_wanted.py, orphans.py, open_questions.py, reading_gap.py
-│   │   ├── topic_clusters.py, topic_map.py, hubs.py, hierarchy.py, relationship.py
+│   │   ├── topic_clusters.py, topic_map.py, bridge_notes.py, hubs.py, hierarchy.py, relationship.py
 │   │   ├── inference.py, missing_links.py
 │   │   ├── search.py
 │   │   └── note.py, compass.py, neighbourhood.py, find.py, edges.py
