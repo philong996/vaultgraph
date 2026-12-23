@@ -67,7 +67,7 @@ Two paths meet only at `graph`: the CLI writes, the servers read. Left out to ke
 
 - **Two paths, one gate to Neo4j.** The write path is `ingestion/` and runs only from the CLI: `sync` scans and parses the vault and loads the domain graph; `embed` chunks the same notes, sends new text to the embedding model, and writes the chunks; `pipeline` (`ingestion.flow`) runs both. The read path is `features/` and runs in the two servers; it never imports `ingestion`. Both go through `graph`, the only code that talks to Neo4j, and through the `.cypher` files in `queries/`.
 - **The servers hold a `Runtime`** (`backend.md`): the settings, a read-only `GraphClient`, the embedder (loaded on the first search, dropped after a quiet spell), and the caches by graph stamp. A route or a tool resolves its arguments, calls one feature function with what the `Runtime` holds, and returns the result. The feature functions don't know which interface called them.
-- **Feature functions call each other only downward:** `compass` builds on `note`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors' index through `graph.store`. What several features return (`NoteRef`, `EdgeNote`), the filter by note type and subtype (`kind`), and the GDS check are in `features/common.py`.
+- **Feature functions call each other only downward:** `compass` builds on `note`; `linked_notes` on `note`, `topic_clusters`, and `topic_map`; `reading_gap` reuses `missing_links`' scoring; `relationship` builds on `edges`; `missing_links` and `search` read the stored vectors' index through `graph.store`. What several features return (`NoteRef`, `EdgeNote`), the filter by note type and subtype (`kind`), and the GDS check are in `features/common.py`.
 - **`embed` reuses the sync's reading code:** the same scanner and parser, so a note is chunked from exactly what `sync` loaded. In `pipeline`, the notes `sync` parsed are handed to `embed` as they are.
 - **The CLI only starts the servers** (`serve`, `mcp`); it never calls a feature function. The web app reaches the data only through the API, and a chat application only through the MCP server.
 
@@ -132,6 +132,7 @@ They live in `src/vaultgraph/features/`, one module per feature, named after the
 | `note` | `note` | One note: properties, edges in and out by type, unresolved targets | API |
 | `note` | `note_list` | Every note with its type, size, and links, for the notes list | API |
 | `compass` | `compass` | A note's relations placed around it by `relations.compass`, with the plain links, other links, and unresolved targets | API, MCP |
+| `linked_notes` | `linked_notes` | Each note linked with a note, once: its relations, the headings the links are under, and its topic and subtopic; with the links inside the topic, the bridges to other topics, and the nearby topics no link reaches | API |
 | `neighbourhood` | `neighbourhood` | Notes and edges within 1–2 hops of a note, for the graph view | API |
 | `find` | `find_notes` | Notes by part of their title, for the go-to-note box | API |
 | `find` | `resolve_note` | The note a path or a title names, in any case, accents optional; the candidates when several match | MCP |
@@ -200,7 +201,7 @@ obsidian_knowledge_base/
 │   │   ├── topic_clusters.py, topic_map.py, bridge_notes.py, hubs.py, hierarchy.py, relationship.py
 │   │   ├── inference.py, missing_links.py
 │   │   ├── search.py
-│   │   └── note.py, compass.py, neighbourhood.py, find.py, edges.py
+│   │   └── note.py, compass.py, linked_notes.py, neighbourhood.py, find.py, edges.py
 │   ├── api/                    # FastAPI app, one route module per feature (backend.md)
 │   └── mcp/                    # MCP server (mcp.md)
 ├── web/                        # React app, TypeScript and Vite (layout in frontend.md)

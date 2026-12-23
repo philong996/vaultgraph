@@ -263,6 +263,27 @@
         "title": "BlocksEval",
         "type": "object"
       },
+      "Bridge": {
+        "description": "This note's links to one other topic.",
+        "properties": {
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TopicPlace"
+          }
+        },
+        "required": [
+          "topic",
+          "notes"
+        ],
+        "title": "Bridge",
+        "type": "object"
+      },
       "BridgeNote": {
         "properties": {
           "connects": {
@@ -1563,6 +1584,151 @@
         "title": "LinkEdge",
         "type": "object"
       },
+      "LinkedNote": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotePlace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedRelation"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtype"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "relations",
+          "sections"
+        ],
+        "title": "LinkedNote",
+        "type": "object"
+      },
+      "LinkedNotes": {
+        "properties": {
+          "linked_from": {
+            "title": "Linked From",
+            "type": "integer"
+          },
+          "links_to": {
+            "title": "Links To",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteTopic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "links_to",
+          "linked_from",
+          "notes"
+        ],
+        "title": "LinkedNotes",
+        "type": "object"
+      },
+      "LinkedRelation": {
+        "properties": {
+          "direction": {
+            "enum": [
+              "out",
+              "in",
+              "both"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "link",
+              "relation",
+              "frontmatter"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "direction"
+        ],
+        "title": "LinkedRelation",
+        "type": "object"
+      },
       "LinkedToBoth": {
         "properties": {
           "edges": {
@@ -1868,6 +2034,34 @@
         "title": "MostWantedRow",
         "type": "object"
       },
+      "NearbyTopic": {
+        "description": "A subtopic of the note's topic, or a topic linked with it, that holds no linked note.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "subtopic",
+              "topic"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "label"
+        ],
+        "title": "NearbyTopic",
+        "type": "object"
+      },
       "Neighbourhood": {
         "properties": {
           "center": {
@@ -2105,6 +2299,28 @@
         "title": "NotePath",
         "type": "object"
       },
+      "NotePlace": {
+        "properties": {
+          "subtopic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubtopicPlace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TopicPlace"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "title": "NotePlace",
+        "type": "object"
+      },
       "NoteRef": {
         "properties": {
           "label": {
@@ -2239,6 +2455,64 @@
           "title"
         ],
         "title": "NoteRow",
+        "type": "object"
+      },
+      "NoteTopic": {
+        "properties": {
+          "bridges": {
+            "items": {
+              "$ref": "#/components/schemas/Bridge"
+            },
+            "title": "Bridges",
+            "type": "array"
+          },
+          "links_inside": {
+            "title": "Links Inside",
+            "type": "integer"
+          },
+          "links_outside": {
+            "title": "Links Outside",
+            "type": "integer"
+          },
+          "nearby": {
+            "items": {
+              "$ref": "#/components/schemas/NearbyTopic"
+            },
+            "title": "Nearby",
+            "type": "array"
+          },
+          "subtopic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubtopicPlace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TopicPlace"
+          },
+          "topic_links_inside": {
+            "title": "Topic Links Inside",
+            "type": "integer"
+          },
+          "topic_links_outside": {
+            "title": "Topic Links Outside",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "topic",
+          "links_inside",
+          "topic_links_inside",
+          "links_outside",
+          "topic_links_outside",
+          "bridges",
+          "nearby"
+        ],
+        "title": "NoteTopic",
         "type": "object"
       },
       "OpenQuestionRow": {
@@ -2923,6 +3197,31 @@
         "title": "SubtopicPair",
         "type": "object"
       },
+      "SubtopicPlace": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "SubtopicPlace",
+        "type": "object"
+      },
       "SubtypeCount": {
         "properties": {
           "label": {
@@ -3334,6 +3633,24 @@
           "kind"
         ],
         "title": "TopicPair",
+        "type": "object"
+      },
+      "TopicPlace": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "TopicPlace",
         "type": "object"
       },
       "TopicRef": {
@@ -4297,6 +4614,48 @@
           }
         },
         "summary": "Note Compass"
+      }
+    },
+    "/api/note/linked": {
+      "get": {
+        "description": "Each note linked with this one, once: how they relate, where the link is written, and its topic.",
+        "operationId": "linked_notes_api_note_linked_get",
+        "parameters": [
+          {
+            "description": "Vault-relative path",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Vault-relative path",
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Linked Notes"
       }
     },
     "/api/note/similar": {

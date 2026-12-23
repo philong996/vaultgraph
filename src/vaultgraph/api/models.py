@@ -20,6 +20,9 @@ from vaultgraph.features.hierarchy import (
 )
 from vaultgraph.features.hubs import HubRow, Hubs
 from vaultgraph.features.inference import Rule, RuleRow
+from vaultgraph.features.linked_notes import (
+    Bridge, LinkedNote, LinkedNotes, LinkedRelation, NearbyTopic, NotePlace, NoteTopic, SubtopicPlace, TopicPlace,
+)
 from vaultgraph.features.missing_links import (
     ChunkPair, ChunkText, LinkEdge, LinkedToBoth, MissingLink, MissingLinkEval, PairDetail, RecallAtK, RelationRecall,
     SimilarNote,
@@ -50,6 +53,7 @@ __all__ = [
     "Topic", "TopicClusters", "TopicNote",
     "KindCounts", "MapSubtopic", "MapTopic", "SubtopicEnd", "SubtopicPair", "TopicEdge", "TopicEdgeDetail", "TopicEdgeNote", "TopicMap",
     "TopicMapSummary", "TopicPair",
+    "Bridge", "LinkedNote", "LinkedNotes", "LinkedRelation", "NearbyTopic", "NotePlace", "NoteTopic", "SubtopicPlace", "TopicPlace",
     "BridgeNote", "BridgeNotes", "Connection", "Cutoffs", "TopicRef",
 ]
 

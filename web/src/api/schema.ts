@@ -417,6 +417,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/note/linked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Linked Notes
+         * @description Each note linked with this one, once: how they relate, where the link is written, and its topic.
+         */
+        get: operations["linked_notes_api_note_linked_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/note/similar": {
         parameters: {
             query?: never;
@@ -644,6 +664,15 @@ export interface components {
             unlinked: number;
             /** Unlinked Similar */
             unlinked_similar: number;
+        };
+        /**
+         * Bridge
+         * @description This note's links to one other topic.
+         */
+        Bridge: {
+            /** Notes */
+            notes: string[];
+            topic: components["schemas"]["TopicPlace"];
         };
         /** BridgeNote */
         BridgeNote: {
@@ -1095,6 +1124,51 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** LinkedNote */
+        LinkedNote: {
+            /** Label */
+            label?: string | null;
+            /** Path */
+            path: string;
+            place?: components["schemas"]["NotePlace"] | null;
+            /** Relations */
+            relations: components["schemas"]["LinkedRelation"][];
+            /** Sections */
+            sections: string[];
+            /** Subtype */
+            subtype?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** LinkedNotes */
+        LinkedNotes: {
+            /** Linked From */
+            linked_from: number;
+            /** Links To */
+            links_to: number;
+            /** Notes */
+            notes: components["schemas"]["LinkedNote"][];
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+            topic?: components["schemas"]["NoteTopic"] | null;
+        };
+        /** LinkedRelation */
+        LinkedRelation: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "out" | "in" | "both";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "link" | "relation" | "frontmatter";
+            /** Name */
+            name: string;
+        };
         /** LinkedToBoth */
         LinkedToBoth: {
             /** Edges */
@@ -1203,6 +1277,21 @@ export interface components {
             /** Target */
             target: string;
         };
+        /**
+         * NearbyTopic
+         * @description A subtopic of the note's topic, or a topic linked with it, that holds no linked note.
+         */
+        NearbyTopic: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "subtopic" | "topic";
+            /** Label */
+            label: string;
+        };
         /** Neighbourhood */
         Neighbourhood: {
             /** Center */
@@ -1307,6 +1396,11 @@ export interface components {
             /** Typed Steps */
             typed_steps: number;
         };
+        /** NotePlace */
+        NotePlace: {
+            subtopic?: components["schemas"]["SubtopicPlace"] | null;
+            topic: components["schemas"]["TopicPlace"];
+        };
         /** NoteRef */
         NoteRef: {
             /** Label */
@@ -1373,6 +1467,23 @@ export interface components {
              * @default 0
              */
             words: number;
+        };
+        /** NoteTopic */
+        NoteTopic: {
+            /** Bridges */
+            bridges: components["schemas"]["Bridge"][];
+            /** Links Inside */
+            links_inside: number;
+            /** Links Outside */
+            links_outside: number;
+            /** Nearby */
+            nearby: components["schemas"]["NearbyTopic"][];
+            subtopic?: components["schemas"]["SubtopicPlace"] | null;
+            topic: components["schemas"]["TopicPlace"];
+            /** Topic Links Inside */
+            topic_links_inside: number;
+            /** Topic Links Outside */
+            topic_links_outside: number;
         };
         /** OpenQuestionRow */
         OpenQuestionRow: {
@@ -1599,6 +1710,13 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** SubtopicPlace */
+        SubtopicPlace: {
+            /** Key */
+            key: string | null;
+            /** Label */
+            label: string;
+        };
         /** SubtypeCount */
         SubtypeCount: {
             /** Label */
@@ -1788,6 +1906,13 @@ export interface components {
             relations: string[];
             source: components["schemas"]["NoteRef"];
             target: components["schemas"]["NoteRef"];
+        };
+        /** TopicPlace */
+        TopicPlace: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** TopicRef */
         TopicRef: {
@@ -2395,6 +2520,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Compass"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    linked_notes_api_note_linked_get: {
+        parameters: {
+            query: {
+                /** @description Vault-relative path */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkedNotes"];
                 };
             };
             /** @description Validation Error */

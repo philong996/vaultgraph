@@ -268,3 +268,42 @@ def test_bridge_notes_without_gds_say_so(api, monkeypatch):
     monkeypatch.setattr(feature, "gds_available", lambda client: False)
     r = api.get("/api/knowledge/bridge-notes")
     assert r.status_code == 200 and "GDS" in r.json()["error"] and r.json()["rows"] == []
+
+
+# --- A note's linked notes ----------------------------------------------------------
+
+
+def test_linked_notes_agree_with_the_topics_and_the_map(api):
+    r = api.get("/api/note/linked", params={"path": "Evergreen/Orbit.md"}).json()
+    [other] = [n for n in r["notes"] if n["title"] == "Water"]
+    assert (other["relations"], other["sections"]) == ([{"name": "link", "kind": "link", "direction": "out"}], ["Notes"])
+    assert {n["title"] for n in r["notes"]} == {"Star", "Planet", "Moon", "Water"}
+    assert (r["links_to"], r["linked_from"]) == (1, 3)
+
+    topics = {t["key"]: t for t in api.get("/api/knowledge/topic-clusters").json()["topics"]}
+    [edge] = api.get("/api/knowledge/topic-map").json()["edges"]
+    t = r["topic"]
+    own = topics[t["topic"]["key"]]
+    assert (t["topic_links_inside"], t["topic_links_outside"]) == (own["links_inside"], own["links_outside"])
+    assert (t["links_inside"], t["links_outside"]) == (3, 1)
+    assert [(b["topic"], b["notes"]) for b in t["bridges"]] == [(other["place"]["topic"], ["Evergreen/Water.md"])]
+    assert {own["key"], other["place"]["topic"]["key"]} == {edge["a"], edge["b"]}
+
+
+def test_linked_notes_show_a_relation_once_with_its_heading(api):
+    r = api.get("/api/note/linked", params={"path": "Evergreen/Pot.md"}).json()
+    first = r["notes"][0]
+    assert (first["path"], [x["name"] for x in first["relations"]], first["sections"]) == ("Evergreen/Tea.md", ["belong-to", "support"], ["Notes"])
+
+
+def test_linked_notes_without_a_topic_and_without_a_note(api, monkeypatch):
+    ann = api.get("/api/note/linked", params={"path": "Reference/Ann.md"}).json()
+    assert ann["topic"] is None
+    assert [(n["title"], n["relations"][0]["name"], n["sections"]) for n in ann["notes"]] == [("Article", "authored-by", ["frontmatter: author"])]
+    assert api.get("/api/note/linked", params={"path": "Evergreen/Nowhere.md"}).status_code == 404
+
+
+def test_linked_notes_without_gds_still_list(api, monkeypatch):
+    monkeypatch.setattr(feature, "gds_available", lambda client: False)
+    r = api.get("/api/note/linked", params={"path": "Evergreen/Orbit.md"}).json()
+    assert r["topic"] is None and len(r["notes"]) == 4

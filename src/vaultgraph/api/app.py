@@ -16,7 +16,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from vaultgraph.api.models import Root
 from vaultgraph.api.routes import (
-    bridge_notes, compass, edges, find, graph_health, health, hierarchy, hubs, inference, missing_links, most_wanted, neighbourhood, note,
+    bridge_notes, compass, edges, find, graph_health, health, hierarchy, hubs, inference, linked_notes, missing_links, most_wanted, neighbourhood, note,
     open_questions, orphans, reading_gap, relationship, search, topic_clusters, topic_map,
 )
 from vaultgraph.config import Settings
@@ -110,7 +110,7 @@ def create_app(
 
     for module in (
         health, graph_health, most_wanted, orphans, reading_gap, open_questions, hubs, hierarchy, inference,
-        find, note, compass, neighbourhood, edges, search, missing_links, relationship, topic_clusters, topic_map,
+        find, note, compass, linked_notes, neighbourhood, edges, search, missing_links, relationship, topic_clusters, topic_map,
         bridge_notes,
     ):
         app.include_router(module.router, prefix="/api")
