@@ -96,8 +96,8 @@ describe("note page", () => {
     expect(screen.queryByRole("region", { name: "Links that don't exist" })).not.toBeInTheDocument();
     await screen.findByRole("region", { name: "Topic" });
     const titles = screen.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby") && within(r).queryAllByRole("heading", { level: 2 })[0]?.textContent);
-    expect(titles.filter((t) => ["Properties", "Topic", "Relations", "Linked notes", "Hierarchy", "Similar notes", "Neighbourhood"].includes(t || "")))
-      .toEqual(["Properties", "Topic", "Relations", "Linked notes", "Hierarchy", "Similar notes", "Neighbourhood"]);
+    expect(titles.filter((t) => ["Topic", "Relations", "Linked notes", "Hierarchy", "Similar notes", "Neighbourhood"].includes(t || "")))
+      .toEqual(["Topic", "Relations", "Linked notes", "Hierarchy", "Similar notes", "Neighbourhood"]);
     expect(await within(screen.getByRole("region", { name: "Hierarchy" })).findByText("Not in any hierarchy yet.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "https://example.org" })).toBeInTheDocument();
   });
@@ -149,18 +149,22 @@ describe("note page", () => {
     expect(within(panel).getByRole("link", { name: "Linked from 4 notes" })).toHaveAttribute("href", "/edges?to=Evergreen%2FMid.md");
   });
 
-  it("shows the tags in the header, not in Properties", async () => {
+  it("lists the properties, tags, and path under the note's name, closed at first", async () => {
     await openMid();
-    expect(screen.getByText("Tags: evergreen/concept")).toBeInTheDocument();
-    const facts = screen.getByRole("region", { name: "Properties" });
-    expect(within(facts).getByText("middle")).toBeInTheDocument();
-    expect(within(facts).queryByText("Tags")).not.toBeInTheDocument();
+    const facts = screen.getByText("Properties").closest("details")!;
+    expect(facts.closest("header")).toContainElement(screen.getByRole("heading", { level: 1 }));
+    expect(facts).not.toHaveAttribute("open");
+    const rows = [...facts.querySelectorAll("dl > div")].map((d) => [...d.children].map((c) => c.textContent));
+    expect(rows[0]).toEqual(["aliases", "middle"]);
+    expect(rows.slice(-2)).toEqual([["tags", "evergreen/concept"], ["path", "Evergreen/Mid.md"]]);
+    expect(facts.querySelector("summary")).toHaveTextContent(`Properties ${rows.length}`);
+    expect(screen.queryByText(/^Tags:/)).not.toBeInTheDocument();
   });
 
-  it("leaves out Properties when only tags are left", async () => {
-    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, { ...notePage, "/note": { ...note, aliases: [], properties: {} } });
-    await screen.findByRole("region", { name: "Relations" });
-    expect(screen.queryByRole("region", { name: "Properties" })).not.toBeInTheDocument();
+  it("has only the path in Properties when the note has nothing else", async () => {
+    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, { ...notePage, "/note": { ...note, aliases: [], tags: [], properties: {} } });
+    const facts = (await screen.findByText("Properties")).closest("details")!;
+    expect([...facts.querySelectorAll("dl > div")].map((d) => d.textContent)).toEqual(["pathEvergreen/Mid.md"]);
   });
 
   it("keys the graph's colours with the type tags", async () => {

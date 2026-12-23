@@ -14,7 +14,7 @@ import { relationshipUrl } from "../understand/Relationship";
 import { HierarchyPanel } from "./HierarchyPanel";
 import { LinkedNotesPanel } from "./LinkedNotesPanel";
 import { type MapFilter, sameFilter } from "./mapFilter";
-import { PropertiesPanel } from "./PropertiesPanel";
+import { Properties } from "./Properties";
 import { RelationsPanel } from "./RelationsPanel";
 import { SimilarNotes } from "./SimilarNotes";
 import { TopicPanel } from "./TopicPanel";
@@ -150,13 +150,11 @@ export function Note() {
                 {n.mtime ? <span>edited {new Date(n.mtime).toLocaleDateString()}</span> : null}
                 {health.data ? <a href={obsidianUrl(health.data.vault_name, n.path)}>Open in Obsidian</a> : null}
                 <ReviewBlocksLink path={n.path} />
-                {n.tags.length ? <span>Tags: {n.tags.join(", ")}</span> : null}
               </p>
-              <p className="path">{n.path}</p>
+              <Properties key={n.path} n={n} />
               {n.is_empty ? <p className="notice">This note has no content yet in its kept sections.</p> : null}
             </header>
 
-            <PropertiesPanel n={n} />
             <NoteLinks key={`links|${n.path}`} n={n} wanted={(t) => wantedCount.get(fold(t))} />
             <HierarchyPanel key={n.path} path={n.path} />
 
