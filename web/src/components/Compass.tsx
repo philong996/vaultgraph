@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Link, useLocation } from "react-router";
 import type { S } from "../api/client";
 import { placeLabel } from "../sections";
+import { LABELS } from "./LabelMark";
 import type { FromState } from "./NoteLink";
 
 type Side = S["CompassSide"];
@@ -83,6 +84,43 @@ function Line({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+// Plain links in one direction, as the note types and their counts; a click on a type shows
+// its notes, one type at a time, in a box that scrolls when there are many.
+function LinkGroups({ title, notes }: { title: string; notes: EdgeNote[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const id = useId();
+  if (!notes.length) return null;
+  const typeOf = (n: EdgeNote) => (n.label && LABELS.includes(n.label) ? n.label : "Other");
+  const groups = [...LABELS, "Other"]
+    .map((type) => ({ type, notes: notes.filter((n) => typeOf(n) === type) }))
+    .filter((g) => g.notes.length);
+  const shown = groups.find((g) => g.type === open);
+  return (
+    <div className="link-groups">
+      <div className="link-groups-row">
+        <h4 className="compass-relation">{title}</h4>
+        {groups.map((g) => (
+          <button
+            key={g.type}
+            type="button"
+            className="link-group-button"
+            aria-expanded={g.type === open}
+            aria-controls={g.type === open ? id : undefined}
+            onClick={() => setOpen(g.type === open ? null : g.type)}
+          >
+            <span aria-hidden="true">{g.type === open ? "▾" : "▸"}</span> {g.type} <span className="compass-count">{g.notes.length}</span>
+          </button>
+        ))}
+      </div>
+      {shown ? (
+        <div id={id} key={shown.type} className="link-group-notes">
+          <Chips notes={shown.notes} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 // A note's relations placed around it: broader ideas above, narrower ones and what follows
 // below, related ideas to the left, contrasts to the right. Under it, the links on no side.
 // `wanted(target)`: how many notes link to a note that doesn't exist.
@@ -104,20 +142,10 @@ export function Compass({ c, wanted }: { c: S["Compass"]; wanted: (target: strin
       </div>
 
       {c.links_out.length || c.links_in.length ? (
-        <Line title="Linked, no relation yet">
-          {c.links_out.length ? (
-            <div className="compass-rel">
-              <h4 className="compass-relation">Links to →</h4>
-              <Chips notes={c.links_out} />
-            </div>
-          ) : null}
-          {c.links_in.length ? (
-            <div className="compass-rel">
-              <h4 className="compass-relation">← Linked from</h4>
-              <Chips notes={c.links_in} />
-            </div>
-          ) : null}
-        </Line>
+        <section key={c.path} className="compass-plain" aria-label="Plain links">
+          <LinkGroups title="Plain links to →" notes={c.links_out} />
+          <LinkGroups title="← Plain links from" notes={c.links_in} />
+        </section>
       ) : null}
 
       {c.other.length ? (

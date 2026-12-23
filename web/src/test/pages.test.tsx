@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
 import { renderApp } from "./helpers";
@@ -110,15 +110,38 @@ describe("note page", () => {
     expect(within(east).queryByText("What is the opposite of this idea?")).not.toBeInTheDocument();
     expect(within(east).queryByRole("listitem")).not.toBeInTheDocument();
     expect(within(east).getByTitle("0 notes")).toHaveTextContent("0");
-    const plain = screen.getByRole("region", { name: "Linked, no relation yet" });
-    expect(within(plain).getByRole("heading", { name: "Links to →" })).toBeInTheDocument();
-    expect(within(plain).getByRole("link", { name: /^Plain/ })).toHaveTextContent("×3");
     const other = screen.getByRole("region", { name: "Other links" });
     expect(within(other).getByRole("heading", { name: "authored-by →" })).toBeInTheDocument();
     expect(within(other).getByRole("link", { name: /^Ann/ })).toHaveTextContent(/^Annperson$/);
     const missing = screen.getByRole("region", { name: "Not written yet" });
     expect(within(missing).getByText("missing note")).toBeInTheDocument();
     expect(within(missing).getByText("wanted by 2 notes")).toBeInTheDocument();
+  });
+
+  it("groups the plain links by note type, closed at first, one open at a time", async () => {
+    const of = (label: string | null, title: string): S["EdgeNote"] => ({ path: `${title}.md`, title, label, subtype: null, count: 1 });
+    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, {
+      ...notePage,
+      "/note/compass": { ...compass, links_in: [of(null, "Loose"), of("Literature", "Book A"), of("Literature", "Book B"), of("Evergreen", "Idea")] },
+    });
+    const plain = await screen.findByRole("region", { name: "Plain links" });
+    expect(screen.queryByText("Linked, no relation yet")).not.toBeInTheDocument();
+    expect(within(plain).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Plain links to →", "← Plain links from"]);
+    expect(within(plain).queryByRole("link")).not.toBeInTheDocument();
+    const buttons = within(plain).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["▸ Evergreen 1", "▸ Evergreen 1", "▸ Literature 2", "▸ Other 1"]);
+    const links = () => within(plain).queryAllByRole("link").map((l) => l.textContent);
+
+    fireEvent.click(buttons[2]);
+    expect(buttons[2]).toHaveAttribute("aria-expanded", "true");
+    expect(links()).toEqual(["Book A", "Book B"]);
+    fireEvent.click(buttons[1]);
+    expect(buttons[2]).toHaveAttribute("aria-expanded", "false");
+    expect(links()).toEqual(["Idea"]);
+    fireEvent.click(buttons[1]);
+    expect(links()).toEqual([]);
+    fireEvent.click(buttons[0]);
+    expect(links()).toEqual(["Plain×3"]);
   });
 
   it("links the note's edges to the Edges page", async () => {
