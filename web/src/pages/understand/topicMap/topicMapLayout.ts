@@ -146,7 +146,6 @@ export function trimmed(layout: Layout, topics: MapTopic[]): Layout {
   return { ...layout, height: Math.round(bottom - top), at: new Map([...layout.at].map(([k, p]) => [k, { x: p.x, y: p.y - top }])) };
 }
 
-export const ZOOM_STEP = 1.25;
 export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 4;
 

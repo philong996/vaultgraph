@@ -1,14 +1,16 @@
 import { arc, pie } from "d3-shape";
-import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { S } from "../../../api/client";
 import { useTopicMapEdge } from "../../../api/hooks";
 import { LABELS } from "../../../components/LabelMark";
+import { useWidth } from "../../../components/useWidth";
+import { useZoom } from "../../../components/useZoom";
+import { ZoomButtons } from "../../../components/ZoomButtons";
 import { topicUrl } from "../../../topics";
 import { byType, count, edgeId, edgeText, touches } from "./text";
-import { type Layout, layoutTopics, lineWidth, middle, packSubtopics, radius, RING, MAX_ZOOM, MIN_ZOOM, scaled, strongest, trimmed, type Weight } from "./topicMapLayout";
+import { clampZoom, type Layout, layoutTopics, lineWidth, middle, packSubtopics, radius, RING, MAX_ZOOM, MIN_ZOOM, scaled, strongest, trimmed, type Weight } from "./topicMapLayout";
 import { usePlaces } from "./usePlaces";
-import { useZoom } from "./useZoom";
 
 type MapTopic = S["MapTopic"];
 type TopicEdge = S["TopicEdge"];
@@ -77,22 +79,6 @@ function Subtopics({ t, r, top, onInfo }: { t: MapTopic; r: number; top?: string
   );
 }
 
-// The width of an element's inside, followed as it changes.
-function useWidth(ref: RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref]);
-  return width;
-}
-
 // Kept while the app is open, so going from Matrix back to Map doesn't lay the map out again.
 const layouts = new WeakMap<S["TopicMap"], Layout>();
 
@@ -136,7 +122,7 @@ export function MapView({
   const places = usePlaces(fixed && focus ? focus : "", layout, zoom, frame);
   const canvasAt = (k: number) => scaled(layout, k, places.area, frame);
   const canvas = canvasAt(zoom);
-  const z = useZoom(box, canvasAt, zoom, setZoom);
+  const z = useZoom(box, canvasAt, zoom, setZoom, clampZoom);
   const place = (key: string) => canvas.to(places.at(key));
   const top = useTopSubtopics(selected);
   const [info, setInfo] = useState<Info | null>(null); // about what is under the pointer or focused
@@ -179,17 +165,7 @@ export function MapView({
             Reset layout
           </button>
         ) : null}
-        <div className="map-zoom" role="group" aria-label="Zoom">
-          <button type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={z.zoomOut}>
-            −
-          </button>
-          <button type="button" aria-label={`Zoom ${Math.round(zoom * 100)}%, back to 100%`} title="Back to 100%" onClick={z.reset}>
-            {Math.round(zoom * 100)}%
-          </button>
-          <button type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={z.zoomIn}>
-            +
-          </button>
-        </div>
+        <ZoomButtons zoom={zoom} min={MIN_ZOOM} max={MAX_ZOOM} z={z} />
       </div>
       <div className="map-scroll fixed" ref={box} style={{ "--frame-height": `${layout.height}px` } as React.CSSProperties}>
         <div className="map-canvas" style={{ width: canvas.width, height: canvas.height }}>

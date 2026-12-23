@@ -1,9 +1,17 @@
-import { type CSSProperties, type KeyboardEvent, useMemo, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
+import { useWidth } from "../useWidth";
+import { useZoom } from "../useZoom";
+import { ZoomButtons } from "../ZoomButtons";
 import type { Point } from "./grow";
 import { ARROW, type Box, CAPITAL_END, type Continent, type Dot, DOT_END, layoutTerritory, type Line, type LineLabel, MAP_WIDTH, type Province, type TerritoryData, type Text } from "./territoryLayout";
+import { CAPITAL_NAME, freeCorner, zoomedNames } from "./zoomedNames";
 
 export type Area = { continent: string } | { province: string };
+
+const MAX_WIDTH = 1400; // the widest it is drawn before zooming
+const MAX_ZOOM = 4;
+const clampZoom = (k: number) => (k < 1.01 ? 1 : Math.min(MAX_ZOOM, k));
 
 const HUES = 6; // territory-hue-0 … in styles.css; the first continent takes the first
 const SHADES = 3;
@@ -13,27 +21,29 @@ const cls = (...names: (string | false | null | undefined)[]) => names.filter(Bo
 
 // A straight line's visible parts: from end to end, less the room of its label, which is written
 // on it when it is open, and the arrowheads at its ends.
-function Labelled({ points: [a, b], label, arrow, open }: { points: Point[]; label: LineLabel; arrow: Line["arrow"]; open: boolean }) {
+function Labelled({ points: [a, b], label, arrow, open, scale }: { points: Point[]; label: LineLabel; arrow: Line["arrow"]; open: boolean; scale: number }) {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const [dx, dy] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
   const at = (d: number, side = 0) => `${(a[0] + dx * d - dy * side).toFixed(1)},${(a[1] + dy * d + dx * side).toFixed(1)}`;
-  const [start, end] = [CAPITAL_END, length - DOT_END];
+  // What is around the line keeps its size when the map is scaled, so the room left for it does too.
+  const [start, end, head, gap] = [CAPITAL_END / scale, length - DOT_END / scale, ARROW / scale, (label.w / 2 + 3) / scale];
   const middle = (label.x - a[0]) * dx + (label.y - a[1]) * dy;
   const from = arrow === "from" || arrow === "both";
   const to = arrow === "to" || arrow === "both";
   return (
     <>
-      <polyline points={`${at(start + (from ? ARROW : 0))} ${at(open ? middle - label.w / 2 - 3 : middle)}`} />
-      <polyline points={`${at(open ? middle + label.w / 2 + 3 : middle)} ${at(end - (to ? ARROW : 0))}`} />
-      {from ? <polygon points={`${at(start)} ${at(start + ARROW, 5)} ${at(start + ARROW, -5)}`} /> : null}
-      {to ? <polygon points={`${at(end)} ${at(end - ARROW, 5)} ${at(end - ARROW, -5)}`} /> : null}
+      <polyline points={`${at(start + (from ? head : 0))} ${at(open ? middle - gap : middle)}`} />
+      <polyline points={`${at(open ? middle + gap : middle)} ${at(end - (to ? head : 0))}`} />
+      {from ? <polygon points={`${at(start)} ${at(start + head, 5 / scale)} ${at(start + head, -5 / scale)}`} /> : null}
+      {to ? <polygon points={`${at(end)} ${at(end - head, 5 / scale)} ${at(end - head, -5 / scale)}`} /> : null}
     </>
   );
 }
 
 // A map of continents divided into provinces, with dots in them and lines between, for topics,
 // subtopics, notes and links. It draws the data it is given and
-// reports clicks; what is selected is the caller's. A dot's title shows on hover or focus.
+// reports clicks; what is selected is the caller's. A dot's title shows on hover or focus,
+// and once zooming in (the wheel, a pinch, the buttons, + and -) has made room for it.
 export function TerritoryMap({
   data, label, showMuted = true, selectedArea = null, onSelectArea, selectedLine = null, onSelectLine, linkState,
 }: {
@@ -50,6 +60,28 @@ export function TerritoryMap({
   const [hovered, setHovered] = useState<string | null>(null);
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
   const { width, height } = layout;
+
+  // Zooming widens the map inside its box, which scrolls; the box keeps the height it had.
+  const [zoom, setZoom] = useState(1);
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useWidth(box) || MAP_WIDTH;
+  const base = Math.max(MAP_WIDTH, Math.min(MAX_WIDTH, inner));
+  const canvasAt = (k: number) => {
+    const w = base * k;
+    const margin = Math.max(0, (inner - w) / 2);
+    return {
+      from: (p: { x: number; y: number }) => ({ x: (p.x - margin) / w, y: p.y / w }),
+      to: (p: { x: number; y: number }) => ({ x: p.x * w + margin, y: p.y * w }),
+    };
+  };
+  const z = useZoom(box, canvasAt, zoom, setZoom, clampZoom, {
+    wheel: true,
+    drags: (e) => !(e.target as Element).closest("a, button, .territory-hit:not(.is-hover)"),
+  });
+  const scale = (base * zoom) / width;
+  const names = useMemo(() => (zoom > 1 ? zoomedNames(data, layout, scale) : null), [data, layout, scale, zoom]);
+  const corner = useMemo(() => freeCorner(data, layout, base / width), [data, layout, base, width]);
+  const showsLabel = (l: { id: string; label: LineLabel | null }) => !!l.label && (!l.label.hidden || !!names?.labels.has(l.id) || pointed(l.id));
 
   // Shapes scale with the map's width; text keeps its size, so places are given in percent.
   const left = (x: number) => `${(x / width) * 100}%`;
@@ -73,7 +105,16 @@ export function TerritoryMap({
     const to = lines.get(id)!.to;
     return hoveredLine === id || (hovered !== null && typeof to === "object" && "dot" in to && to.dot === hovered);
   };
-  const tip = hovered === null ? null : { dot: data.dots.find((d) => d.id === hovered), at: layout.dots.find((d) => d.id === hovered) };
+  // Its title goes above a dot low in the box, and not past the box's sides.
+  const [tipAt, setTipAt] = useState({ above: false, shift: 0 });
+  const point = (id: string, el: Element) => {
+    const [d, b] = [el.getBoundingClientRect(), box.current!.getBoundingClientRect()];
+    const x = d.left + d.width / 2;
+    const room = Math.min(128, b.width / 2);
+    setTipAt({ above: d.bottom + 60 > b.bottom, shift: Math.max(b.left + room, Math.min(b.right - room, x)) - x });
+    setHovered(id);
+  };
+  const tip = hovered === null || names?.dots.get(hovered)?.cut === false ? null : { dot: data.dots.find((d) => d.id === hovered), at: layout.dots.find((d) => d.id === hovered) };
 
   const words = (t: Text, count?: number) =>
     t.lines.map((l, i) => (
@@ -85,12 +126,21 @@ export function TerritoryMap({
   const notes = (n: number | undefined) => (n === undefined ? "" : `, ${n} note${n === 1 ? "" : "s"}`);
 
   return (
-    <div className="territory-scroll">
+    <div className="territory-frame" onKeyDown={z.onKeyDown}>
+      <div className={`map-controls at-${corner.replace(" ", "-")}`}>
+        <ZoomButtons zoom={zoom} min={1} max={MAX_ZOOM} z={z} />
+      </div>
+      <div
+        className={cls("territory-scroll", zoom > 1 && "is-zoomed")}
+        ref={box}
+        style={zoom > 1 ? { height: (base * height) / width } : undefined}
+        onPointerDown={z.onPointerDown}
+      >
       <div
         className="territory"
         role="group"
         aria-label={label}
-        style={{ aspectRatio: `${width} / ${height}`, minWidth: MAP_WIDTH }}
+        style={{ aspectRatio: `${width} / ${height}`, width: base * zoom }}
         onKeyDown={(e: KeyboardEvent) => e.key === "Escape" && setHovered(null)}
       >
         <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
@@ -115,7 +165,7 @@ export function TerritoryMap({
             const picks = line.marker !== undefined && onSelectLine;
             return (
               <g key={at.id} className={cls("territory-link", `is-${line.kind}`, selectedLine === at.id && "is-selected", at.label && pointed(at.id) && "is-pointed")}>
-                {at.label ? <Labelled points={at.points} label={at.label} arrow={line.arrow} open={!at.label.hidden || pointed(at.id)} /> : <polyline points={points} />}
+                {at.label ? <Labelled points={at.points} label={at.label} arrow={line.arrow} open={showsLabel(at)} scale={scale} /> : <polyline points={points} />}
                 {at.label ? <polyline className="territory-hit is-hover" points={points} onMouseEnter={() => setHoveredLine(at.id)} onMouseLeave={() => setHoveredLine(null)} /> : null}
                 {picks ? <polyline className="territory-hit" points={points} onClick={() => onSelectLine(at.id)} /> : null}
               </g>
@@ -131,7 +181,7 @@ export function TerritoryMap({
               key={c.id}
               type="button"
               className={cls("territory-name is-continent", hue(c), faded(c) && "is-dim")}
-              style={centred(at.name.box)}
+              style={{ ...centred(at.name.box), top: top(at.name.box.y + at.name.box.h) }}
               title={c.name}
               aria-pressed={!!selectedArea && "continent" in selectedArea && selectedArea.continent === c.id}
               aria-label={`Topic ${c.name}${notes(c.count)}`}
@@ -159,7 +209,7 @@ export function TerritoryMap({
             </button>
           ),
         )}
-        {layout.lines.map((at) => (at.label && (!at.label.hidden || pointed(at.id)) ? (
+        {layout.lines.map((at) => (at.label && showsLabel(at) ? (
           <span
             key={at.id}
             className={cls("territory-name is-relation", pointed(at.id) && "is-pointed")}
@@ -176,16 +226,19 @@ export function TerritoryMap({
             aria-label={d.title}
             className={cls("territory-dot", d.label && `label-${d.label.toLowerCase()}`, dimmed(provinceOf.get(d.province)!) && "is-dim")}
             style={{ left: left(layout.dots[i].x), top: top(layout.dots[i].y) }}
-            onMouseEnter={() => setHovered(d.id)}
+            onMouseEnter={(e) => point(d.id, e.currentTarget)}
             onMouseLeave={() => setHovered(null)}
-            onFocus={() => setHovered(d.id)}
+            onFocus={(e) => point(d.id, e.currentTarget)}
             onBlur={() => setHovered(null)}
-          />
+            draggable={false}
+          >
+            {names?.dots.has(d.id) ? <span className={`territory-dot-name is-${names.dots.get(d.id)!.side}`} style={{ width: names.dots.get(d.id)!.width }}>{d.title}</span> : null}
+          </Link>
         ))}
         {layout.capital ? (
           <>
             <span className="territory-capital" aria-hidden="true" style={{ left: left(layout.capital.x), top: top(layout.capital.y) }} />
-            <span className="territory-name is-capital" style={centred(layout.capital.text.box)}>{words(layout.capital.text)}</span>
+            <span className="territory-name is-capital" style={{ left: left(layout.capital.x), top: `calc(${top(layout.capital.y)} + ${CAPITAL_NAME}px)` }}>{words(layout.capital.text)}</span>
           </>
         ) : null}
         {layout.lines.map((at) => {
@@ -207,13 +260,14 @@ export function TerritoryMap({
         })}
         {tip?.dot && tip.at ? (
           <span
-            className={cls("territory-tip", tip.at.y > height * 0.75 && "is-above")}
+            className={cls("territory-tip", tipAt.above && "is-above")}
             aria-hidden="true"
-            style={{ left: `clamp(8rem, ${left(tip.at.x)}, calc(100% - 8rem))`, top: top(tip.at.y) }}
+            style={{ left: `calc(${left(tip.at.x)} + ${tipAt.shift}px)`, top: top(tip.at.y) }}
           >
             {tip.dot.title}
           </span>
         ) : null}
+      </div>
       </div>
     </div>
   );

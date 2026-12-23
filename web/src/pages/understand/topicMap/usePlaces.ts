@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { type Layout, type Point, putInside, type Size } from "./topicMapLayout";
-import { CLICK } from "./useZoom";
+import { CLICK } from "../../../components/useZoom";
 
 interface Places {
   at: ReadonlyMap<string, Point>; // by topic key, on the unzoomed map

@@ -1533,15 +1533,42 @@ a.compass-chip:hover {
 
 /* The territory map (TerritoryMap): topics as continents, subtopics as provinces. Shapes scale
    with its width, text doesn't; the sizes here match those in territoryLayout.ts. */
+.territory-frame {
+  position: relative;
+}
+
 .territory-scroll {
   overflow-x: auto;
   background: var(--sea);
   border-block: 1px solid var(--rule);
 }
 
+.map-controls.at-bottom-right,
+.map-controls.at-bottom-left {
+  top: auto;
+  bottom: 0.6rem;
+}
+
+.map-controls.at-top-left,
+.map-controls.at-bottom-left {
+  right: auto;
+  left: 0.9rem;
+}
+
+/* Without scroll bars, which would change the box's size: it is dragged. */
+.territory-scroll.is-zoomed {
+  overflow: auto;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.territory-scroll.is-zoomed:active {
+  cursor: grabbing;
+}
+
 .territory {
   position: relative;
-  max-width: 87.5rem;
+  user-select: none;
   margin: 0 auto;
 }
 
@@ -1550,6 +1577,11 @@ a.compass-chip:hover {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* Lines keep their width when the map is zoomed. */
+.territory svg :is(path, polyline) {
+  vector-effect: non-scaling-stroke;
 }
 
 .territory-hue-0 { --hue: var(--accent); }
@@ -1634,7 +1666,7 @@ a.compass-chip:hover {
 
 .territory-link .territory-hit.is-hover {
   stroke-width: 12 !important;
-  cursor: default;
+  cursor: inherit;
 }
 
 .territory-name {
@@ -1660,6 +1692,7 @@ a.compass-chip:hover {
   font-size: 20px;
   font-weight: 700;
   line-height: 26px;
+  transform: translate(-50%, -100%);
 }
 
 .territory-name.is-province {
@@ -1738,6 +1771,27 @@ button.territory-name[aria-pressed="true"] {
 
 .territory-dot:is(:hover, :focus-visible)::before {
   inset: 2px;
+}
+
+/* A dot's title, where the zoomed map has room (zoomedNames.ts). */
+.territory-dot-name {
+  position: absolute;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 2px var(--surface), 0 0 3px var(--surface), 0 0 4px var(--surface);
+  white-space: nowrap;
+}
+
+.territory-dot-name.is-right { top: 3px; left: 22px; }
+.territory-dot-name.is-left { top: 3px; right: 22px; text-align: right; }
+.territory-dot-name.is-below { top: 22px; left: 50%; transform: translateX(-50%); text-align: center; }
+.territory-dot-name.is-above { bottom: 22px; left: 50%; transform: translateX(-50%); text-align: center; }
+
+.territory-dot:hover .territory-dot-name {
+  text-decoration: underline;
 }
 
 .territory-capital {
@@ -2854,7 +2908,6 @@ body.dialog-open {
 .pair-path {
   margin-left: auto;
 }
-
 
 /* Reading gap's blocks window: each block's text on the left; its state and the notes that hold it
    on the right, a link and a score each, the passages behind the scores only when asked for. */
