@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useWidth } from "../useWidth";
 import { useZoom } from "../useZoom";
@@ -11,6 +11,8 @@ export type Area = { continent: string } | { province: string };
 
 const MAX_WIDTH = 1400; // the widest it is drawn before zooming
 const MAX_ZOOM = 4;
+const CARD = 360; // the card's width, as in styles.css, and about its height
+const CARD_HEIGHT = 260;
 const clampZoom = (k: number) => (k < 1.01 ? 1 : Math.min(MAX_ZOOM, k));
 
 const HUES = 6; // territory-hue-0 … in styles.css; the first continent takes the first
@@ -45,13 +47,14 @@ function Labelled({ points: [a, b], label, arrow, open, scale }: { points: Point
 // reports clicks; what is selected is the caller's. A dot's title shows on hover or focus,
 // and once zooming in (the wheel, a pinch, the buttons, + and -) has made room for it.
 export function TerritoryMap({
-  data, label, showMuted = true, selectedArea = null, onSelectArea, selectedLine = null, onSelectLine, linkState,
+  data, label, showMuted = true, selectedArea = null, onSelectArea, aboutArea, selectedLine = null, onSelectLine, linkState,
 }: {
   data: TerritoryData; // keep the same object while it is unchanged: a new one is laid out again
   label: string; // what the map shows, for screen readers
   showMuted?: boolean; // false hides the muted continents and provinces; the rest stays in place
   selectedArea?: Area | null; // the rest of the map dims
   onSelectArea?: (area: Area) => void;
+  aboutArea?: (area: Area) => ReactNode; // a card shown while its name, or a muted area, is hovered
   selectedLine?: string | null;
   onSelectLine?: (id: string) => void;
   linkState?: unknown; // the router state a dot's link carries
@@ -116,6 +119,37 @@ export function TerritoryMap({
   };
   const tip = hovered === null || names?.dots.get(hovered)?.cut === false ? null : { dot: data.dots.find((d) => d.id === hovered), at: layout.dots.find((d) => d.id === hovered) };
 
+  // The card about an area hangs from its name, outside the scrolled box, which would cut it.
+  const frame = useRef<HTMLDivElement>(null);
+  const nameOf = useRef(new Map<string, HTMLElement>());
+  const [card, setCard] = useState<{ area: Area; left: number; top?: number; bottom?: number } | null>(null);
+  const tell = (area: Area) => {
+    const el = nameOf.current.get("continent" in area ? area.continent : area.province);
+    if (!aboutArea || !el || !frame.current) return;
+    const [n, f] = [el.getBoundingClientRect(), frame.current.getBoundingClientRect()];
+    const room = Math.min(CARD / 2 + 8, f.width / 2);
+    const below = n.bottom + CARD_HEIGHT < window.innerHeight || n.top < CARD_HEIGHT;
+    setCard({
+      area,
+      left: Math.max(room, Math.min(f.width - room, n.left + n.width / 2 - f.left)),
+      ...(below ? { top: n.bottom - f.top + 6 } : { bottom: f.bottom - n.top + 6 }),
+    });
+  };
+  const untell = () => setCard(null);
+  useEffect(untell, [zoom, data, showMuted]);
+  const telling = (area: Area) => ({
+    ref: (el: HTMLElement | null) => {
+      const id = "continent" in area ? area.continent : area.province;
+      if (el) nameOf.current.set(id, el);
+      else nameOf.current.delete(id);
+    },
+    onMouseEnter: () => tell(area),
+    onMouseLeave: untell,
+    onFocus: () => tell(area),
+    onBlur: untell,
+  });
+  const mutedArea = (p: Province): Area => (continentOf.get(p.continent)!.muted ? { continent: p.continent } : { province: p.id });
+
   const words = (t: Text, count?: number) =>
     t.lines.map((l, i) => (
       <span key={i} className="territory-line">
@@ -126,7 +160,7 @@ export function TerritoryMap({
   const notes = (n: number | undefined) => (n === undefined ? "" : `, ${n} note${n === 1 ? "" : "s"}`);
 
   return (
-    <div className="territory-frame" onKeyDown={z.onKeyDown}>
+    <div className="territory-frame" ref={frame} onKeyDown={z.onKeyDown}>
       <div className={`map-controls at-${corner.replace(" ", "-")}`}>
         <ZoomButtons zoom={zoom} min={1} max={MAX_ZOOM} z={z} />
       </div>
@@ -135,13 +169,18 @@ export function TerritoryMap({
         ref={box}
         style={zoom > 1 ? { height: (base * height) / width } : undefined}
         onPointerDown={z.onPointerDown}
+        onScroll={untell}
       >
       <div
         className="territory"
         role="group"
         aria-label={label}
         style={{ aspectRatio: `${width} / ${height}`, width: base * zoom }}
-        onKeyDown={(e: KeyboardEvent) => e.key === "Escape" && setHovered(null)}
+        onKeyDown={(e: KeyboardEvent) => {
+          if (e.key !== "Escape") return;
+          setHovered(null);
+          untell();
+        }}
       >
         <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
           {shown.map(({ c, at }) => <path key={c.id} className="territory-shelf" d={outline(showMuted ? at.coast : at.litCoast)} />)}
@@ -150,13 +189,15 @@ export function TerritoryMap({
               key={p.id}
               d={outline(at.border)}
               className={cls("territory-province", p.muted ? "is-muted" : `${hue(continentOf.get(p.continent)!)} territory-shade-${shade}`, dimmed(p) && "is-dim")}
+              onMouseEnter={p.muted ? () => tell(mutedArea(p)) : undefined}
+              onMouseLeave={p.muted ? untell : undefined}
             >
-              {p.hint ? <title>{p.hint}</title> : null}
+              {p.hint && !aboutArea ? <title>{p.hint}</title> : null}
             </path>
           ))}
           {shown.map(({ c, at }) => (
             <path key={c.id} d={outline(showMuted ? at.coast : at.litCoast)} className={cls("territory-coast", c.muted ? "is-muted" : hue(c), faded(c) && "is-dim")}>
-              {c.hint ? <title>{c.hint}</title> : null}
+              {c.hint && !aboutArea ? <title>{c.hint}</title> : null}
             </path>
           ))}
           {layout.lines.map((at) => {
@@ -175,14 +216,15 @@ export function TerritoryMap({
 
         {shown.map(({ c, at }) =>
           c.muted ? (
-            <span key={c.id} className="territory-name is-muted" style={centred(at.name.box)} title={c.hint ? `${c.hint}: ${c.name}` : c.name}>{words(at.name)}</span>
+            <span key={c.id} className="territory-name is-muted" style={centred(at.name.box)} title={aboutArea ? undefined : c.hint ? `${c.hint}: ${c.name}` : c.name} tabIndex={aboutArea ? 0 : undefined} {...telling({ continent: c.id })}>{words(at.name)}</span>
           ) : (
             <button
               key={c.id}
               type="button"
               className={cls("territory-name is-continent", hue(c), faded(c) && "is-dim")}
               style={{ ...centred(at.name.box), top: top(at.name.box.y + at.name.box.h) }}
-              title={c.name}
+              title={aboutArea ? undefined : c.name}
+              {...telling({ continent: c.id })}
               aria-pressed={!!selectedArea && "continent" in selectedArea && selectedArea.continent === c.id}
               aria-label={`Topic ${c.name}${notes(c.count)}`}
               onClick={() => onSelectArea?.({ continent: c.id })}
@@ -193,14 +235,15 @@ export function TerritoryMap({
         )}
         {provinces.map(({ p, at }) =>
           !at.name ? null : p.muted ? (
-            <span key={p.id} className="territory-name is-muted" style={centred(at.name.box)} title={p.hint ? `${p.hint}: ${p.name}` : (p.name ?? "")}>{words(at.name)}</span>
+            <span key={p.id} className="territory-name is-muted" style={centred(at.name.box)} title={aboutArea ? undefined : p.hint ? `${p.hint}: ${p.name}` : (p.name ?? "")} tabIndex={aboutArea ? 0 : undefined} {...telling({ province: p.id })}>{words(at.name)}</span>
           ) : (
             <button
               key={p.id}
               type="button"
               className={cls("territory-name is-province", dimmed(p) && "is-dim")}
               style={centred(at.name.box)}
-              title={p.name ?? ""}
+              title={aboutArea ? undefined : (p.name ?? "")}
+              {...telling({ province: p.id })}
               aria-pressed={!!selectedArea && "province" in selectedArea && selectedArea.province === p.id}
               aria-label={`Subtopic ${p.name}${notes(p.count)}`}
               onClick={() => onSelectArea?.({ province: p.id })}
@@ -269,6 +312,11 @@ export function TerritoryMap({
         ) : null}
       </div>
       </div>
+      {card && aboutArea ? (
+        <div className="territory-card" role="tooltip" style={{ left: card.left, top: card.top, bottom: card.bottom }}>
+          {aboutArea(card.area)}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import type { S } from "../../api/client";
-import { useBridgeNotes } from "../../api/hooks";
+import { useBridgeNotes, useTopicMap } from "../../api/hooks";
 import { LABELS } from "../../components/LabelMark";
 import type { FromState } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
@@ -9,7 +9,8 @@ import { TerritoryMap } from "../../components/territory/TerritoryMap";
 import { Toggle } from "../../components/Toggle";
 import { placeLabel } from "../../sections";
 import { topicUrl } from "../../topics";
-import type { MapFilter } from "./mapFilter";
+import { AreaInfo } from "./AreaInfo";
+import { type MapFilter, sameFilter } from "./mapFilter";
 import { areaOf, filterOf, noteTerritory } from "./noteTerritory";
 
 type NoteTopic = S["NoteTopic"];
@@ -106,6 +107,7 @@ export function TopicPanel({ linked, topic, filter, onFilter }: {
 }) {
   const location = useLocation();
   const data = useMemo(() => noteTerritory(linked, topic), [linked, topic]);
+  const map = useTopicMap().data;
   const [nearby, setNearby] = useState(true);
   const [line, setLine] = useState<string | null>(null);
   const bridge = topic.bridges.find((b) => `b|${b.topic.key}` === line);
@@ -129,6 +131,7 @@ export function TopicPanel({ linked, topic, filter, onFilter }: {
         showMuted={nearby}
         selectedArea={filter ? areaOf(data, filter) : null}
         onSelectArea={(area) => onFilter(filterOf(data, area))}
+        aboutArea={(area) => <AreaInfo area={area} data={data} place={topic} map={map} picked={sameFilter(filter, filterOf(data, area))} />}
         selectedLine={line}
         onSelectLine={(id) => setLine(id === line ? null : id)}
         linkState={here ? { from: { label: here, to: location.pathname + location.search } } : undefined}

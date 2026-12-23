@@ -232,10 +232,37 @@ describe("note page", () => {
     expect(within(panel).getByText("Links to other topics").nextElementSibling).toHaveTextContent("3 of 6");
     expect(within(panel).getByRole("link", { name: "Open topic" })).toHaveAttribute("href", "/understand/topic-clusters?topic=Tea.md");
     expect(within(panel).getByText("Clay")).toHaveAttribute("class", "territory-line");
-    expect(within(panel).getByTitle("Subtopic of Tea: Water")).toBeInTheDocument();
+    expect(within(panel).getByText("Water")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Show nearby topics" }));
     expect(within(panel).queryByText("Clay")).not.toBeInTheDocument();
     expect(within(panel).queryByText("Water")).not.toBeInTheDocument();
+  });
+
+  it("tells about a topic, a subtopic, or a nearby one while its name is hovered", async () => {
+    const sub = (label: string, size: number) => ({ key: `${label}.md`, label, label_type: null, size, by_label: { Evergreen: size }, links_inside: 4 });
+    const topic = (label: string, size: number, subtopics: object[] = []) => ({ ...sub(label, size), by_label: { Evergreen: 2, Literature: size - 2 }, links_outside: 6, subtopics });
+    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, {
+      ...notePage,
+      "/knowledge/topic-map": { topics: [topic("Tea", 12, [sub("Pots", 5), sub("Water", 3)]), topic("Stars", 9), topic("Clay", 7)], edges: [{ a: "Clay.md", b: "Tea.md", pairs: 8 }] },
+    });
+    const map = await screen.findByRole("group", { name: /^Map of/ });
+    await waitFor(() => {
+      fireEvent.mouseEnter(within(map).getByText("Clay").parentElement!);
+      expect(screen.getByRole("tooltip")).toHaveTextContent("7: 2 Evergreen, 5 Literature");
+    });
+    const card = () => screen.getByRole("tooltip").textContent;
+    expect(card()).toContain("Links4 inside, 6 to other topics, 8 of them to Tea");
+    expect(card()).toContain("No link with this note.");
+    fireEvent.mouseLeave(within(map).getByText("Clay").parentElement!);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.mouseEnter(within(map).getByRole("button", { name: "Topic Tea, 2 notes" }));
+    expect(card()).toContain("SubtopicsPots (5), Water (3)");
+    expect(card()).toContain("This note is in it. 2 notes linked with this note.");
+    fireEvent.mouseEnter(map.querySelectorAll(".territory-province.is-muted")[0]); // anywhere on a nearby one
+    expect(card()).toContain("WaterSubtopic of Tea");
+    fireEvent.keyDown(map, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
   it("filters the list by a topic or a subtopic picked on the map", async () => {

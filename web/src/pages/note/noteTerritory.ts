@@ -70,6 +70,16 @@ export function noteTerritory(linked: S["LinkedNotes"], topic: NoteTopic): Terri
   };
 }
 
+// What an area of the map stands for; `subtopic` is undefined for a whole topic.
+export function keysOf(data: TerritoryData, area: { continent: string } | { province: string }) {
+  if ("continent" in area) {
+    const c = data.continents.find((x) => x.id === area.continent)!;
+    return { continent: c.id, topic: c.id.slice(2), subtopic: undefined, name: c.name, linked: c.count ?? 0 };
+  }
+  const p = data.provinces.find((x) => x.id === area.province)!;
+  return { continent: p.continent, topic: p.continent.slice(2), subtopic: p.id.slice(p.continent.length + 1) || null, name: p.name ?? "", linked: p.count ?? 0 };
+}
+
 // The place a click on the map picks, from the id of the continent or province.
 export function filterOf(data: TerritoryData, area: { continent: string } | { province: string }): MapFilter {
   if ("continent" in area) {
