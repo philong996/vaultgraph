@@ -50,6 +50,18 @@ const byBucket = (m: Metric, label: string): FilterDef<BridgeNoteRow> => ({
 // Key connector first: high on both values, then Paths only, Spread only, neither.
 export const KIND_ORDER: BridgeNoteRow["kind"][] = ["Key connector", "Main exit", "Possible connection", "Local note"];
 
+// The four kinds, from which of the two values are high; Main exit first, as the one most worth acting on.
+export const KINDS: { name: S["BridgeNote"]["kind"]; paths: boolean; spread: boolean; says: string }[] = [
+  { name: "Main exit", paths: true, spread: false, says: "One topic's main door to another. Add a second door." },
+  { name: "Key connector", paths: true, spread: true, says: "Topics meet here and many routes need it. Improve this note first." },
+  { name: "Possible connection", paths: false, spread: true, says: "Between topics, but not essential. Look here for new ideas." },
+  { name: "Local note", paths: false, spread: false, says: "Mostly one topic. No action needed." },
+];
+
+// The URL parameter of the open window: a bridge note's path.
+export const DETAIL = "detail";
+export const bridgeNoteUrl = (path: string) => `/understand/bridge-notes?${new URLSearchParams({ [DETAIL]: path })}`;
+
 export const FILTERS: FilterDef<BridgeNoteRow>[] = [
   { key: "label", label: "Type", kind: "value", of: (r) => r.label ?? "", clears: ["subtype"] },
   { key: "subtype", label: "Subtype", kind: "value", of: (r) => r.subtype ?? list.NO_SUBTYPE },

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router";
 import type { S } from "../../api/client";
 import { useBridgeNotes, useTopicMap } from "../../api/hooks";
+import { bridgeNoteUrl, KINDS } from "../../bridgeNoteFilters";
 import { LABELS } from "../../components/LabelMark";
 import type { FromState } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
@@ -9,12 +10,12 @@ import { TerritoryMap } from "../../components/territory/TerritoryMap";
 import { Toggle } from "../../components/Toggle";
 import { placeLabel } from "../../sections";
 import { topicUrl } from "../../topics";
+import { count } from "../understand/topicMap/text";
 import { AreaInfo } from "./AreaInfo";
 import { type MapFilter, sameFilter } from "./mapFilter";
 import { areaOf, filterOf, noteTerritory } from "./noteTerritory";
 
 type NoteTopic = S["NoteTopic"];
-type Bridge = S["Bridge"];
 
 function Stats({ topic }: { topic: NoteTopic }) {
   const facts = [
@@ -46,54 +47,58 @@ function Legend({ linked, topic, nearby }: { linked: S["LinkedNotes"]; topic: No
   );
 }
 
-// The notes behind a bridge, a line each: name, subtype, then as on the Bridge notes page its
-// kind (Key connector, Main exit, …) and the topics it connects, its own first. That page's
-// list is only asked for once a bridge is open.
-function BridgeNoteList({ bridge, linked }: { bridge: Bridge; linked: S["LinkedNotes"] }) {
-  const location = useLocation();
-  const rows = useBridgeNotes().data?.rows;
-  const here = placeLabel(location.pathname);
-  const state: FromState | undefined = here ? { from: { label: here, to: location.pathname + location.search } } : undefined;
+// A pair of topics, closed until it is clicked or its bridge is picked on the map.
+function BridgeGroup({ name, links, picked, children }: { name: string; links: number; picked: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(picked);
+  useEffect(() => setOpen(picked), [picked]);
   return (
-    <ul className="bridge-list">
-      {bridge.notes.flatMap((path) => {
-        const n = linked.notes.find((x) => x.path === path);
-        const row = rows?.find((r) => r.path === path);
-        const connects = row ? `${row.topic.label} → ${row.connects.map((c) => c.topic.label).join(", ")}` : "";
-        return n ? [
-          <li key={path}>
-            <Link to={`/note?path=${encodeURIComponent(path)}`} state={state} title={n.title}>{n.title}</Link>
-            <span className={`bridge-subtype label-${(n.label ?? "").toLowerCase()}`}>{n.subtype ?? n.label}</span>
-            <span className="muted">{row?.kind}</span>
-            <span className="bridge-topics" title={connects}>{connects}</span>
-          </li>,
-        ] : [];
-      })}
-    </ul>
+    <details className="bridge-group" open={open} onToggle={(e) => setOpen(e.currentTarget.open)} aria-current={picked || undefined}>
+      <summary>
+        <strong>{name}</strong> <span className="muted">{count(links, "link")}</span>
+      </summary>
+      <ul>{children}</ul>
+    </details>
   );
 }
 
-function BridgeSection({ bridge, linked, topic, onClose }: { bridge: Bridge | undefined; linked: S["LinkedNotes"]; topic: NoteTopic; onClose: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const key = bridge?.topic.key;
-  useEffect(() => {
-    if (key) box.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-  }, [key]);
+// The note as a bridge: its kind, what that says, and its rank, as on the Bridge notes page, then
+// each pair of topics it joins with the notes it is linked with there, a line each: name, subtype,
+// their own kind, and any third topic they connect.
+function BridgeSection({ linked, topic, picked }: { linked: S["LinkedNotes"]; topic: NoteTopic; picked: string | null }) {
+  const location = useLocation();
+  const rows = useBridgeNotes().data?.rows;
+  const row = rows?.find((r) => r.path === linked.path);
+  const here = placeLabel(location.pathname);
+  const state: FromState | undefined = here ? { from: { label: here, to: location.pathname + location.search } } : undefined;
   if (!topic.bridges.length) return null;
   return (
-    <div ref={box} className="bridge-section" aria-live="polite">
-      {bridge ? (
-        <section aria-label={`Bridge to ${bridge.topic.label}`}>
-          <header>
-            <h3>Bridge to {bridge.topic.label}</h3>
-            <button type="button" className="bridge-close" aria-label="Close the bridge" onClick={onClose}>✕</button>
-          </header>
-          <BridgeNoteList bridge={bridge} linked={linked} />
-        </section>
-      ) : (
-        <p className="muted">Click a bridge on the map to see the notes behind it.</p>
-      )}
-    </div>
+    <section className="bridge-section" aria-label="Bridge">
+      <header>
+        <h3>
+          Bridge{row ? `: ${row.kind}` : ""}{" "}
+          {row ? <span className="muted">· rank {row.rank} of {rows!.length}</span> : null}
+        </h3>
+        <Link to={bridgeNoteUrl(linked.path)}>Details in Bridge notes</Link>
+      </header>
+      {row ? <p className="muted">{KINDS.find((k) => k.name === row.kind)?.says}</p> : null}
+      {topic.bridges.map((b) => (
+        <BridgeGroup key={b.topic.key} name={`${topic.topic.label} → ${b.topic.label}`} links={b.notes.length} picked={picked === b.topic.key}>
+            {b.notes.flatMap((path) => {
+              const n = linked.notes.find((x) => x.path === path);
+              const other = rows?.find((r) => r.path === path);
+              const also = other?.connects.filter((c) => c.topic.key !== topic.topic.key).map((c) => c.topic.label).join(", ");
+              return n ? [
+                <li key={path}>
+                  <Link to={`/note?path=${encodeURIComponent(path)}`} state={state} title={n.title}>{n.title}</Link>
+                  <span className={`bridge-subtype label-${(n.label ?? "").toLowerCase()}`}>{n.subtype ?? n.label}</span>
+                  <span className="muted">{other?.kind}</span>
+                  <span className="muted bridge-also" title={also}>{also ? `also connects ${also}` : ""}</span>
+                </li>,
+              ] : [];
+            })}
+        </BridgeGroup>
+      ))}
+    </section>
   );
 }
 
@@ -138,7 +143,7 @@ export function TopicPanel({ linked, topic, filter, onFilter }: {
       />
       <Legend linked={linked} topic={topic} nearby={nearby && topic.nearby.length > 0} />
       {unmapped ? <p className="muted panel-pad">{unmapped} linked note{unmapped === 1 ? " is" : "s are"} in no topic, so not on the map.</p> : null}
-      <BridgeSection bridge={bridge} linked={linked} topic={topic} onClose={() => setLine(null)} />
+      <BridgeSection linked={linked} topic={topic} picked={bridge?.topic.key ?? null} />
     </Panel>
   );
 }

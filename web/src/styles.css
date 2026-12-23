@@ -1976,15 +1976,14 @@ button.territory-name[aria-pressed="true"] {
   margin: 0;
 }
 
-.bridge-section section {
-  display: grid;
-  gap: 0.5rem;
-}
-
 .bridge-section header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.bridge-section h3 .muted {
+  font-weight: 400;
 }
 
 .bridge-section h3 {
@@ -1993,25 +1992,37 @@ button.territory-name[aria-pressed="true"] {
   font-weight: 600;
 }
 
-.bridge-close {
-  padding: 0.25rem 0.5rem;
-  border: 0;
-  background: none;
-  color: var(--muted);
+.bridge-group {
+  margin: 0.25rem -0.5rem 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius);
+}
+
+/* The bridge picked on the map. */
+.bridge-group[aria-current] {
+  background: var(--accent-soft);
+}
+
+.bridge-group summary {
+  width: fit-content;
   cursor: pointer;
 }
 
+.bridge-group strong {
+  font-weight: 600;
+}
+
 /* One line per note; more than five scroll. */
-.bridge-list {
+.bridge-group ul {
   --row: 2rem;
   max-height: calc(5 * var(--row));
-  margin: 0;
+  margin: 0.2rem 0 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
-.bridge-list li {
+.bridge-group li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 7rem 10rem minmax(0, 0.8fr);
   gap: 1rem;
@@ -2022,12 +2033,8 @@ button.territory-name[aria-pressed="true"] {
   white-space: nowrap;
 }
 
-.bridge-list li:first-child {
-  border-top: 0;
-}
-
-.bridge-list a,
-.bridge-topics {
+.bridge-group li a,
+.bridge-also {
   overflow: hidden;
   text-overflow: ellipsis;
 }

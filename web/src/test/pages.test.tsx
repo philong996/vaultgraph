@@ -73,8 +73,9 @@ const notePage = {
   "/note/linked": linked,
   "/knowledge/bridge-notes": {
     rows: [
-      { path: "Literature/Sky book.md", kind: "Key connector", topic: { label: "Stars" }, connects: [{ topic: { label: "Tea" } }, { topic: { label: "Clay" } }] },
-      { path: "Literature/Star story.md", kind: "Main exit", topic: { label: "Stars" }, connects: [{ topic: { label: "Tea" } }] },
+      { path: "Evergreen/Mid.md", kind: "Main exit", rank: 1, connects: [] },
+      { path: "Literature/Sky book.md", kind: "Key connector", rank: 2, connects: [{ topic: { key: "Tea.md", label: "Tea" } }, { topic: { key: "Clay.md", label: "Clay" } }] },
+      { path: "Literature/Star story.md", kind: "Local note", rank: 3, connects: [{ topic: { key: "Tea.md", label: "Tea" } }] },
     ],
   },
   "/note/compass": compass,
@@ -284,19 +285,24 @@ describe("note page", () => {
     expect(listed(panel)).toEqual([]);
   });
 
-  it("shows the notes behind a bridge under the map, and closes them", async () => {
+  it("says what kind of bridge the note is, its rank, and the notes behind each pair of topics", async () => {
     await openMid();
-    const prompt = "Click a bridge on the map to see the notes behind it.";
-    expect(await screen.findByText(prompt)).toBeInTheDocument();
+    const bridge = await screen.findByRole("region", { name: "Bridge" });
+    expect(await within(bridge).findByRole("heading", { name: "Bridge: Main exit · rank 1 of 3" })).toBeInTheDocument();
+    const pair = within(bridge).getByText("Tea → Stars").closest("details")!;
+    expect(pair.querySelector("summary")).toHaveTextContent("Tea → Stars 2 links");
+    expect(pair).not.toHaveAttribute("open");
     const marker = screen.getByRole("button", { name: "Bridge to Stars, 2 notes" });
+    fireEvent.click(marker); // opens its pair and points it out
+    expect(pair).toHaveAttribute("open");
+    expect(pair).toHaveAttribute("aria-current", "true");
+    // Its subtype, or its type without one, its own kind, and a third topic it connects.
+    expect(within(pair).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Sky bookLiteratureKey connectoralso connects Clay", "Star storyarticleLocal note"]);
+    expect(within(pair).getByRole("link", { name: "Sky book" })).toHaveAttribute("href", "/note?path=Literature%2FSky%20book.md");
+    expect(within(bridge).getByRole("link", { name: "Details in Bridge notes" })).toHaveAttribute("href", "/understand/bridge-notes?detail=Evergreen%2FMid.md");
     fireEvent.click(marker);
-    expect(marker).toHaveAttribute("aria-pressed", "true");
-    const bridge = screen.getByRole("region", { name: "Bridge to Stars" });
-    // Its subtype, or its type without one, then its kind and topics as on the Bridge notes page.
-    await within(bridge).findByText("Main exit");
-    expect(within(bridge).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Sky bookLiteratureKey connectorStars → Tea, Clay", "Star storyarticleMain exitStars → Tea"]);
-    fireEvent.click(within(bridge).getByRole("button", { name: "Close the bridge" }));
-    expect(screen.getByText(prompt)).toBeInTheDocument();
+    expect(pair).not.toHaveAttribute("open");
+    expect(pair).not.toHaveAttribute("aria-current");
   });
 
   it("has no Topic panel for a note in no topic, and no list without links", async () => {

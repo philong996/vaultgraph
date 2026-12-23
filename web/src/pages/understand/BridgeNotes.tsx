@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
 import { useBridgeNotes } from "../../api/hooks";
-import { applyFilter, type BridgeNoteRow, bucketOf, FILTERS, KIND_ORDER, type Metric, PATHS, readFilter, SPREAD } from "../../bridgeNoteFilters";
+import { applyFilter, type BridgeNoteRow, bucketOf, DETAIL, FILTERS, KIND_ORDER, KINDS, type Metric, PATHS, readFilter, SPREAD } from "../../bridgeNoteFilters";
 import type { Filter } from "../../listFilters";
 import { type Column, DataTable } from "../../components/DataTable";
 import { Dialog } from "../../components/Dialog";
@@ -14,7 +14,6 @@ import { noteName } from "../../names";
 import { topicUrl } from "../../topics";
 
 const PAGE_SIZE = 50;
-const DETAIL = "detail"; // the URL parameter of the open window: a bridge note's path
 
 const percent = (paths: number) => `${(100 * paths).toFixed(1)}%`;
 const TopicLink = ({ t }: { t: S["TopicRef"] }) => <Link to={topicUrl(t.key)}>{t.label}</Link>;
@@ -176,15 +175,6 @@ const Frac = ({ top, bottom }: { top: ReactNode; bottom: ReactNode }) => (
   </span>
 );
 
-// What the two values mean, closed until asked for.
-// The four kinds, from which of the two values are high; Main exit first, as the one most worth acting on.
-const KINDS: { name: S["BridgeNote"]["kind"]; paths: boolean; spread: boolean; says: string }[] = [
-  { name: "Main exit", paths: true, spread: false, says: "One topic's main door to another. Add a second door." },
-  { name: "Key connector", paths: true, spread: true, says: "Topics meet here and many routes need it. Improve this note first." },
-  { name: "Possible connection", paths: false, spread: true, says: "Between topics, but not essential. Look here for new ideas." },
-  { name: "Local note", paths: false, spread: false, says: "Mostly one topic. No action needed." },
-];
-
 // Where high starts, from the API: the same percentile for both values.
 function highText(data?: S["BridgeNotes"]): string {
   const c = data?.cutoffs;
@@ -198,6 +188,7 @@ function highText(data?: S["BridgeNotes"]): string {
   );
 }
 
+// What the two values mean, closed until asked for.
 function HowToRead() {
   return (
     <details className="how-to-read">
