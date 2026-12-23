@@ -81,6 +81,13 @@ export const useCompass = (path: string) =>
     enabled: !!path,
   });
 
+export const useLinkedNotes = (path: string) =>
+  useQuery({
+    queryKey: ["note", "linked", path],
+    queryFn: () => getJson<S["LinkedNotes"]>("/note/linked", { path }),
+    enabled: !!path,
+  });
+
 export const useNoteBlocks = (path: string) =>
   useQuery({
     queryKey: ["note", "blocks", path],

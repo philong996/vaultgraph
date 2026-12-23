@@ -31,6 +31,16 @@
 
   /* The topic map: stronger lines, and the matrix's steps below the accent. */
   --edge-strong: #7f8c85;
+
+  /* The territory map: the sea, and the continents after the first, which is the accent's. */
+  --sea: #e4ecee;
+  --sea-shelf: #d5e1e4;
+  --dot-ring: #ffffff;
+  --land-amber: #94641a;
+  --land-indigo: #4a57a8;
+  --land-rose: #a04470;
+  --land-sky: #246d8c;
+  --land-olive: #66702a;
   --heat-1: #dde9e3;
   --heat-2: #b4d3c7;
   --heat-3: #7fb3a0;
@@ -70,6 +80,14 @@
     --rel-instance-of: #e8b46e;
     --rel-contribute-to: #c0a8f5;
     --edge-strong: #6f7f79;
+    --sea: #111a1b;
+    --sea-shelf: #1b2a2b;
+    --dot-ring: #101513;
+    --land-amber: #d9ae66;
+    --land-indigo: #96a3ec;
+    --land-rose: #dc93b4;
+    --land-sky: #86c3dc;
+    --land-olive: #b9c47a;
     --heat-1: #1f3b33;
     --heat-2: #22503f;
     --heat-3: #2a6b55;
@@ -1408,60 +1426,497 @@ a.compass-chip:hover {
   gap: 0.25rem;
 }
 
-/* Under the compass: plain links by note type, then other links and notes not written yet. */
-.compass-plain {
+/* An empty side shows the questions it would answer. */
+.compass-questions {
+  margin: 0;
+  padding: 0.375rem 0.75rem 0.125rem;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+/* Notes by type, then subtype (NoteGroupTable): a band in the type's colour, a grey band
+   under it, then the notes, each level further in. */
+.note-type-head,
+.note-subtype-head {
+  margin: 0;
+  font-size: inherit;
+}
+
+.note-groups button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  cursor: pointer;
+}
+
+.note-groups button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.note-type-head button {
+  padding: 0.6rem 0.9rem;
+  background: color-mix(in srgb, var(--label, var(--muted)) 20%, var(--surface));
+  color: color-mix(in srgb, var(--label, var(--muted)) 78%, var(--ink));
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.note-type-count {
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  background: var(--label, var(--muted));
+  color: var(--surface);
+  font-size: var(--step--1);
+}
+
+.note-subtype-head button {
+  padding: 0.55rem 0.9rem 0.55rem 2.4rem;
+  background: var(--band);
+  color: var(--ink);
+  font-size: var(--step-0);
+  font-weight: 600;
+}
+
+.note-subtype-head .chevron {
+  color: var(--label, var(--muted));
+}
+
+.note-type-head button:hover,
+.note-subtype-head button:hover {
+  filter: brightness(1.08);
+}
+
+.note-subtype table {
+  table-layout: fixed;
+  background: var(--bg);
+}
+
+.note-subtype th {
+  background: var(--bg);
+  border-bottom-color: var(--rule);
+}
+
+.note-subtype :is(th, td):first-child {
+  padding-left: 4rem;
+}
+
+.note-subtype :is(th, td) {
+  border-left: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-groups .relation-name.kind-relation {
+  color: var(--accent);
+}
+
+.panel-actions .filter-chip {
+  align-self: center;
+  padding-block: 0.05rem;
+  font-size: var(--step--1);
+}
+
+.not-written {
+  padding: 0.9rem;
+}
+
+.not-written h3 {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+/* The territory map (TerritoryMap): topics as continents, subtopics as provinces. Shapes scale
+   with its width, text doesn't; the sizes here match those in territoryLayout.ts. */
+.territory-scroll {
+  overflow-x: auto;
+  background: var(--sea);
+  border-block: 1px solid var(--rule);
+}
+
+.territory {
+  position: relative;
+  max-width: 87.5rem;
+  margin: 0 auto;
+}
+
+.territory svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.territory-hue-0 { --hue: var(--accent); }
+.territory-hue-1 { --hue: var(--land-amber); }
+.territory-hue-2 { --hue: var(--land-indigo); }
+.territory-hue-3 { --hue: var(--land-rose); }
+.territory-hue-4 { --hue: var(--land-sky); }
+.territory-hue-5 { --hue: var(--land-olive); }
+.territory-shade-0 { --shade: 24%; }
+.territory-shade-1 { --shade: 34%; }
+.territory-shade-2 { --shade: 16%; }
+
+.territory-shelf {
+  fill: none;
+  stroke: var(--sea-shelf);
+  stroke-width: 16;
+  stroke-linejoin: round;
+}
+
+.territory-province {
+  fill: color-mix(in srgb, var(--hue) var(--shade), var(--surface));
+  stroke: color-mix(in srgb, var(--hue) 55%, var(--surface));
+  stroke-width: 1;
+}
+
+.territory-province.is-muted {
+  fill: var(--row-alt);
+  stroke: var(--rule-strong);
+  stroke-dasharray: 4 4;
+}
+
+.territory-coast {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.territory-coast.is-muted {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.territory .is-dim {
+  opacity: 0.4;
+}
+
+.territory-link polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.territory-link polygon {
+  fill: var(--accent);
+}
+
+.territory-link.is-pointed polyline {
+  stroke-width: 3;
+}
+
+.territory-link.is-dashed polyline {
+  stroke: var(--ink);
+  stroke-dasharray: 3 7;
+}
+
+.territory-link.is-selected polyline {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.territory-link .territory-hit {
+  stroke: transparent !important;
+  stroke-width: 18 !important;
+  stroke-dasharray: none !important;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.territory-link .territory-hit.is-hover {
+  stroke-width: 12 !important;
+  cursor: default;
+}
+
+.territory-name {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.territory-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.territory-name.is-continent {
+  color: color-mix(in srgb, var(--hue) 82%, var(--ink));
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.territory-name.is-province {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.territory-count {
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+.territory-name.is-muted {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.territory-name.is-relation {
+  color: color-mix(in srgb, var(--accent) 60%, var(--ink));
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+/* The line or its dot is hovered: above whatever its label is too close to. */
+.territory-name.is-relation.is-pointed {
+  z-index: 1;
+  padding: 0 0.375rem;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.territory-name.is-capital {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  pointer-events: none;
+}
+
+button.territory-name,
+.territory-marker {
+  cursor: pointer;
+}
+
+button.territory-name:hover,
+button.territory-name[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.territory :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A dot is small; the link around it is not. */
+.territory-dot {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+}
+
+.territory-dot::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--dot-ring);
+  border-radius: 50%;
+  background: var(--label, var(--muted));
+}
+
+.territory-dot:is(:hover, :focus-visible)::before {
+  inset: 2px;
+}
+
+.territory-capital {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 5px solid var(--dot-ring);
+  border-radius: 50%;
+  background: var(--evergreen);
+  box-shadow: 0 0 0 2px var(--evergreen);
+  pointer-events: none;
+}
+
+.territory-marker {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.territory-marker[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.territory-tip {
+  position: absolute;
+  z-index: 1;
+  max-width: 16rem;
+  margin-top: 14px;
+  padding: 0.35rem 0.65rem;
+  transform: translateX(-50%);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--step--1);
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
+.territory-tip.is-above {
+  margin-top: -14px;
+  transform: translate(-50%, -100%);
+}
+
+.topic-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+  margin: 0;
+  padding: 0.9rem;
+}
+
+.topic-stats dt {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.topic-stats dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.territory-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.territory-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.territory-legend span {
+  box-sizing: border-box;
+}
+
+.key-topic,
+.key-subtopic,
+.key-nearby {
+  width: 18px;
+  height: 13px;
+  border-radius: 3px;
+}
+
+.key-topic { border: 3px solid var(--accent); }
+.key-subtopic {
+  border: 1px solid var(--accent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, var(--surface)) 50%, color-mix(in srgb, var(--accent) 45%, var(--surface)) 50%);
+}
+.key-nearby { border: 1px dashed var(--rule-strong); background: var(--row-alt); }
+.key-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--label); }
+.key-solid { width: 24px; border-top: 2px solid var(--accent); }
+.key-dashed { width: 24px; border-top: 2px dotted var(--ink); }
+
+.bridge-section {
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid var(--rule);
+  font-size: var(--step--1);
+}
+
+.bridge-section p {
+  margin: 0;
+}
+
+.bridge-section section {
   display: grid;
   gap: 0.5rem;
 }
 
-.link-groups-row {
+.bridge-section header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  justify-content: space-between;
 }
 
-.link-groups-row > .compass-relation {
-  margin: 0 0.375rem 0 0;
+.bridge-section h3 {
+  margin: 0;
+  font-size: var(--step-0);
+  font-weight: 600;
 }
 
-.link-group-button {
-  padding: 0.2rem 0.625rem;
-  border: 1px solid var(--frame);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: inherit;
-  font-size: var(--step--1);
+.bridge-close {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* One line per note; more than five scroll. */
+.bridge-list {
+  --row: 2rem;
+  max-height: calc(5 * var(--row));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.bridge-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 10rem minmax(0, 0.8fr);
+  gap: 1rem;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--row);
+  border-top: 1px solid var(--rule);
   white-space: nowrap;
 }
 
-.link-group-button:hover,
-.link-group-button[aria-expanded="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.bridge-list li:first-child {
+  border-top: 0;
 }
 
-.link-group-notes {
-  max-height: 12rem;
-  margin-top: 0.375rem;
-  overflow-y: auto;
+.bridge-list a,
+.bridge-topics {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.compass-line {
-  border-top: 1px solid var(--rule);
-  padding-top: 0.625rem;
-}
-
-.compass-line > h3 {
-  margin: 0 0 0.375rem;
-  font-size: var(--step--1);
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.compass-line-body {
-  max-height: 16rem;
-  overflow-y: auto;
+.bridge-subtype {
+  color: var(--label, var(--muted));
 }
 
 /* Narrow panes: one column, in the order north, centre, west, east, south. */

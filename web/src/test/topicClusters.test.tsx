@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
@@ -170,39 +170,5 @@ describe("a topic split into subtopics", () => {
     await screen.findByRole("table");
     expect(rows()).toEqual(["Alpha"]);
     expect(screen.queryByRole("button", { name: "Collapse all" })).not.toBeInTheDocument();
-  });
-});
-
-describe("a note's topic", () => {
-  const open = (path: string, responses = {}) => {
-    const note: S["NoteDetail"] = {
-      path, title: "A note", label: "Evergreen", subtype: "concept", aliases: [], tags: [], word_count: 1, is_empty: false,
-      mtime: null, unresolved_targets: [], properties: {}, out_edges: [], in_edges: [], chunks: 0,
-    };
-    renderApp(`/note?path=${encodeURIComponent(path)}`, { "/note": note, ...responses });
-    return screen.findByRole("heading", { name: "A note" });
-  };
-
-  it("is the first of the note's properties, linking to the topic", async () => {
-    await open("Evergreen/Databricks.md", { [ROUTE]: clusters });
-    expect((await screen.findByText("Topic")).nextElementSibling).toHaveTextContent("Apache Spark");
-    expect(screen.getByRole("link", { name: "Apache Spark" })).toHaveAttribute(
-      "href", "/understand/topic-clusters?topic=Evergreen%2FApache+Spark.md",
-    );
-  });
-
-  it("shows the subtopic too, linking to the topic", async () => {
-    const [spark] = clusters.topics.slice(1);
-    const split = { ...clusters, topics: [{ ...spark, subtopics: [{ ...spark, label: "Databricks" }] }] };
-    await open("Evergreen/Databricks.md", { [ROUTE]: split });
-    expect(await screen.findByRole("link", { name: "Apache Spark › Databricks" })).toHaveAttribute(
-      "href", "/understand/topic-clusters?topic=Evergreen%2FApache+Spark.md",
-    );
-  });
-
-  it("is left out when the note has none", async () => {
-    await open("Evergreen/Alone.md", { [ROUTE]: clusters });
-    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes(ROUTE))).toBe(true));
-    expect(screen.queryByText("Topic")).not.toBeInTheDocument();
   });
 });

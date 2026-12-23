@@ -1,0 +1,220 @@
+import { type CSSProperties, type KeyboardEvent, useMemo, useState } from "react";
+import { Link } from "react-router";
+import type { Point } from "./grow";
+import { ARROW, type Box, CAPITAL_END, type Continent, type Dot, DOT_END, layoutTerritory, type Line, type LineLabel, MAP_WIDTH, type Province, type TerritoryData, type Text } from "./territoryLayout";
+
+export type Area = { continent: string } | { province: string };
+
+const HUES = 6; // territory-hue-0 … in styles.css; the first continent takes the first
+const SHADES = 3;
+
+const outline = (ring: Point[]) => (ring.length ? `M${ring.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z` : "");
+const cls = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
+
+// A straight line's visible parts: from end to end, less the room of its label, which is written
+// on it when it is open, and the arrowheads at its ends.
+function Labelled({ points: [a, b], label, arrow, open }: { points: Point[]; label: LineLabel; arrow: Line["arrow"]; open: boolean }) {
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [dx, dy] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  const at = (d: number, side = 0) => `${(a[0] + dx * d - dy * side).toFixed(1)},${(a[1] + dy * d + dx * side).toFixed(1)}`;
+  const [start, end] = [CAPITAL_END, length - DOT_END];
+  const middle = (label.x - a[0]) * dx + (label.y - a[1]) * dy;
+  const from = arrow === "from" || arrow === "both";
+  const to = arrow === "to" || arrow === "both";
+  return (
+    <>
+      <polyline points={`${at(start + (from ? ARROW : 0))} ${at(open ? middle - label.w / 2 - 3 : middle)}`} />
+      <polyline points={`${at(open ? middle + label.w / 2 + 3 : middle)} ${at(end - (to ? ARROW : 0))}`} />
+      {from ? <polygon points={`${at(start)} ${at(start + ARROW, 5)} ${at(start + ARROW, -5)}`} /> : null}
+      {to ? <polygon points={`${at(end)} ${at(end - ARROW, 5)} ${at(end - ARROW, -5)}`} /> : null}
+    </>
+  );
+}
+
+// A map of continents divided into provinces, with dots in them and lines between, for topics,
+// subtopics, notes and links. It draws the data it is given and
+// reports clicks; what is selected is the caller's. A dot's title shows on hover or focus.
+export function TerritoryMap({
+  data, label, showMuted = true, selectedArea = null, onSelectArea, selectedLine = null, onSelectLine, linkState,
+}: {
+  data: TerritoryData; // keep the same object while it is unchanged: a new one is laid out again
+  label: string; // what the map shows, for screen readers
+  showMuted?: boolean; // false hides the muted continents and provinces; the rest stays in place
+  selectedArea?: Area | null; // the rest of the map dims
+  onSelectArea?: (area: Area) => void;
+  selectedLine?: string | null;
+  onSelectLine?: (id: string) => void;
+  linkState?: unknown; // the router state a dot's link carries
+}) {
+  const layout = useMemo(() => layoutTerritory(data), [data]);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [hoveredLine, setHoveredLine] = useState<string | null>(null);
+  const { width, height } = layout;
+
+  // Shapes scale with the map's width; text keeps its size, so places are given in percent.
+  const left = (x: number) => `${(x / width) * 100}%`;
+  const top = (y: number) => `${(y / height) * 100}%`;
+  const centred = (b: Box): CSSProperties => ({ left: left(b.x + b.w / 2), top: top(b.y + b.h / 2), width: b.w + 8 });
+
+  const lit = data.continents.filter((c) => !c.muted);
+  const hue = (c: Continent) => `territory-hue-${lit.indexOf(c) % HUES}`;
+  const continentOf = new Map(data.continents.map((c) => [c.id, c]));
+  const shown = data.continents.flatMap((c, i) => (showMuted || !c.muted ? [{ c, at: layout.continents[i] }] : []));
+  const places = new Map(layout.provinces.map((p) => [p.id, p]));
+  const provinces = data.provinces.flatMap((p) => (showMuted || !p.muted ? [{ p, at: places.get(p.id)!, shade: data.provinces.filter((o) => o.continent === p.continent).indexOf(p) % SHADES }] : []));
+
+  const selects = (p: Province) => !selectedArea || ("continent" in selectedArea ? selectedArea.continent === p.continent : selectedArea.province === p.id);
+  const dimmed = (p: Province) => !p.muted && !selects(p);
+  const faded = (c: Continent) => !c.muted && !data.provinces.some((p) => p.continent === c.id && selects(p));
+  const lines = new Map(data.lines.map((l) => [l.id, l]));
+  const provinceOf = new Map(data.provinces.map((p) => [p.id, p]));
+  // A line is pointed at by itself or by its dot; its label shows then even when it is hidden.
+  const pointed = (id: string) => {
+    const to = lines.get(id)!.to;
+    return hoveredLine === id || (hovered !== null && typeof to === "object" && "dot" in to && to.dot === hovered);
+  };
+  const tip = hovered === null ? null : { dot: data.dots.find((d) => d.id === hovered), at: layout.dots.find((d) => d.id === hovered) };
+
+  const words = (t: Text, count?: number) =>
+    t.lines.map((l, i) => (
+      <span key={i} className="territory-line">
+        {l}
+        {i === t.lines.length - 1 && count !== undefined ? <span className="territory-count"> {count}</span> : null}
+      </span>
+    ));
+  const notes = (n: number | undefined) => (n === undefined ? "" : `, ${n} note${n === 1 ? "" : "s"}`);
+
+  return (
+    <div className="territory-scroll">
+      <div
+        className="territory"
+        role="group"
+        aria-label={label}
+        style={{ aspectRatio: `${width} / ${height}`, minWidth: MAP_WIDTH }}
+        onKeyDown={(e: KeyboardEvent) => e.key === "Escape" && setHovered(null)}
+      >
+        <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+          {shown.map(({ c, at }) => <path key={c.id} className="territory-shelf" d={outline(showMuted ? at.coast : at.litCoast)} />)}
+          {provinces.map(({ p, at, shade }) => (
+            <path
+              key={p.id}
+              d={outline(at.border)}
+              className={cls("territory-province", p.muted ? "is-muted" : `${hue(continentOf.get(p.continent)!)} territory-shade-${shade}`, dimmed(p) && "is-dim")}
+            >
+              {p.hint ? <title>{p.hint}</title> : null}
+            </path>
+          ))}
+          {shown.map(({ c, at }) => (
+            <path key={c.id} d={outline(showMuted ? at.coast : at.litCoast)} className={cls("territory-coast", c.muted ? "is-muted" : hue(c), faded(c) && "is-dim")}>
+              {c.hint ? <title>{c.hint}</title> : null}
+            </path>
+          ))}
+          {layout.lines.map((at) => {
+            const line = lines.get(at.id)!;
+            const points = at.points.map((p) => p.map((n) => n.toFixed(1)).join()).join(" ");
+            const picks = line.marker !== undefined && onSelectLine;
+            return (
+              <g key={at.id} className={cls("territory-link", `is-${line.kind}`, selectedLine === at.id && "is-selected", at.label && pointed(at.id) && "is-pointed")}>
+                {at.label ? <Labelled points={at.points} label={at.label} arrow={line.arrow} open={!at.label.hidden || pointed(at.id)} /> : <polyline points={points} />}
+                {at.label ? <polyline className="territory-hit is-hover" points={points} onMouseEnter={() => setHoveredLine(at.id)} onMouseLeave={() => setHoveredLine(null)} /> : null}
+                {picks ? <polyline className="territory-hit" points={points} onClick={() => onSelectLine(at.id)} /> : null}
+              </g>
+            );
+          })}
+        </svg>
+
+        {shown.map(({ c, at }) =>
+          c.muted ? (
+            <span key={c.id} className="territory-name is-muted" style={centred(at.name.box)} title={c.hint ? `${c.hint}: ${c.name}` : c.name}>{words(at.name)}</span>
+          ) : (
+            <button
+              key={c.id}
+              type="button"
+              className={cls("territory-name is-continent", hue(c), faded(c) && "is-dim")}
+              style={centred(at.name.box)}
+              title={c.name}
+              aria-pressed={!!selectedArea && "continent" in selectedArea && selectedArea.continent === c.id}
+              aria-label={`Topic ${c.name}${notes(c.count)}`}
+              onClick={() => onSelectArea?.({ continent: c.id })}
+            >
+              {words(at.name, c.count)}
+            </button>
+          ),
+        )}
+        {provinces.map(({ p, at }) =>
+          !at.name ? null : p.muted ? (
+            <span key={p.id} className="territory-name is-muted" style={centred(at.name.box)} title={p.hint ? `${p.hint}: ${p.name}` : (p.name ?? "")}>{words(at.name)}</span>
+          ) : (
+            <button
+              key={p.id}
+              type="button"
+              className={cls("territory-name is-province", dimmed(p) && "is-dim")}
+              style={centred(at.name.box)}
+              title={p.name ?? ""}
+              aria-pressed={!!selectedArea && "province" in selectedArea && selectedArea.province === p.id}
+              aria-label={`Subtopic ${p.name}${notes(p.count)}`}
+              onClick={() => onSelectArea?.({ province: p.id })}
+            >
+              {words(at.name, p.count)}
+            </button>
+          ),
+        )}
+        {layout.lines.map((at) => (at.label && (!at.label.hidden || pointed(at.id)) ? (
+          <span
+            key={at.id}
+            className={cls("territory-name is-relation", pointed(at.id) && "is-pointed")}
+            style={{ left: left(at.label.x), top: top(at.label.y), transform: `translate(-50%, -50%) rotate(${at.label.angle.toFixed(1)}deg)` }}
+          >
+            {at.label.text}
+          </span>
+        ) : null))}
+        {data.dots.map((d: Dot, i) => (
+          <Link
+            key={d.id}
+            to={d.href}
+            state={linkState}
+            aria-label={d.title}
+            className={cls("territory-dot", d.label && `label-${d.label.toLowerCase()}`, dimmed(provinceOf.get(d.province)!) && "is-dim")}
+            style={{ left: left(layout.dots[i].x), top: top(layout.dots[i].y) }}
+            onMouseEnter={() => setHovered(d.id)}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={() => setHovered(d.id)}
+            onBlur={() => setHovered(null)}
+          />
+        ))}
+        {layout.capital ? (
+          <>
+            <span className="territory-capital" aria-hidden="true" style={{ left: left(layout.capital.x), top: top(layout.capital.y) }} />
+            <span className="territory-name is-capital" style={centred(layout.capital.text.box)}>{words(layout.capital.text)}</span>
+          </>
+        ) : null}
+        {layout.lines.map((at) => {
+          const line = lines.get(at.id)!;
+          return at.marker ? (
+            <button
+              key={at.id}
+              type="button"
+              className="territory-marker"
+              style={{ left: left(at.marker[0]), top: top(at.marker[1]) }}
+              aria-pressed={selectedLine === at.id}
+              aria-label={line.name}
+              title={line.name}
+              onClick={() => onSelectLine?.(at.id)}
+            >
+              {line.marker}
+            </button>
+          ) : null;
+        })}
+        {tip?.dot && tip.at ? (
+          <span
+            className={cls("territory-tip", tip.at.y > height * 0.75 && "is-above")}
+            aria-hidden="true"
+            style={{ left: `clamp(8rem, ${left(tip.at.x)}, calc(100% - 8rem))`, top: top(tip.at.y) }}
+          >
+            {tip.dot.title}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}

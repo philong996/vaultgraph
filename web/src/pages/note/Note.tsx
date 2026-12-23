@@ -1,52 +1,25 @@
-import { Suspense, lazy, useMemo } from "react";
+import { Suspense, lazy, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
-import { useCompass, useHealth, useMostWanted, useNeighbourhood, useNote, useNoteBlocks, useTopicClusters } from "../../api/hooks";
-import { Compass } from "../../components/Compass";
+import { useHealth, useLinkedNotes, useMostWanted, useNeighbourhood, useNote, useNoteBlocks } from "../../api/hooks";
 import type { FromState } from "../../components/NoteLink";
 import { NoteSearchBox } from "../../components/NoteSearchBox";
 import { Panel } from "../../components/Panel";
 import { LABELS, LabelMark } from "../../components/LabelMark";
 import { ErrorBox, QueryState } from "../../components/QueryState";
-import { edgesUrl } from "../../edgeFilters";
 import { fold, noteName, obsidianUrl } from "../../names";
-import { topicPath, topicUrl } from "../../topics";
 import { PairDetail } from "../connect/PairDetail";
 import { reviewUrl } from "../evaluate/BlocksReview";
 import { relationshipUrl } from "../understand/Relationship";
 import { HierarchyPanel } from "./HierarchyPanel";
+import { LinkedNotesPanel } from "./LinkedNotesPanel";
+import { type MapFilter, sameFilter } from "./mapFilter";
+import { PropertiesPanel } from "./PropertiesPanel";
+import { RelationsPanel } from "./RelationsPanel";
 import { SimilarNotes } from "./SimilarNotes";
+import { TopicPanel } from "./TopicPanel";
 
 const GraphView = lazy(() => import("../../components/GraphView").then((m) => ({ default: m.GraphView })));
-
-function Value({ v }: { v: unknown }) {
-  if (Array.isArray(v)) return <>{v.join(", ")}</>;
-  const s = String(v);
-  if (/^https?:\/\//.test(s)) return <a href={s} target="_blank" rel="noreferrer">{s}</a>;
-  return <>{s}</>;
-}
-
-// The note's relations as a compass, with links to its edges on the Edges page.
-function RelationsPanel({ n, wanted }: { n: S["NoteDetail"]; wanted: (target: string) => number | undefined }) {
-  const q = useCompass(n.path);
-  const total = (groups: S["EdgeGroup"][]) => groups.reduce((sum, g) => sum + g.notes.length, 0);
-  const out = total(n.out_edges);
-  const inn = total(n.in_edges);
-  return (
-    <Panel
-      title="Relations"
-      className="relations-panel"
-      actions={
-        <>
-          {out ? <Link to={edgesUrl({ from: n.path })}>All {out} out</Link> : null}
-          {inn ? <Link to={edgesUrl({ to: n.path })}>All {inn} in</Link> : null}
-        </>
-      }
-    >
-      <QueryState query={q}>{(c) => <Compass c={c} wanted={wanted} />}</QueryState>
-    </Panel>
-  );
-}
 
 // What the node colours mean, as the same tags the note names carry.
 function GraphKey() {
@@ -126,24 +99,23 @@ function ReviewBlocksLink({ path }: { path: string }) {
   return n ? <Link to={reviewUrl(path)}>Review {n} blocks</Link> : null;
 }
 
-// The note's topic and subtopic, when it is in one, then what its frontmatter says.
-function PropertiesPanel({ n }: { n: S["NoteDetail"] }) {
-  const q = useTopicClusters();
-  const topics = q.data ? topicPath(q.data, n.path) : [];
-  if (!topics.length && !n.aliases.length && !n.tags.length && !Object.keys(n.properties).length) return null;
+// What the note's links reach and what they are: the panels sharing one request, and the place
+// picked on the map, which narrows the list.
+function NoteLinks({ n, wanted }: { n: S["NoteDetail"]; wanted: (target: string) => number | undefined }) {
+  const q = useLinkedNotes(n.path);
+  const [filter, setFilter] = useState<MapFilter | null>(null);
   return (
-    <Panel title="Properties" flush>
-      <dl className="facts properties">
-        {topics.length ? (
-          <div><dt>Topic</dt><dd><Link to={topicUrl(topics[0].key)}>{topics.map((t) => t.label).join(" › ")}</Link></dd></div>
-        ) : null}
-        {n.aliases.length ? <div><dt>Aliases</dt><dd>{n.aliases.join(", ")}</dd></div> : null}
-        {n.tags.length ? <div><dt>Tags</dt><dd>{n.tags.join(", ")}</dd></div> : null}
-        {Object.entries(n.properties).map(([k, v]) => (
-          <div key={k}><dt>{k.replace(/_/g, " ")}</dt><dd><Value v={v} /></dd></div>
-        ))}
-      </dl>
-    </Panel>
+    <>
+      {q.data?.topic ? (
+        <TopicPanel linked={q.data} topic={q.data.topic} filter={filter} onFilter={(f) => setFilter(sameFilter(filter, f) ? null : f)} />
+      ) : null}
+      <RelationsPanel path={n.path} linked={q.data} />
+      {q.data ? (
+        <LinkedNotesPanel linked={q.data} unresolved={n.unresolved_targets} wanted={wanted} filter={filter} onClear={() => setFilter(null)} />
+      ) : (
+        <Panel title="Linked notes"><QueryState query={q}>{() => null}</QueryState></Panel>
+      )}
+    </>
   );
 }
 
@@ -178,13 +150,14 @@ export function Note() {
                 {n.mtime ? <span>edited {new Date(n.mtime).toLocaleDateString()}</span> : null}
                 {health.data ? <a href={obsidianUrl(health.data.vault_name, n.path)}>Open in Obsidian</a> : null}
                 <ReviewBlocksLink path={n.path} />
+                {n.tags.length ? <span>Tags: {n.tags.join(", ")}</span> : null}
               </p>
               <p className="path">{n.path}</p>
               {n.is_empty ? <p className="notice">This note has no content yet in its kept sections.</p> : null}
             </header>
 
             <PropertiesPanel n={n} />
-            <RelationsPanel n={n} wanted={(t) => wantedCount.get(fold(t))} />
+            <NoteLinks key={`links|${n.path}`} n={n} wanted={(t) => wantedCount.get(fold(t))} />
             <HierarchyPanel key={n.path} path={n.path} />
 
             <SimilarNotes path={n.path} />

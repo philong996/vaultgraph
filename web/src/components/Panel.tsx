@@ -11,7 +11,7 @@ export function Panel({
   children,
 }: {
   title: ReactNode;
-  count?: number;
+  count?: number | string;
   actions?: ReactNode;
   flush?: boolean; // the body holds a table or list that runs to the panel's edges
   className?: string;

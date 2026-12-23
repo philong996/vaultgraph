@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
 import { renderApp } from "./helpers";
@@ -44,8 +44,39 @@ const compass: S["Compass"] = {
   unresolved: ["missing note"],
 };
 
+const place = (topic: string, subtopic: string | null = null): S["NotePlace"] => ({
+  topic: { key: `${topic}.md`, label: topic }, subtopic: subtopic ? { key: `${subtopic}.md`, label: subtopic } : null,
+});
+const linkedNote = (title: string, label: string, subtype: string | null, relations: [string, "relation" | "frontmatter" | "link", "out" | "in" | "both"][],
+                    at: S["NotePlace"] | null, sections = ["Notes"]): S["LinkedNote"] => ({
+  path: `${label}/${title}.md`, title, label, subtype, sections, place: at,
+  relations: relations.map(([name, kind, direction]) => ({ name, kind, direction })),
+});
+const linked: S["LinkedNotes"] = {
+  path: "Evergreen/Mid.md", title: "Mid", links_to: 1, linked_from: 4,
+  notes: [
+    linkedNote("Root", "Evergreen", "concept", [["belong-to", "relation", "out"]], place("Tea", "Pots")),
+    linkedNote("Ann", "Reference", "person", [["authored-by", "frontmatter", "out"]], place("Tea", "Leaves"), ["frontmatter: author"]),
+    linkedNote("Sky book", "Literature", null, [["link", "link", "in"]], place("Stars", "Moons"), [""]),
+    linkedNote("Star story", "Literature", "article", [["link", "link", "both"]], place("Stars", "Suns"), ["Content"]),
+    linkedNote("Loose", "Literature", "article", [["link", "link", "in"]], null),
+  ],
+  topic: {
+    ...place("Tea", "Pots"), links_inside: 2, topic_links_inside: 9, links_outside: 3, topic_links_outside: 6,
+    bridges: [{ topic: { key: "Stars.md", label: "Stars" }, notes: ["Literature/Sky book.md", "Literature/Star story.md"] }],
+    nearby: [{ kind: "subtopic", key: "Water.md", label: "Water" }, { kind: "topic", key: "Clay.md", label: "Clay" }],
+  },
+};
+
 const notePage = {
   "/note": note,
+  "/note/linked": linked,
+  "/knowledge/bridge-notes": {
+    rows: [
+      { path: "Literature/Sky book.md", kind: "Key connector", topic: { label: "Stars" }, connects: [{ topic: { label: "Tea" } }, { topic: { label: "Clay" } }] },
+      { path: "Literature/Star story.md", kind: "Main exit", topic: { label: "Stars" }, connects: [{ topic: { label: "Tea" } }] },
+    ],
+  },
   "/note/compass": compass,
   "/knowledge/most-wanted": [{ target: "missing note", notes: 2, sources: [] }],
   "/neighbourhood": { center: "Evergreen/Mid.md", nodes: [], edges: [], truncated: false },
@@ -63,10 +94,10 @@ describe("note page", () => {
     expect(screen.queryByRole("region", { name: "Out" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "In" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Links that don't exist" })).not.toBeInTheDocument();
-    // Relations, then Hierarchy, then Similar notes.
+    await screen.findByRole("region", { name: "Topic" });
     const titles = screen.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby") && within(r).queryAllByRole("heading", { level: 2 })[0]?.textContent);
-    expect(titles.indexOf("Hierarchy")).toBe(titles.indexOf("Relations") + 1);
-    expect(titles.indexOf("Similar notes")).toBe(titles.indexOf("Hierarchy") + 1);
+    expect(titles.filter((t) => ["Properties", "Topic", "Relations", "Linked notes", "Hierarchy", "Similar notes", "Neighbourhood"].includes(t || "")))
+      .toEqual(["Properties", "Topic", "Relations", "Linked notes", "Hierarchy", "Similar notes", "Neighbourhood"]);
     expect(await within(screen.getByRole("region", { name: "Hierarchy" })).findByText("Not in any hierarchy yet.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "https://example.org" })).toBeInTheDocument();
   });
@@ -103,51 +134,33 @@ describe("note page", () => {
     expect(within(centre).getByText("concept")).toHaveClass("badge");
   });
 
-  it("shows an empty side as its header only, and the links on no side under the compass", async () => {
-    await openMid();
+  it("shows an empty side with its questions, and no links that aren't relations", async () => {
+    const panel = await openMid();
     const east = await screen.findByRole("region", { name: "Contrasts" });
     expect(east).toHaveClass("is-empty");
-    expect(within(east).queryByText("What is the opposite of this idea?")).not.toBeInTheDocument();
-    expect(within(east).queryByRole("listitem")).not.toBeInTheDocument();
+    expect(within(east).getByText("What is the opposite of this idea? What idea competes with it?")).toBeInTheDocument();
     expect(within(east).getByTitle("0 notes")).toHaveTextContent("0");
-    const other = screen.getByRole("region", { name: "Other links" });
-    expect(within(other).getByRole("heading", { name: "authored-by →" })).toBeInTheDocument();
-    expect(within(other).getByRole("link", { name: /^Ann/ })).toHaveTextContent(/^Annperson$/);
-    const missing = screen.getByRole("region", { name: "Not written yet" });
-    expect(within(missing).getByText("missing note")).toBeInTheDocument();
-    expect(within(missing).getByText("wanted by 2 notes")).toBeInTheDocument();
+    for (const gone of ["Plain", "Ann", "missing note"]) expect(within(panel).queryByText(gone)).not.toBeInTheDocument();
   });
 
-  it("groups the plain links by note type, closed at first, one open at a time", async () => {
-    const of = (label: string | null, title: string): S["EdgeNote"] => ({ path: `${title}.md`, title, label, subtype: null, count: 1 });
-    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, {
-      ...notePage,
-      "/note/compass": { ...compass, links_in: [of(null, "Loose"), of("Literature", "Book A"), of("Literature", "Book B"), of("Evergreen", "Idea")] },
-    });
-    const plain = await screen.findByRole("region", { name: "Plain links" });
-    expect(screen.queryByText("Linked, no relation yet")).not.toBeInTheDocument();
-    expect(within(plain).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Plain links to →", "← Plain links from"]);
-    expect(within(plain).queryByRole("link")).not.toBeInTheDocument();
-    const buttons = within(plain).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["▸ Evergreen 1", "▸ Evergreen 1", "▸ Literature 2", "▸ Other 1"]);
-    const links = () => within(plain).queryAllByRole("link").map((l) => l.textContent);
-
-    fireEvent.click(buttons[2]);
-    expect(buttons[2]).toHaveAttribute("aria-expanded", "true");
-    expect(links()).toEqual(["Book A", "Book B"]);
-    fireEvent.click(buttons[1]);
-    expect(buttons[2]).toHaveAttribute("aria-expanded", "false");
-    expect(links()).toEqual(["Idea"]);
-    fireEvent.click(buttons[1]);
-    expect(links()).toEqual([]);
-    fireEvent.click(buttons[0]);
-    expect(links()).toEqual(["Plain×3"]);
-  });
-
-  it("links the note's edges to the Edges page", async () => {
+  it("counts each linked note once in the header, linking to the Edges page", async () => {
     const panel = await openMid();
-    expect(within(panel).getByRole("link", { name: "All 2 out" })).toHaveAttribute("href", "/edges?from=Evergreen%2FMid.md");
-    expect(within(panel).getByRole("link", { name: "All 2 in" })).toHaveAttribute("href", "/edges?to=Evergreen%2FMid.md");
+    expect(await within(panel).findByRole("link", { name: "Links to 1 note" })).toHaveAttribute("href", "/edges?from=Evergreen%2FMid.md");
+    expect(within(panel).getByRole("link", { name: "Linked from 4 notes" })).toHaveAttribute("href", "/edges?to=Evergreen%2FMid.md");
+  });
+
+  it("shows the tags in the header, not in Properties", async () => {
+    await openMid();
+    expect(screen.getByText("Tags: evergreen/concept")).toBeInTheDocument();
+    const facts = screen.getByRole("region", { name: "Properties" });
+    expect(within(facts).getByText("middle")).toBeInTheDocument();
+    expect(within(facts).queryByText("Tags")).not.toBeInTheDocument();
+  });
+
+  it("leaves out Properties when only tags are left", async () => {
+    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, { ...notePage, "/note": { ...note, aliases: [], properties: {} } });
+    await screen.findByRole("region", { name: "Relations" });
+    expect(screen.queryByRole("region", { name: "Properties" })).not.toBeInTheDocument();
   });
 
   it("keys the graph's colours with the type tags", async () => {
@@ -159,6 +172,109 @@ describe("note page", () => {
     const key = await screen.findByRole("list", { name: "Note types" });
     expect(within(key).getAllByRole("listitem").map((li) => [li.querySelector("[data-abbr]")?.getAttribute("data-abbr"), li.textContent?.trim()]))
       .toEqual([["EVG", "Evergreen"], ["LIT", "Literature"], ["REF", "Reference"], ["ART", "Artifact"]]);
+  });
+
+  const openLinked = async () => {
+    await openMid();
+    await screen.findByRole("heading", { name: "Evergreen 1" }); // loaded, not the panel's "Loading…"
+    return screen.getByRole("region", { name: "Linked notes" });
+  };
+  const listed = (panel: HTMLElement) => within(panel).queryAllByRole("row").filter((r) => within(r).queryAllByRole("cell").length)
+    .map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
+
+  it("lists each linked note once, by type and subtype, closed at first", async () => {
+    const panel = await openLinked();
+    expect(within(panel).getAllByRole("heading").map((h) => h.textContent)).toEqual([
+      "Linked notes", "Evergreen 1", "concept 1", "Literature 3", "article 2", "no subtype 1", "Reference 1", "person 1", "Not written yet",
+    ]);
+    expect(listed(panel)).toEqual([]);
+    fireEvent.click(within(panel).getByRole("button", { name: "Expand all" }));
+    expect(listed(panel)).toEqual([
+      ["Root", "→ belong-to", "Same subtopic", "Notes"],
+      ["Star story", "↔ link", "Stars › Suns", "Content"],
+      ["Loose", "← link", "no topic", "Notes"],
+      ["Sky book", "← link", "Stars › Moons", "top of note"],
+      ["Ann", "→ authored-by", "Leaves", "frontmatter"],
+    ]);
+    expect(within(panel).getByText("wanted by 2 notes")).toBeInTheDocument();
+  });
+
+  it("draws the map: a dot per linked note in a topic, with its title on hover or focus only", async () => {
+    await openMid();
+    const map = await screen.findByRole("group", { name: "Map of the 4 linked notes by topic and subtopic" });
+    expect(within(map).getAllByRole("link").map((l) => l.getAttribute("aria-label"))).toEqual(["Root", "Ann", "Sky book", "Star story"]);
+    expect(within(map).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Topic Tea, 2 notes", "Topic Stars, 2 notes",
+      "Subtopic Pots, 1 note", "Subtopic Leaves, 1 note", "Subtopic Moons, 1 note", "Subtopic Suns, 1 note", "Bridge to Stars, 2 notes",
+    ]);
+    expect(within(map).getByText("belong-to")).toBeInTheDocument();
+    expect(map.querySelectorAll(".territory-link.is-solid polygon")).toHaveLength(1); // one arrowhead: this note wrote it
+    expect(within(map).queryByText("authored-by")).not.toBeInTheDocument();
+    const dot = within(map).getByRole("link", { name: "Sky book" });
+    expect(dot).toHaveAttribute("href", "/note?path=Literature%2FSky%20book.md");
+    expect(within(map).queryByText("Sky book")).not.toBeInTheDocument();
+    fireEvent.focus(dot);
+    expect(within(map).getByText("Sky book")).toBeInTheDocument();
+    fireEvent.blur(dot);
+    expect(within(map).queryByText("Sky book")).not.toBeInTheDocument();
+    expect(screen.getByText("1 linked note is in no topic, so not on the map.")).toBeInTheDocument();
+  });
+
+  it("shows the topic's stats, links to it, and hides the nearby topics", async () => {
+    await openMid();
+    const panel = await screen.findByRole("region", { name: "Topic" });
+    expect(within(panel).getByText("Topic › subtopic").nextElementSibling).toHaveTextContent("Tea › Pots");
+    expect(within(panel).getByText("Links inside the topic").nextElementSibling).toHaveTextContent("2 of 9");
+    expect(within(panel).getByText("Links to other topics").nextElementSibling).toHaveTextContent("3 of 6");
+    expect(within(panel).getByRole("link", { name: "Open topic" })).toHaveAttribute("href", "/understand/topic-clusters?topic=Tea.md");
+    expect(within(panel).getByText("Clay")).toHaveAttribute("class", "territory-line");
+    expect(within(panel).getByTitle("Subtopic of Tea: Water")).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Show nearby topics" }));
+    expect(within(panel).queryByText("Clay")).not.toBeInTheDocument();
+    expect(within(panel).queryByText("Water")).not.toBeInTheDocument();
+  });
+
+  it("filters the list by a topic or a subtopic picked on the map", async () => {
+    const panel = await openLinked();
+    const pick = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    pick("Topic Stars, 2 notes");
+    expect(screen.getByRole("button", { name: "Topic Stars, 2 notes" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).getByText("2 of 5")).toBeInTheDocument();
+    expect(within(panel).getByText("Topic: Stars")).toBeInTheDocument();
+    expect(listed(panel).map((r) => r[0])).toEqual(["Star story", "Sky book"]); // its groups open
+    pick("Subtopic Moons, 1 note");
+    expect(within(panel).getByText("Subtopic: Moons")).toBeInTheDocument();
+    expect(listed(panel).map((r) => r[0])).toEqual(["Sky book"]);
+    pick("Subtopic Moons, 1 note"); // the same again clears it, back to the start
+    expect(within(panel).queryByText("Subtopic: Moons")).not.toBeInTheDocument();
+    expect(listed(panel)).toEqual([]);
+    pick("Topic Tea, 2 notes");
+    fireEvent.click(within(panel).getByRole("button", { name: "Clear the filter Topic: Tea" }));
+    expect(listed(panel)).toEqual([]);
+  });
+
+  it("shows the notes behind a bridge under the map, and closes them", async () => {
+    await openMid();
+    const prompt = "Click a bridge on the map to see the notes behind it.";
+    expect(await screen.findByText(prompt)).toBeInTheDocument();
+    const marker = screen.getByRole("button", { name: "Bridge to Stars, 2 notes" });
+    fireEvent.click(marker);
+    expect(marker).toHaveAttribute("aria-pressed", "true");
+    const bridge = screen.getByRole("region", { name: "Bridge to Stars" });
+    // Its subtype, or its type without one, then its kind and topics as on the Bridge notes page.
+    await within(bridge).findByText("Main exit");
+    expect(within(bridge).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Sky bookLiteratureKey connectorStars → Tea, Clay", "Star storyarticleMain exitStars → Tea"]);
+    fireEvent.click(within(bridge).getByRole("button", { name: "Close the bridge" }));
+    expect(screen.getByText(prompt)).toBeInTheDocument();
+  });
+
+  it("has no Topic panel for a note in no topic, and no list without links", async () => {
+    renderApp(`/note?path=${encodeURIComponent("Evergreen/Mid.md")}`, {
+      ...notePage, "/note": { ...note, unresolved_targets: [] }, "/note/linked": { ...linked, notes: [], links_to: 0, linked_from: 0, topic: null },
+    });
+    await screen.findByRole("region", { name: "Relations" });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Linked notes" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("region", { name: "Topic" })).not.toBeInTheDocument();
   });
 
   it("shows the breadcrumb of the page the note was opened from", async () => {
