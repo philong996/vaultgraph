@@ -194,11 +194,11 @@ describe("note page", () => {
     expect(listed(panel)).toEqual([]);
     fireEvent.click(within(panel).getByRole("button", { name: "Expand all" }));
     expect(listed(panel)).toEqual([
-      ["Root", "→ belong-to", "Same subtopic", "Notes"],
+      ["Root", "→ belong-to", "Tea › Pots", "Notes"],
       ["Star story", "↔ link", "Stars › Suns", "Content"],
       ["Loose", "← link", "no topic", "Notes"],
       ["Sky book", "← link", "Stars › Moons", "top of note"],
-      ["Ann", "→ authored-by", "Leaves", "frontmatter"],
+      ["Ann", "→ authored-by", "Tea › Leaves", "frontmatter"],
     ]);
     expect(within(panel).getByText("wanted by 2 notes")).toBeInTheDocument();
   });
