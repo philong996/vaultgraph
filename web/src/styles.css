@@ -3170,6 +3170,18 @@ body.dialog-open {
   margin: 0.3rem 0;
 }
 
+/* A topic's page: its counts, the numbers standing out from the words. */
+.topic-counts {
+  color: var(--muted);
+}
+
+.topic-counts strong {
+  color: var(--ink);
+  font-size: 1.2em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .topic-map strong {
   color: var(--ink);
   font-weight: 600;

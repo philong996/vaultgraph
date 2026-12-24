@@ -134,8 +134,9 @@ function OneTopic({ t, c }: { t: Topic; c: Clusters }) {
         <Link to={TOPICS_PATH}>All topics</Link>
       </nav>
       <h2>{t.label}</h2>
-      <p className="muted">
-        {count(t.size, "note")} ({percent(t.size, total)} of all notes) · {count(t.links_inside, "link")} inside the topic · {t.links_outside} to other topics
+      <p className="topic-counts">
+        <strong>{t.size}</strong> {t.size === 1 ? "note" : "notes"} (<strong>{percent(t.size, total)}</strong> of all notes) · <strong>{t.links_inside}</strong>{" "}
+        {t.links_inside === 1 ? "link" : "links"} inside the topic · <strong>{t.links_outside}</strong> to other topics
       </p>
       <TopicTerritory topic={t} clusters={c} subtopic={subtopic} onSubtopic={setSubtopic} />
       <DataTable
