@@ -3573,12 +3573,8 @@ a strong.count-number {
   padding: 0.75rem 0.9rem;
 }
 
-.map-alone header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.2rem 1rem;
-  align-items: baseline;
+.map-alone h3 {
+  margin: 0;
 }
 
 .map-alone h3 .muted {
@@ -3594,15 +3590,14 @@ a strong.count-number {
   gap: 0.6rem;
 }
 
+.map-alone li .muted {
+  white-space: nowrap;
+}
+
 .map-alone li {
   border: 1px dashed var(--rule-strong);
   border-radius: var(--radius);
   padding: 0.45rem 0.7rem;
-}
-
-.map-alone li p {
-  font-size: var(--step--1);
-  margin: 0;
 }
 
 /* An explanation above a table, closed until asked for. */

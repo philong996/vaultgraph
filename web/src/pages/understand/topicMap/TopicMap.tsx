@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Count, Num } from "../../../components/Count";
+import { Count } from "../../../components/Count";
 import type { S } from "../../../api/client";
 import { useTopicMap } from "../../../api/hooks";
 import { topicOf } from "../../../topics";
@@ -148,8 +148,7 @@ export function TopicMap({ clusters }: { clusters: S["TopicClusters"] }) {
         </p>
       {sum ? (
         <p className="muted">
-          <Count n={sum.topics} one="topic" /> · <Count n={sum.linked_pairs} one="topic pair" /> linked · <Num>{sum.possible_pairs - sum.linked_pairs}</Num> of{" "}
-          <Num>{sum.possible_pairs}</Num> possible pairs have no link · <Count n={sum.standing_alone} one="topic stands" many="topics stand" /> alone
+          <Count n={sum.linked_pairs} one="pair of topics is linked" many="pairs of topics are linked" />
         </p>
       ) : null}
       <div className="map-row" style={{ "--panel-width": `${panelWidth}px` } as React.CSSProperties}>
@@ -212,7 +211,7 @@ export function TopicMap({ clusters }: { clusters: S["TopicClusters"] }) {
               <p className="map-blank">No topics are linked yet</p>
             )}
           </div>
-          {map && s.view === "map" ? <StandingAlone map={map} clusters={clusters} /> : null}
+          {map && s.view === "map" ? <StandingAlone map={map} /> : null}
         </div>
         {map && selected ? (
           <>

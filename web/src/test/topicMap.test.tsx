@@ -74,12 +74,12 @@ describe("Topic map", () => {
   it("draws the linked topics above the table, and lists the others", async () => {
     open();
     await strongest();
-    expect(screen.getByText(counted(/5 topics ·/), { selector: "p.muted:not([role])" })).toHaveTextContent(
-      "5 topics · 3 topic pairs linked · 7 of 10 possible pairs have no link · 1 topic stands alone",
-    );
+    expect(screen.getByText(counted("3 pairs of topics are linked"))).toBeInTheDocument();
     const drawn = within(screen.getByRole("group", { name: /^Map of 4 linked topics and 3 links/ }));
     expect(drawn.getAllByRole("button", { name: / notes · / })).toHaveLength(4);
-    expect(within(screen.getByRole("region", { name: /^Standing alone/ })).getByRole("link", { name: "Alone" })).toBeInTheDocument();
+    const alone = screen.getByRole("region", { name: "Standing alone · 1 topic with no links to other topics" });
+    expect(within(alone).getByRole("link", { name: "Alone" })).toBeInTheDocument();
+    expect(screen.getAllByText(counted(/without links$/))).toHaveLength(1); // said above the map only
     expect(screen.getByRole("table", { name: "Topics" })).toBeInTheDocument();
   });
 
