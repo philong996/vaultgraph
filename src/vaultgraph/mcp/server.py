@@ -356,18 +356,13 @@ def build_server(rt: Runtime) -> MCPServer:
 
     @tool
     def note_compass(note: NoteArg) -> Compass:
-        """How a note relates to the notes around it, by what its typed relations mean.
-        `north`: more general ideas (what it belongs to, explains, exemplifies, contributes to,
-        comes from) and what it follows from. `south`: more specific ideas (its members, parts,
-        examples) and what it leads to, raises, or depends on. `west`: notes alike (similar,
-        analogous, supporting). `east`: contrasts (opposite, competing). In each row, `label` is
-        the relation as read from this note; `direction` is `out` when this note wrote the
-        relation, `in` when the other note did, `both` for a relation that reads the same either
-        way. A side with no rows carries the `questions` it would answer. `links_out` /
-        `links_in` are plain links with no relation yet, `other` the frontmatter edges,
-        `unresolved` links to notes that don't exist. Every note carries its `label`, its type
-        (Evergreen, Literature, …), and its subtype. For the line a relation is written on, read
-        the note through the Obsidian MCP server."""
+        """A note's links, sorted by what they mean. `north`: broader ideas, and what it follows
+        from. `south`: narrower ideas, and what it leads to, raises, or depends on. `west`: alike.
+        `east`: contrasting. `label` is the relation as read from this note; `direction` is `out`
+        when this note wrote it, `in` when the other did, `both` when it reads the same either
+        way. An empty side has `hints`: keywords for what could go there. The sides hold typed
+        relations only: `links_out` / `links_in` are the plain links to notes with no other
+        relation, `other` the frontmatter edges, `unresolved` links to notes that don't exist."""
         ref = resolve(note)
         found = compass_feature.compass(g, s, ref.path)
         if found is None:

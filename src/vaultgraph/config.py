@@ -70,7 +70,7 @@ class CompassRelation(BaseModel):
     side: Side
     name: str  # written in this note: "Belongs to"
     inverse: str  # written in the other note: "Members"
-    question: str  # the question the relation answers, shown on an empty side
+    hint: str  # keywords for the notes it would link, shown on an empty side
 
 
 class CompassConfig(BaseModel):

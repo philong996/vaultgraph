@@ -128,7 +128,7 @@ def test_the_compass_of_a_note(api):
 
     assert rows("north") == [("Belongs to", "out", [("Root", "concept")])]
     assert rows("south") == [("Members", "in", [("Leaf", "concept")]), ("Examples", "in", [("Inst", "concept")])]
-    assert c["west"]["rows"] == [] and c["west"]["questions"]
+    assert c["west"]["rows"] == [] and c["west"]["hints"]
     # Every link to or from Mid comes with a typed relation, so no plain link is left.
     assert c["links_out"] == [] and c["links_in"] == []
     other = get(api, "/note/compass", path="Evergreen/Other.md")

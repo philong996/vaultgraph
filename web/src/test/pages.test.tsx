@@ -22,8 +22,8 @@ const note: S["NoteDetail"] = {
   chunks: 1,
 };
 
-const side = (s: "north" | "south" | "west" | "east", name: string, rows: S["CompassRow"][] = [], questions: string[] = []) =>
-  ({ side: s, name, rows, questions });
+const side = (s: "north" | "south" | "west" | "east", name: string, rows: S["CompassRow"][] = [], hints: string[] = []) =>
+  ({ side: s, name, rows, hints });
 const evg = (title: string, subtype: string | null = "concept", count: number | null = null): S["EdgeNote"] =>
   ({ path: `Evergreen/${title}.md`, title, label: "Evergreen", subtype, count });
 
@@ -36,7 +36,7 @@ const compass: S["Compass"] = {
     { relation: "support", direction: "out", label: "Supports", notes: [evg("Claim")] },
     { relation: "support", direction: "in", label: "Supported by", notes: [evg("Evidence"), evg("Twin", "argument")] },
   ]),
-  east: side("east", "Contrasts", [], ["What is the opposite of this idea?", "What idea competes with it?"]),
+  east: side("east", "Contrasts", [], ["opposite", "competing idea"]),
   links_out: [evg("Plain", null, 3)],
   links_in: [],
   other: [{ relation: "authored-by", direction: "out", label: "authored-by",
@@ -135,11 +135,11 @@ describe("note page", () => {
     expect(within(centre).getByText("concept")).toHaveClass("badge");
   });
 
-  it("shows an empty side with its questions, and no links that aren't relations", async () => {
+  it("shows an empty side with its hints, and no links that aren't relations", async () => {
     const panel = await openMid();
     const east = await screen.findByRole("region", { name: "Contrasts" });
     expect(east).toHaveClass("is-empty");
-    expect(within(east).getByText("What is the opposite of this idea? What idea competes with it?")).toBeInTheDocument();
+    expect(within(east).getByText("opposite, competing idea")).toBeInTheDocument();
     expect(within(east).getByTitle("0 notes")).toHaveTextContent("0");
     for (const gone of ["Plain", "Ann", "missing note"]) expect(within(panel).queryByText(gone)).not.toBeInTheDocument();
   });

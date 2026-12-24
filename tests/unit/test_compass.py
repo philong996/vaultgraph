@@ -101,12 +101,12 @@ def test_every_note_keeps_its_label_and_subtype():
     assert [n.subtype for n in c.links_out] == [None]
 
 
-def test_an_empty_side_carries_its_questions_and_its_name():
+def test_an_empty_side_carries_its_hints_and_its_name():
     c = compass(out=[edge("BELONG_TO", "Group")])
     s = sides(c)
-    assert s["north"].questions == [] and s["north"].name == CFG.sides["north"]
-    assert s["south"].questions == [CFG.relations[k].question for k in ("lead-to", "raise-question", "depend-on")]
-    assert s["east"].questions == [CFG.relations[k].question for k in ("opposite-to", "compete-with")]
+    assert s["north"].hints == [] and s["north"].name == CFG.sides["north"]
+    assert s["south"].hints == [CFG.relations[k].hint for k in ("lead-to", "raise-question", "depend-on")]
+    assert s["east"].hints == [CFG.relations[k].hint for k in ("opposite-to", "compete-with")]
 
 
 def test_notes_sort_by_title_with_accents_folded():
@@ -143,8 +143,8 @@ def relations_cfg(**compass_changes):
     cfg = {
         "sides": {"north": "Up", "south": "Down", "west": "Alike", "east": "Against"},
         "relations": {
-            "belong-to": {"side": "north", "name": "Belongs to", "inverse": "Members", "question": "Which group?"},
-            "similar-to": {"side": "west", "name": "Similar to", "inverse": "Similar to", "question": "Alike?"},
+            "belong-to": {"side": "north", "name": "Belongs to", "inverse": "Members", "hint": "Which group?"},
+            "similar-to": {"side": "west", "name": "Similar to", "inverse": "Similar to", "hint": "Alike?"},
         },
     }
     cfg.update(compass_changes)
@@ -158,12 +158,12 @@ def test_the_shipped_config_places_every_vocabulary_relation():
 
 def test_a_vocabulary_relation_with_no_compass_entry_fails():
     with pytest.raises(ValidationError, match="no entry for similar-to"):
-        relations_cfg(relations={"belong-to": {"side": "north", "name": "B", "inverse": "M", "question": "?"}})
+        relations_cfg(relations={"belong-to": {"side": "north", "name": "B", "inverse": "M", "hint": "?"}})
 
 
 def test_a_compass_entry_outside_the_vocabulary_fails():
     rels = relations_cfg().compass.model_dump()["relations"]
-    rels["lead-to"] = {"side": "south", "name": "Leads to", "inverse": "Follows from", "question": "?"}
+    rels["lead-to"] = {"side": "south", "name": "Leads to", "inverse": "Follows from", "hint": "?"}
     with pytest.raises(ValidationError, match="lead-to, which is not in the vocabulary"):
         relations_cfg(relations=rels)
 

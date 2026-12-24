@@ -33,7 +33,7 @@ class CompassSide(BaseModel):
     side: Side
     name: str  # what the side means: "More general"
     rows: list[CompassRow]
-    questions: list[str] = []  # the questions of the side's relations, only when it has no rows
+    hints: list[str] = []  # keywords for what could go here, one entry per relation; only when it has no rows
 
 
 class Compass(BaseModel):
@@ -98,8 +98,8 @@ def build_compass(head: dict[str, Any], out_rows: Rows, in_rows: Rows, unresolve
 
     def side(s: str) -> CompassSide:
         rows = named[s] + inverse[s]
-        questions = [] if rows else [r.question for r in relations.values() if r.side == s]
-        return CompassSide(side=s, name=cfg.sides[s] if cfg else s, rows=rows, questions=questions)  # type: ignore[arg-type]
+        hints = [] if rows else [r.hint for r in relations.values() if r.side == s]
+        return CompassSide(side=s, name=cfg.sides[s] if cfg else s, rows=rows, hints=hints)  # type: ignore[arg-type]
 
     other: list[CompassRow] = []
     for direction, rows in (("out", out_rows), ("in", in_rows)):

@@ -136,7 +136,7 @@ Typed relation types map one-to-one from the vault vocabulary by upper-casing an
 
 Books and courses link to their chapters with plain links, so there is no chapter relation. PageRank ranks a note by the links into it, so a book that links to every chapter doesn't rise among the hub notes. Betweenness has no direction, so those links do raise a book's score; bridge notes still include books and courses, as leaving them out would hide links between topics that were written on purpose, and few of them rank high.
 
-Each vocabulary relation also has an entry in `relations.compass`, which places it around a note on the note page and in the `note_compass` tool (its side, its name read from each end, its question); the settings don't load if the two lists differ.
+Each vocabulary relation also has an entry in `relations.compass`, which places it around a note on the note page and in the `note_compass` tool (its side, its name read from each end, its hint); the settings don't load if the two lists differ.
 
 Inline keys outside this vocabulary are not turned into edges. They are counted in the stats report, so new relation keys get noticed and added deliberately.
 

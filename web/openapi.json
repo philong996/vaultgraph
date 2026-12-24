@@ -644,17 +644,17 @@
       },
       "CompassSide": {
         "properties": {
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "questions": {
+          "hints": {
             "default": [],
             "items": {
               "type": "string"
             },
-            "title": "Questions",
+            "title": "Hints",
             "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
           },
           "rows": {
             "items": {

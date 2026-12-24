@@ -63,7 +63,7 @@ Shared shapes:
 | --- | --- | --- |
 | `NoteRef` | `path`, `title`, `label`, `subtype` | lists that name a note |
 | `EdgeGroup` | `type`, `notes: [{path, title, label, subtype, count}]` | a note's edges in and out |
-| `Compass` | the note's `path`, `title`, `label`, `subtype`; `north`, `south`, `west`, `east`, each a `CompassSide` (`name`, `rows: [{relation, direction, label, notes}]`, `questions` when it has no rows); `links_out`, `links_in`, `other`, `unresolved` | the note page's compass, `note_compass` |
+| `Compass` | the note's `path`, `title`, `label`, `subtype`; `north`, `south`, `west`, `east`, each a `CompassSide` (`name`, `rows: [{relation, direction, label, notes}]`, `hints` when it has no rows); `links_out`, `links_in`, `other`, `unresolved` | the note page's compass, `note_compass` |
 | `Neighbourhood` | `center`, `nodes: [NoteRef + ring]`, `edges: [{source, type, target}]`, `truncated` | the neighbourhood graph |
 | `ChunkHit` | `path`, `uid`, `heading_path`, `text`, `score` | search, by meaning and by words |
 

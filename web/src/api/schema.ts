@@ -823,13 +823,13 @@ export interface components {
         };
         /** CompassSide */
         CompassSide: {
-            /** Name */
-            name: string;
             /**
-             * Questions
+             * Hints
              * @default []
              */
-            questions: string[];
+            hints: string[];
+            /** Name */
+            name: string;
             /** Rows */
             rows: components["schemas"]["CompassRow"][];
             /**

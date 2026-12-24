@@ -312,7 +312,7 @@ const noteDetail = (path: string): S["NoteDetail"] => ({
   mtime: null, unresolved_targets: [], properties: {}, out_edges: [], in_edges: [], chunks: 0,
 });
 
-const side = (s: "north" | "south" | "west" | "east") => ({ side: s, name: s, rows: [], questions: [] });
+const side = (s: "north" | "south" | "west" | "east") => ({ side: s, name: s, rows: [], hints: [] });
 
 const panelFocus = (url: URL) => {
   const path = url.searchParams.get("path")!;

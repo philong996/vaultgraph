@@ -41,7 +41,8 @@ relations:
   # note. A relation written in the note shows under `name` on its side;
   # written in the other note, under `inverse`, on the opposite side for north
   # and south (same side for west and east). Every vocabulary relation needs an
-  # entry; rows show in this order.
+  # entry; rows show in this order. An empty side shows its relations' `hint`s:
+  # keywords for what could go there.
   compass:
     sides:
       north: Broader
@@ -53,67 +54,67 @@ relations:
         side: north
         name: Belongs to
         inverse: Members
-        question: What group or category does the idea belong to?
+        hint: group, category
       explain-for:
         side: north
         name: Explains
         inverse: Explained by
-        question: What does the idea explain?
+        hint: explained phenomenon
       instance-of:
         side: north
         name: Example of
         inverse: Examples
-        question: What does it exemplify?
+        hint: general concept
       contribute-to:
         side: north
         name: Contributes to
         inverse: Parts
-        question: What does it contribute to? What does it help build or compose?
+        hint: larger whole
       come-from:
         side: north
         name: Comes from
         inverse: Gave rise to
-        question: Where does this idea come from? What earlier idea, source, or thinker did it grow out of?
+        hint: origin, source, thinker
       lead-to:
         side: south
         name: Leads to
         inverse: Follows from
-        question: What does this lead to? What is the consequence or implication?
+        hint: consequence, implication
       raise-question:
         side: south
         name: Raises
         inverse: Raised by
-        question: What does this idea make me wonder about?
+        hint: open question
       depend-on:
         side: south
         name: Depends on
         inverse: Needed by
-        question: What does it depend on? What must be in place for it to work or be valid?
+        hint: prerequisite, condition
       similar-to:
         side: west
         name: Similar to
         inverse: Similar to
-        question: What's similar to it?
+        hint: similar idea
       analogous-to:
         side: west
         name: Analogous to
         inverse: Analogous to
-        question: What has the same relationship in a different domain?
+        hint: analogy in another domain
       support:
         side: west
         name: Supports
         inverse: Supported by
-        question: What ideas does it support?
+        hint: supported idea
       opposite-to:
         side: east
         name: Opposite to
         inverse: Opposite to
-        question: What is the opposite of this idea?
+        hint: opposite
       compete-with:
         side: east
         name: Competes with
         inverse: Competes with
-        question: What idea competes with it?
+        hint: competing idea
   # The relations that build the Hierarchy's trees: each edge goes child -> parent.
   hierarchy: [belong-to, instance-of, contribute-to]
   # Frontmatter fields whose wikilinks become edges. `type` is the

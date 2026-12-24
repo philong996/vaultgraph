@@ -1450,8 +1450,8 @@ a.compass-chip:hover {
   gap: 0.25rem;
 }
 
-/* An empty side shows the questions it would answer. */
-.compass-questions {
+/* An empty side shows keywords for what could go there. */
+.compass-hints {
   margin: 0;
   padding: 0.375rem 0.75rem 0.125rem;
   color: var(--muted);

@@ -65,7 +65,7 @@ function Zone({ side }: { side: Side }) {
         <kbd className="compass-key" aria-hidden="true">{KEY[side.side]}</kbd>
       </header>
       {empty ? (
-        <p className="compass-questions">{side.questions.join(" ")}</p>
+        <p className="compass-hints">{side.hints.join(", ")}</p>
       ) : (
         <div className="compass-zone-body">
           <Rows rows={side.rows} arrows={side.side === "west" || side.side === "east"} />
