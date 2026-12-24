@@ -97,6 +97,7 @@ export function MapView({
   subtopics,
   selected,
   onSelect,
+  onEmpty,
   focus,
   onFocus,
   zoom,
@@ -107,9 +108,10 @@ export function MapView({
   min: number;
   subtopics: boolean;
   selected?: TopicEdge;
-  onSelect: (e: TopicEdge | null) => void;
+  onSelect: (e: TopicEdge) => void;
+  onEmpty: () => void; // a click outside every topic and line
   focus?: string; // the key of the one topic whose edges show
-  onFocus: (key: string | null) => void;
+  onFocus: (key: string) => void;
   zoom: number;
   setZoom: (zoom: number) => void;
 }) {
@@ -128,6 +130,7 @@ export function MapView({
   const label = (key: string) => of.get(key)!.label;
   const max = strongest(map.edges, weight);
   const navigate = useNavigate();
+  const pressedEmpty = useRef(true); // not a topic dragged and let go of over empty space
   const shown = map.edges.filter((e) => e.pairs >= min && (!focus || touches(e, focus)));
   const near = new Set(shown.flatMap((e) => [e.a, e.b]));
   const beside = new Set(shown.filter((e) => e.a === hovered || e.b === hovered).flatMap((e) => [e.a, e.b]));
@@ -151,11 +154,6 @@ export function MapView({
 
   return (
     <div className="map-frame" onKeyDown={z.onKeyDown}>
-      {focus ? (
-        <button type="button" className="map-back" onClick={() => onFocus(null)}>
-          ← All topics
-        </button>
-      ) : null}
       <div className="map-controls">
         {places.anyMoved ? (
           <button type="button" className="map-reset" onClick={places.reset}>
@@ -171,8 +169,11 @@ export function MapView({
             height={canvas.height}
             role="group"
             aria-label={`Map of ${count(near.size, "linked topic")} and ${count(shown.length, "link")} between them. The Matrix view has the same data as a table.`}
-            onPointerDown={z.onPointerDown}
-            onClick={(ev) => ev.target === ev.currentTarget && !z.wasDrag() && onSelect(null)}
+            onPointerDown={(ev) => {
+              pressedEmpty.current = ev.target === ev.currentTarget;
+              z.onPointerDown(ev);
+            }}
+            onClick={(ev) => ev.target === ev.currentTarget && pressedEmpty.current && !z.wasDrag() && onEmpty()}
           >
             {shown.map((e) => {
               const [a, b] = [place(e.a), place(e.b)];

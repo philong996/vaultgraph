@@ -298,6 +298,7 @@ describe("focus on one topic", () => {
   const circle = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} · \\d+ notes`) });
   // The name of the topic in focus.
   const focused = () => document.querySelector('.map-topic[aria-pressed="true"]')?.getAttribute("aria-label")?.split(" · ")[0];
+  const empty = () => document.querySelector(".map-canvas > svg")!;
   const labels = () => [...document.querySelectorAll(".map-pill-text")].map((t) => t.textContent);
 
   it("shows only the topic's own edges with their weights, and goes back", async () => {
@@ -311,12 +312,34 @@ describe("focus on one topic", () => {
     expect(labels()).toEqual(["4", "1"]);
     expect(focused()).toBe("Spark");
     expect(where()).toBe(`${PAGE}?focus=Evergreen%2FSpark.md`);
-    await userEvent.click(screen.getByRole("button", { name: "← All topics" }));
+    await userEvent.click(empty());
     expect(circles()).toHaveLength(4);
-    expect(circle("Spark")).toHaveFocus();
     expect(focused()).toBeUndefined();
     expect(labels()).toEqual([]);
     expect(where()).toBe(PAGE);
+  });
+
+  it("goes back from a topic with an open panel in one click on empty space", async () => {
+    open(SELECTED);
+    await strongest();
+    await userEvent.click(circle("Tham ái"));
+    expect(panel()).toBeInTheDocument();
+    await userEvent.click(empty());
+    expect(panel()).toBeNull();
+    expect(focused()).toBeUndefined();
+    expect(where()).toBe(PAGE);
+  });
+
+  it("stays on the topic when one is dragged and let go of over empty space, or a line is clicked", async () => {
+    open(`focus=${encodeURIComponent(path("Spark"))}`);
+    await waitFor(() => expect(focused()).toBe("Spark"));
+    fireEvent.pointerDown(circle("Delta"));
+    fireEvent.click(empty()); // where the browser sends the click of such a drag
+    expect(focused()).toBe("Spark");
+    await userEvent.click(edges()[0]);
+    expect(focused()).toBe("Spark");
+    await userEvent.click(empty());
+    expect(focused()).toBeUndefined();
   });
 
   it("describes the topic in focus when nothing is pointed at", async () => {

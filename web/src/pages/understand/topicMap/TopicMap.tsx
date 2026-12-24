@@ -113,6 +113,10 @@ export function TopicMap({ clusters }: { clusters: S["TopicClusters"] }) {
       marks.find((m) => m.dataset.topic === left)?.focus();
     }
   };
+  // A click on empty space shows the whole map again.
+  const clear = () => {
+    if (focus || selected) s.change({ focus: null, edge_a: null, edge_b: null }, !focus);
+  };
   // In a narrow window the panel is under the map: bring it into view when an edge is picked.
   const picked = useRef(false);
   useEffect(() => {
@@ -144,7 +148,7 @@ export function TopicMap({ clusters }: { clusters: S["TopicClusters"] }) {
       <h2 id="topic-map">Topic map</h2>
         <p className="muted">
           How your topics relate to each other: which are linked, how strongly, and which stand alone. Click a topic to see
-          only its own links, Shift-click it to open it, or click an edge to read the note pairs behind it.
+          only its own links (click an empty space or press Esc to see all again), Shift-click it to open it, or click an edge to read the note pairs behind it.
         </p>
       {sum ? (
         <p className="muted">
@@ -205,7 +209,8 @@ export function TopicMap({ clusters }: { clusters: S["TopicClusters"] }) {
               </>
             ) : map.edges.length ? (
               <>
-                <MapView map={map} weight={s.weight} min={s.min} subtopics={s.sub} selected={selected} onSelect={select} focus={focus} onFocus={focusOn} zoom={zoom} setZoom={setZoom} />
+                <MapView map={map} weight={s.weight} min={s.min} subtopics={s.sub} selected={selected} onSelect={select}
+                onEmpty={clear} focus={focus} onFocus={focusOn} zoom={zoom} setZoom={setZoom} />
               </>
             ) : (
               <p className="map-blank">No topics are linked yet</p>
