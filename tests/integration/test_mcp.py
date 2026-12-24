@@ -30,7 +30,7 @@ DIMS = 32
 TWIN_A, TWIN_B = "Evergreen/Twin A.md", "Evergreen/Twin B.md"
 TOOLS = {
     "overview", "note_compass", "note_tree", "explain_path", "orphans", "hub_notes",
-    "semantic_search", "extraction_coverage",
+    "topics", "note_topic", "bridge_notes", "semantic_search", "extraction_coverage",
 }
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote, build_topics
-from vaultgraph.features.topic_map import NotFound, topic_edge_detail, topic_map
+from vaultgraph.features.topic_map import NotFound, NotInTopic, build_topic_table, topic_edge_detail, topic_map, topic_of
 
 FRONTMATTER = {"AUTHORED_BY", "INVOLVES"}
 
@@ -123,3 +123,20 @@ def test_a_topics_edges_add_up_to_its_links_outside():
     for e in m.edges:
         assert sum(e.by_kind.model_dump().values()) == e.relationships
         assert len(topic_edge_detail(clusters, rows, FRONTMATTER, e.a, e.b).pairs) == e.pairs
+
+
+def test_the_table_counts_subtopics_and_linked_topics():
+    clusters = TopicClusters(topics=[topic("ABCD", ["AB", "CD"]), XYZ, MN], in_topics=9, in_small_groups=2, small_groups=1, no_links=4)
+    t = build_topic_table(clusters, topic_map(clusters, edges("A X", "B X", "A M"), FRONTMATTER))
+    assert t.notes.model_dump() == {"in_topics": 9, "in_small_groups": 2, "no_links": 4}
+    assert [(r.key, r.size, r.subtopics, r.linked_topics) for r in t.topics] == [
+        (path("A"), 4, 2, 2), (path("X"), 3, 0, 1), (path("M"), 2, 0, 1),
+    ]
+
+
+def test_a_topic_by_any_of_its_notes():
+    clusters = TopicClusters(topics=[topic("ABCD", ["AB", "CD"]), XYZ])
+    for note in "ACD":  # its key, a subtopic's key, any other note
+        assert topic_of(clusters, path(note), 5).key == path("A")
+    with pytest.raises(NotInTopic, match="fewer than 5 notes"):
+        topic_of(clusters, path("Q"), 5)

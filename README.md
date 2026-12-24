@@ -135,9 +135,9 @@ response models and committed; `make test` fails when they are out of date.
 The MCP server gives an agent in a chat application (Claude Code, Claude
 Desktop, Kiro, any MCP client) what the graph and the chunk vectors know: how a
 note relates to the notes around it, where it sits in the trees, how two notes
-connect, graph health, and search by meaning. It is read-only; lists of work
-(notes to write, links to add) stay in the web app. Run it as its
-own process, like the API, and point the chat applications at its URL:
+connect, which topics the links form, graph health, and search by meaning. It
+is read-only; lists of work (notes to write, links to add) stay in the web app.
+Run it as its own process, like the API, and point the chat applications at its URL:
 
 ```sh
 make serve-mcp                # http://127.0.0.1:8766/mcp (mcp.port in config.yaml)

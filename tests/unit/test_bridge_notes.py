@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vaultgraph.features.bridge_notes import Cutoffs, bridge_notes, cutoff, kind, paths_share, spread
+from vaultgraph.features.bridge_notes import Cutoffs, bridge_notes, cutoff, filter_bridge_notes, kind, paths_share, spread
 from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote
 
 
@@ -100,3 +100,18 @@ def test_each_note_gets_its_kind_from_the_cutoffs_of_all_bridge_notes():
     for b in r.rows:
         assert b.kind == kind(b.paths, b.spread, r.cutoffs), b.title
     assert bridge_notes(CLUSTERS, [], {}).cutoffs is None
+
+
+def test_filters_keep_the_rank_among_all():
+    clusters = TopicClusters(topics=[topic("ABCD"), topic("XYZ", "Literature", "book"), topic("MN")])
+    r = bridges("AX", "BY", "AM", clusters=clusters, X=9, A=5, M=3, Y=2, B=1)
+
+    def kept(**by):
+        return [(b.title, b.rank) for b in filter_bridge_notes(r, **by)]
+
+    assert kept() == [("X", 1), ("A", 2), ("M", 3), ("Y", 4), ("B", 5)]
+    assert kept(type="Literature") == kept(subtype=" Book ") == [("X", 1), ("Y", 4)]
+    assert kept(topic_key=path("A")) == [("A", 2), ("B", 5)]
+    assert kept(type="Literature", topic_key=path("A")) == []
+    for k in {b.kind for b in r.rows}:
+        assert kept(kind=k) == [(b.title, b.rank) for b in r.rows if b.kind == k]

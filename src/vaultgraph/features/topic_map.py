@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from vaultgraph.features.common import NoteRef, Rows
 from vaultgraph.features.edges import Kind, frontmatter_fields, kind_of
 from vaultgraph.features.missing_links import graph_stamp
-from vaultgraph.features.topic_clusters import Topic, TopicClusters, cached_topic_clusters
+from vaultgraph.features.topic_clusters import NoTopics, Topic, TopicClusters, cached_topic_clusters
 from vaultgraph.runtime import Runtime
 from vaultgraph.text import relation_name
 
@@ -34,6 +34,10 @@ NotePairs = dict[tuple[str, str], Rows]  # the edges joining two notes, by their
 
 class NotFound(LookupError):
     """The two notes given are not in two linked topics."""
+
+
+class NotInTopic(LookupError):
+    """The note given to name a topic is in none."""
 
 
 class MapSubtopic(BaseModel):
@@ -111,11 +115,57 @@ class TopicEdgeDetail(BaseModel):
     subtopic_pairs: list[SubtopicPair]
 
 
+class NoteCounts(BaseModel):
+    """Every note of the vault, each counted once."""
+
+    in_topics: int
+    in_small_groups: int  # in a group below topics.min_size
+    no_links: int
+
+
+class TopicRow(BaseModel):
+    """A topic as a row of the table on Topic clusters: counts, no lists."""
+
+    key: str
+    label: str
+    size: int
+    subtopics: int
+    by_label: dict[str, int]  # notes per type
+    links_inside: int
+    links_outside: int
+    linked_topics: int  # other topics it has an edge to
+
+
+class TopicTable(BaseModel):
+    notes: NoteCounts
+    topics: list[TopicRow]  # largest first
+
+
 # --- Pure helpers ----------------------------------------------------------------
 
 
 def topics_by_note(clusters: TopicClusters) -> dict[str, Topic]:
     return {n.path: t for t in clusters.topics for n in t.notes}
+
+
+def topic_of(clusters: TopicClusters, path: str, min_size: int) -> Topic:
+    """The first-layer topic holding this note, which can be any note of it."""
+    topic = topics_by_note(clusters).get(path)
+    if topic is None:
+        raise NotInTopic(f"{path} is in no topic: it links to no note, or only to a group of fewer than {min_size} notes")
+    return topic
+
+
+def build_topic_table(clusters: TopicClusters, found: TopicMap) -> TopicTable:
+    linked = Counter(k for e in found.edges for k in (e.a, e.b))
+    return TopicTable(
+        notes=NoteCounts(in_topics=clusters.in_topics, in_small_groups=clusters.in_small_groups, no_links=clusters.no_links),
+        topics=[
+            TopicRow(key=t.key, label=t.label, size=t.size, subtopics=len(t.subtopics), by_label=t.by_label,
+                     links_inside=t.links_inside, links_outside=t.links_outside, linked_topics=linked[t.key])
+            for t in clusters.topics
+        ],
+    )
 
 
 def note_pairs(clusters: TopicClusters, rows: Rows) -> dict[tuple[str, str], NotePairs]:
@@ -238,6 +288,15 @@ def cached_topic_map(rt: Runtime) -> TopicMap:
         return topic_map(clusters, [] if clusters.error else _links(rt), frontmatter_fields(rt.settings))
 
     return rt.cached("topic_map", graph_stamp(rt.client), compute)
+
+
+def topic_table(rt: Runtime) -> TopicTable:
+    """The topics as a table of counts, from the cached topics and map. Raises NoTopics when
+    they can't be computed."""
+    clusters = cached_topic_clusters(rt)
+    if clusters.error:
+        raise NoTopics(clusters.error)
+    return build_topic_table(clusters, cached_topic_map(rt))
 
 
 def explain_topic_edge(rt: Runtime, a: str, b: str) -> TopicEdgeDetail:

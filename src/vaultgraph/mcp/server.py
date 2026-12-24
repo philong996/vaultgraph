@@ -29,24 +29,33 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from vaultgraph.config import PATH_QUERY_HOPS, McpConfig, Settings
 from vaultgraph.graph import store
 from vaultgraph.embedding.embedder import EmbedError
+from vaultgraph.features import bridge_notes as bridge_feature
 from vaultgraph.features import compass as compass_feature
 from vaultgraph.features import find as find_feature
 from vaultgraph.features import graph_health as health_feature
 from vaultgraph.features import hierarchy as hierarchy_feature
 from vaultgraph.features import hubs as hubs_feature
 from vaultgraph.features import missing_links as ml
+from vaultgraph.features import note_topic as note_topic_feature
 from vaultgraph.features import orphans as orphans_feature
 from vaultgraph.features import reading_gap as reading_gap_feature
 from vaultgraph.features import relationship as relationship_feature
 from vaultgraph.features import search as search_feature
+from vaultgraph.features import topic_map as topic_map_feature
+from vaultgraph.features.bridge_notes import BridgeNote, Cutoffs, TopicRef
+from vaultgraph.features.bridge_notes import Kind as BridgeKind
 from vaultgraph.features.common import NoteRef
 from vaultgraph.features.compass import Compass
 from vaultgraph.features.graph_health import LabelCount, SubtypeCount
 from vaultgraph.features.hierarchy import Below, TreePath
 from vaultgraph.features.hubs import Hubs
+from vaultgraph.features.linked_notes import Bridge
+from vaultgraph.features.note_topic import NoteTopicInfo
 from vaultgraph.features.orphans import OrphanRow
 from vaultgraph.features.reading_gap import State
 from vaultgraph.features.relationship import NotePath, PathExplanation
+from vaultgraph.features.topic_clusters import NoTopics, cached_topic_clusters
+from vaultgraph.features.topic_map import TopicTable
 from vaultgraph.models.domain import LINKS_TO, NoteLabel
 from vaultgraph.runtime import Runtime
 from vaultgraph.text import note_title
@@ -62,31 +71,34 @@ T = TypeVar("T")
 INSTRUCTIONS = """\
 vaultgraph: the graph of one Obsidian vault (a personal knowledge base), and search by meaning over its notes. Read-only.
 
-Use this server to understand how the notes connect: how a note relates to the notes around it, where it sits in the trees of broader and narrower ideas, how two notes connect, which notes are central or unconnected, and which notes discuss a topic. It doesn't return a note's full text: read a note through the Obsidian MCP server, by the `path` given here. Lists of work (notes to write, links to add, Literature notes to process) are in the vaultgraph web app, not here.
+Use this server to understand how the notes connect: how a note relates to the notes around it, where it sits in the trees of broader and narrower ideas, how two notes connect, which topics the links form and which notes connect them, which notes are central or unconnected, and which notes discuss a subject. It doesn't return a note's full text: read a note through the Obsidian MCP server, by the `path` given here. Lists of work (notes to write, links to add, Literature notes to process) are in the vaultgraph web app, not here.
 
 ## The vault
 - Notes are in Vietnamese and English. Search in the language of the notes you want, or try both.
 - Each note has a type: Evergreen (the author's own ideas, with a subtype: concept, argument, question, procedure, method, theory, model), Literature (notes on books, articles, courses), Reference (people, organisations, places, events), or Artifact.
 - Notes connect by typed relations written as `(relation:: [[Note]])`, such as belong-to, instance-of, lead-to; by frontmatter fields that name a note; and by plain [[links]] with no type.
+- The links group the notes into topics, found from the links rather than folders or tags, and computed again after each sync. A topic is named by the title of its most linked Evergreen or Reference note, which is not a summary: don't describe a topic from its name.
 
 ## Pick a tool by the question
 - To start: `overview` gives the counts, the failing health checks, the last sync, and whether search by meaning is available.
-- One note: `note_compass` sorts its relations by meaning (broader, narrower, alike, contrasting) and lists its plain links; `note_tree` shows its place in the belong-to, instance-of, and contribute-to trees.
+- One note: `note_compass` sorts its relations by meaning (broader, narrower, alike, contrasting) and lists its plain links; `note_tree` shows its place in the belong-to, instance-of, and contribute-to trees; `note_topic` its topic and the other topics it connects. To understand a note, call `note_compass` and `note_topic` together.
 - Two notes: `explain_path` shows how they connect through the graph.
-- A topic, or the notes related to a note: `semantic_search` matches by meaning, across both languages; for a note, search for its title or main idea. For exact words, use the Obsidian server's search.
+- Notes about a subject, or related to a note: `semantic_search` matches by meaning, across both languages; for a note, search for its title or main idea. For exact words, use the Obsidian server's search.
 - A Literature note: `extraction_coverage` shows which of its blocks an Evergreen note already covers.
+- The topics the links form: `topics` is a table of them to start from; `bridge_notes` lists the notes that connect them.
 - The shape of the graph: `hub_notes` lists the most central notes; `orphans` the notes with text that nothing connects.
-- `semantic_search`, `hub_notes`, and `orphans` take `type` and `subtype` to keep one kind of note, such as only Evergreen concepts: ask for it rather than filtering a longer list.
+- `semantic_search`, `hub_notes`, `orphans`, and `bridge_notes` take `type` and `subtype` to keep one kind of note, such as only Evergreen concepts: ask for it rather than filtering a longer list.
 
 ## Conventions
 - A note argument takes the note's vault path (`Folder/Title.md`) or its title, in any case, with or without accents. If a title matches several notes, the error lists their paths: call again with one of them.
 - Cite a note as [[Title]], its file name without `.md`.
-- `orphans` returns `limit` rows from `offset`, with `total` and `has_more`. For more rows, call again with a higher `offset`.
+- `orphans` and `bridge_notes` return `limit` rows from `offset`, with `total` and `has_more`. For more rows, call again with a higher `offset`.
 - Text from `semantic_search` and `extraction_coverage` is an excerpt: the start of a passage. Read the whole note through the Obsidian server before quoting or summarising it.
 - An error says what to do, such as start Neo4j or run `vaultgraph embed`. Tell the user; don't retry the same call.
 """
 
 NEO4J_DOWN = "Neo4j is not reachable at {uri}: start it with `make up`."
+NO_TOPICS = "{error}: start Neo4j with the GDS plugin (`make up`)."
 NO_INDEX = "No chunk index yet: run `vaultgraph embed`."
 NO_MODEL = "The embedding model isn't installed in this environment: start the server with `--extra embed`."
 
@@ -94,7 +106,8 @@ class NoNote(LookupError):
     """A resolved note is gone by the time it is read."""
 
 
-NOT_FOUND = (find_feature.NoteNotFound, find_feature.AmbiguousNote, ml.NotFound, relationship_feature.NotFound, NoNote)
+NOT_FOUND = (find_feature.NoteNotFound, find_feature.AmbiguousNote, ml.NotFound, relationship_feature.NotFound,
+             topic_map_feature.NotInTopic, NoNote)
 
 NoteArg = Annotated[str, Field(description="The note's vault path (Folder/Title.md) or its title, any case, accents optional")]
 Limit = Annotated[int | None, Field(ge=1, description="Rows to return; default and maximum in the server's settings")]
@@ -103,6 +116,8 @@ TypeArg = Annotated[NoteLabel | None, Field(description="Only notes of this type
 SubtypeArg = Annotated[str | None, Field(description=(
     "Only notes of this subtype, such as concept or book (`overview` lists them by type), any case; "
     "any subtype when left out"))]
+
+TopicArg = Annotated[str | None, Field(description="Only bridge notes in this topic: its `key`, its name, or any note in it")]
 
 
 # --- Records only the MCP server returns ------------------------------------------
@@ -113,6 +128,25 @@ class Page(BaseModel, Generic[T]):
     total: int  # rows in all
     offset: int
     has_more: bool  # rows left after these: call again with offset + len(items)
+
+
+class BridgeRow(BaseModel):
+    """`BridgeNote` with each linked note as its path."""
+
+    path: str
+    label: str | None
+    subtype: str | None
+    rank: int
+    topic: TopicRef
+    paths: float
+    spread: float
+    kind: BridgeKind
+    connects: list[Bridge]
+
+
+class BridgePage(Page[BridgeRow]):
+    cutoffs: Cutoffs | None  # where high starts; None when no note connects topics
+    ranked: int  # notes with a link, the bridge notes among them
 
 
 class FailingCheck(BaseModel):
@@ -234,6 +268,11 @@ def page(rows: list[T], limit: int | None, offset: int, cfg: McpConfig) -> Page[
     return Page(items=items, total=len(rows), offset=offset, has_more=offset + len(items) < len(rows))
 
 
+def bridge_row(b: BridgeNote) -> BridgeRow:
+    return BridgeRow(path=b.path, label=b.label, subtype=b.subtype, rank=b.rank, topic=b.topic, paths=b.paths,
+                     spread=b.spread, kind=b.kind, connects=note_topic_feature.connections(b))
+
+
 def cut(text: str, chars: int) -> tuple[str, bool]:
     """`text` cut to about `chars` characters at a word boundary, ending in "…"; and whether it was cut."""
     text = text.strip()
@@ -283,6 +322,8 @@ def message(e: Exception, settings: Settings) -> str | None:
         return NEO4J_DOWN.format(uri=settings.neo4j.uri)
     if isinstance(e, (ml.NoIndex, search_feature.NoIndex)):
         return NO_INDEX
+    if isinstance(e, NoTopics):
+        return NO_TOPICS.format(error=e)
     if isinstance(e, ImportError):
         return NO_MODEL
     if isinstance(e, ValidationError):
@@ -430,6 +471,62 @@ def build_server(rt: Runtime) -> MCPServer:
         numbers. Read a high rank as "this kind of note is not central in the vault". `error`
         says why when it can't run."""
         return hubs_feature.hub_notes(g, limit_of(limit, cfg), type, subtype)
+
+    # --- Topics ---
+
+    @tool
+    def topics() -> TopicTable:
+        """The topics the links form: groups of notes that link to each other more than to the
+        rest of the vault. A table to start exploring from, largest first; each row gives the
+        topic's size, how many subtopics it has, its notes per type, its linked note pairs
+        inside and to the outside, and how many other topics it links to. `label` is the title
+        of its most linked Evergreen or Reference note, not a summary: don't describe a topic
+        from it. `notes` counts the vault's notes: in a topic, in a group too small to be one,
+        or with no links. For notes about a subject, use `semantic_search`; for the notes that
+        connect topics, `bridge_notes`."""
+        return topic_map_feature.topic_table(rt)
+
+    @tool
+    def note_topic(note: NoteArg) -> NoteTopicInfo:
+        """Where a note sits among the topics the links form, and which other topics it
+        connects. Use it with `note_compass` to understand a note. `topic` is a row of `topics`,
+        null when the note has no links or is in a group too small to be one. `subtopic` is the
+        smaller group inside it, null when the topic isn't split (`topic.subtopics` is 0) or the
+        note is in none. `links_inside` / `links_outside`: how many notes it is linked with in
+        its topic and outside it. `bridge`, null when it links into no other topic, has
+        `connects`, the other topics and the notes it links there, and its `rank`, `kind`,
+        `paths`, and `spread`, which `bridge_notes` explains."""
+        ref = resolve(note)
+        found = note_topic_feature.note_topic(rt, ref.path)
+        if found is None:
+            raise NoNote(f"no note at {ref.path}")
+        return found
+
+    @tool
+    def bridge_notes(
+        kind: Annotated[BridgeKind | None, Field(description="Only bridge notes of this kind")] = None,
+        topic: TopicArg = None,
+        type: TypeArg = None,
+        subtype: SubtypeArg = None,
+        limit: Limit = None,
+        offset: Offset = 0,
+    ) -> BridgePage:
+        """Notes linked to a note of another topic, those that most routes pass through first.
+        `paths`: the share of shortest routes between other notes that pass through it.
+        `spread`: how evenly its links are shared between topics, 0 when all are in one. `kind`
+        says which of the two is high (at or above `cutoffs`): Key connector (both), Main exit
+        (paths), Possible connection (spread), Local note (neither). `connects`: the other
+        topics, and the notes it links there. `rank` is vault-wide, also when filtered. For one
+        note, use `note_topic`; for the most central notes overall, `hub_notes`."""
+        found = bridge_feature.cached_bridge_notes(rt)
+        if found.error:
+            raise NoTopics(found.error)
+        key = None
+        if topic is not None:
+            key = topic_map_feature.topic_of(cached_topic_clusters(rt), resolve(topic).path, s.topics.min_size).key
+        p = page(bridge_feature.filter_bridge_notes(found, type, subtype, kind, key), limit, offset, cfg)
+        return BridgePage(items=[bridge_row(b) for b in p.items], total=p.total, offset=p.offset, has_more=p.has_more,
+                          cutoffs=found.cutoffs, ranked=found.ranked)
 
     # --- Search by meaning ---
 

@@ -60,6 +60,10 @@ class TopicClusters(BaseModel):
     error: str | None = None  # set when the topics couldn't be computed, e.g. GDS is missing
 
 
+class NoTopics(LookupError):
+    """The topics couldn't be computed: `TopicClusters.error`, for a caller that can't show it."""
+
+
 def naming_note(ranked: list[str], by_path: dict[str, dict]) -> dict:
     """The note a topic is named after: its most linked Evergreen or Reference note, else its
     most linked note. Those two are named after an idea or a thing, where a lecture or a book

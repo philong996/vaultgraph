@@ -23,9 +23,11 @@ from typing import Literal
 from pydantic import BaseModel
 
 from vaultgraph.features.common import NoteRef
+from vaultgraph.features.common import kind as note_kind
 from vaultgraph.features.missing_links import graph_stamp
 from vaultgraph.features.topic_clusters import Pairs, Topic, TopicClusters, TopicNote, cached_topic_clusters, links_graph
 from vaultgraph.graph.client import load_query
+from vaultgraph.models.domain import NoteLabel
 from vaultgraph.runtime import Runtime
 
 
@@ -143,6 +145,17 @@ def bridge_notes(clusters: TopicClusters, pairs: Pairs, scores: dict[str, float]
             ],
         ))
     return BridgeNotes(rows=rows, cutoffs=cut, ranked=len(scores))
+
+
+def filter_bridge_notes(result: BridgeNotes, type: NoteLabel | None = None, subtype: str | None = None,
+                        kind: Kind | None = None, topic_key: str | None = None) -> list[BridgeNote]:
+    """The bridge notes of one type, subtype, kind, or topic, each with the rank it has among all."""
+    subtype = note_kind(type, subtype)["subtype"]
+    return [
+        r for r in result.rows
+        if (type is None or r.label == type) and (subtype is None or r.subtype == subtype)
+        and (kind is None or r.kind == kind) and (topic_key is None or r.topic.key == topic_key)
+    ]
 
 
 # --- Feature function --------------------------------------------------------------
