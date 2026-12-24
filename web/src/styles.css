@@ -3366,12 +3366,14 @@ a strong.count-number {
 }
 
 .map-edge:focus-visible .map-line,
+.map-edge.lit .map-line,
 .map-edge.selected .map-line {
   stroke: var(--accent);
 }
 
 /* The inside of a circle stays solid, so the lines behind it don't show through. */
 .map-edge.faded,
+.map-marks.faded,
 .map-topic.faded g > :not(.map-node) {
   opacity: 0.3;
 }
@@ -3453,6 +3455,10 @@ a strong.count-number {
 .map-pill {
   fill: var(--surface);
   stroke: var(--rule-strong);
+}
+
+.map-marks.lit .map-pill {
+  stroke: var(--accent);
 }
 
 .map-marks.selected .map-pill {

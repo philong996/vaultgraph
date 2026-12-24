@@ -342,6 +342,19 @@ describe("focus on one topic", () => {
     expect(focused()).toBeUndefined();
   });
 
+  it("lights the lines of the topic pointed at, with their numbers, on the whole map", async () => {
+    open();
+    await strongest();
+    expect(labels()).toEqual([]);
+    await userEvent.hover(circle("Spark"));
+    expect(labels()).toEqual(["4", "1"]);
+    expect([...document.querySelectorAll(".map-edge.lit")].map((e) => e.getAttribute("aria-label"))).toEqual(["Delta ↔ Spark · 4 pairs", "Spark ↔ Tham ái · 1 pair"]);
+    expect(document.querySelectorAll(".map-edge.faded")).toHaveLength(1);
+    await userEvent.unhover(circle("Spark"));
+    expect(labels()).toEqual([]);
+    expect(document.querySelectorAll(".map-edge.lit, .map-edge.faded")).toHaveLength(0);
+  });
+
   it("describes the topic in focus when nothing is pointed at", async () => {
     open(`focus=${encodeURIComponent(path("Spark"))}`);
     await waitFor(() => expect(focused()).toBe("Spark"));

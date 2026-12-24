@@ -134,6 +134,8 @@ export function MapView({
   const shown = map.edges.filter((e) => e.pairs >= min && (!focus || touches(e, focus)));
   const near = new Set(shown.flatMap((e) => [e.a, e.b]));
   const beside = new Set(shown.filter((e) => e.a === hovered || e.b === hovered).flatMap((e) => [e.a, e.b]));
+  // The lines of the topic pointed at stand out, with their numbers, and the others fade.
+  const byHover = (e: TopicEdge) => (!hovered ? "" : touches(e, hovered) ? " lit" : " faded");
   const size = (key: string) => radius(of.get(key)!.size) * zoom;
   const mid = (e: TopicEdge) => middle(place(e.a), size(e.a), place(e.b), size(e.b));
   const weightOf = (e: TopicEdge) => (weight === "pairs" ? String(e.pairs) : e.normalized.toFixed(2));
@@ -185,7 +187,7 @@ export function MapView({
                 <g
                   key={edgeId(e)}
                   data-edge={edgeId(e)}
-                  className={`map-edge${on ? " selected" : ""}${e.pairs > 1 ? " strong" : ""}${hovered && e.a !== hovered && e.b !== hovered ? " faded" : ""}`}
+                  className={`map-edge${on ? " selected" : ""}${e.pairs > 1 ? " strong" : ""}${byHover(e)}`}
                   role="button"
                   tabIndex={0}
                   aria-pressed={on}
@@ -259,12 +261,12 @@ export function MapView({
                 </g>
               );
             })}
-            {shown.filter((e) => focus || e === selected).map((e) => {
+            {shown.filter((e) => focus || e === selected || (hovered && touches(e, hovered))).map((e) => {
               const m = mid(e);
               const text = e === selected ? count(e.pairs, "pair") : weightOf(e);
               const width = text.length * 7 + 16;
               return (
-                <g key={edgeId(e)} className={`map-marks${e === selected ? " selected" : ""}`} aria-hidden="true" transform={`translate(${m.x},${m.y})`}>
+                <g key={edgeId(e)} className={`map-marks${e === selected ? " selected" : ""}${byHover(e)}`} aria-hidden="true" transform={`translate(${m.x},${m.y})`}>
                   <rect className="map-pill" x={-width / 2} y={-11} width={width} height={22} rx={11} />
                   <text className="map-pill-text" dy="0.35em">
                     {text}
