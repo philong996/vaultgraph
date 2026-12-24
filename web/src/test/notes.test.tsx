@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { S } from "../api/client";
 import { applyFilter, describe as describeFilter, notesUrl, readFilter } from "../noteFilters";
-import { renderApp } from "./helpers";
+import { counted, renderApp } from "./helpers";
 
 const row = (over: Partial<S["NoteRow"]>): S["NoteRow"] => ({
   path: "x.md", title: "x", label: "Evergreen", subtype: "concept", tags: [], words: 10, empty: false,
@@ -39,13 +39,13 @@ describe("notes page", () => {
   it("shows the slice named in the URL", async () => {
     renderApp("/notes?label=Literature", { "/notes/all": notes });
     expect(await screen.findByRole("heading", { name: "Notes: Literature" })).toBeInTheDocument();
-    expect(await screen.findByText("2 rows")).toBeInTheDocument();
+    expect(await screen.findByText(counted("2 rows"))).toBeInTheDocument();
     expect(screen.queryByText("Cà phê")).not.toBeInTheDocument();
   });
 
   it("narrows the subtypes to the chosen type, and clears the subtype when the type changes", async () => {
     renderApp("/notes?label=Literature&subtype=book", { "/notes/all": notes });
-    await screen.findByText("1 rows");
+    await screen.findByText(counted("1 row"));
     const filters = screen.getByRole("group", { name: "Filters" });
     const subtype = within(filters).getByLabelText("Subtype");
     expect(within(subtype).getAllByRole("option").map((o) => o.textContent)).toEqual(["Any", "book (1)", "paper (1)"]);
@@ -69,6 +69,6 @@ describe("notes page", () => {
     expect(screen.getByRole("link", { name: "(1 empty)" })).toHaveAttribute("href", "/notes?empty=yes");
     fireEvent.click(screen.getByRole("link", { name: "(none)" }));
     expect(await screen.findByRole("heading", { name: "Notes: Reference · (none)" })).toBeInTheDocument();
-    expect(await screen.findByText("1 rows")).toBeInTheDocument();
+    expect(await screen.findByText(counted("1 row"))).toBeInTheDocument();
   });
 });

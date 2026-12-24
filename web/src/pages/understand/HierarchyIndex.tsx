@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { Count } from "../../components/Count";
 import type { S } from "../../api/client";
 import { useHierarchyIndex } from "../../api/hooks";
 import { type Column, DataTable } from "../../components/DataTable";
@@ -52,20 +53,18 @@ export function HierarchyIndex() {
         {(h) => (
           <>
             <p className="lede">
-              {h.trees.length} {h.trees.length === 1 ? "tree" : "trees"} of {relationList(h.relations)} relations. Pick a tree
+              <Count n={h.trees.length} one="tree" /> of {relationList(h.relations)} relations. Pick a tree
               or search a note to see it in focus.
             </p>
             <div className={h.cycles.length ? "status-line warn" : "status-line"} role="status" aria-label="Cycles">
               <span className="status-dot" aria-hidden="true" />
               {h.cycles.length === 0 ? (
                 <span>
-                  <strong>0 cycles</strong> <span className="muted">· every tree has a clear root</span>
+                  <Count n={0} one="cycle" /> <span className="muted">· every tree has a clear root</span>
                 </span>
               ) : (
                 <div>
-                  <strong>
-                    {h.cycles.length} {h.cycles.length === 1 ? "cycle" : "cycles"}
-                  </strong>{" "}
+                  <Count n={h.cycles.length} one="cycle" />{" "}
                   <span className="muted">· these notes have no root above them, so they can't be drawn as a tree</span>
                   <Cycles cycles={h.cycles} linkTo={(p) => focusUrl(p)} />
                 </div>

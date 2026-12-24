@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { S } from "../api/client";
 import { applyFilter, describe as describeFilter, edgesUrl, readFilter } from "../edgeFilters";
-import { renderApp } from "./helpers";
+import { counted, renderApp } from "./helpers";
 
 const edge = (over: Partial<S["EdgeRow"]>): S["EdgeRow"] => ({
   source: "Evergreen/Leaf.md", source_label: "Evergreen", source_subtype: "concept", type: "LINKS_TO",
@@ -53,28 +53,28 @@ describe("edges page", () => {
   it("shows the slice named in the URL", async () => {
     renderApp("/edges?type=belong-to", { "/edges/all": edges });
     expect(await screen.findByRole("heading", { name: "Edges: belong-to" })).toBeInTheDocument();
-    expect(await screen.findByText("1 rows")).toBeInTheDocument();
+    expect(await screen.findByText(counted("1 row"))).toBeInTheDocument();
     expect(names()).toEqual([["Leaf", "belong-to", "Mid"]]);
     expect(screen.getByText("- (belong-to:: [[Mid]])")).toBeInTheDocument();
   });
 
   it("shows a frontmatter edge with its field", async () => {
     renderApp("/edges?kind=frontmatter", { "/edges/all": edges });
-    await screen.findByText("1 rows");
+    await screen.findByText(counted("1 row"));
     expect(names()).toEqual([["Book", "AUTHORED_BY · author", "Ada Tran"]]);
   });
 
   it("shows a note filter as a chip that can be removed", async () => {
     renderApp(`/edges?note=${encodeURIComponent("Evergreen/Leaf.md")}`, { "/edges/all": edges });
     expect(await screen.findByRole("heading", { name: "Edges: of Leaf" })).toBeInTheDocument();
-    expect(await screen.findByText("3 rows")).toBeInTheDocument();
+    expect(await screen.findByText(counted("3 rows"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove Note filter" }));
     expect(screen.getByTestId("where").textContent).toBe("/edges");
   });
 
   it("clears the From subtype when the From type changes", async () => {
     renderApp("/edges?from_label=Literature&from_subtype=book", { "/edges/all": edges });
-    await screen.findByText("2 rows");
+    await screen.findByText(counted("2 rows"));
     fireEvent.change(within(screen.getByRole("group", { name: "Filters" })).getByLabelText("From type"), { target: { value: "Evergreen" } });
     expect(screen.getByTestId("where").textContent).toBe("/edges?from_label=Evergreen");
   });

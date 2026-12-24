@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Count, Num } from "../../components/Count";
 import type { S } from "../../api/client";
 import { useTopicClusters, useTopicMap } from "../../api/hooks";
 import { type Column, DataTable, type RowGroup } from "../../components/DataTable";
@@ -90,12 +91,12 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 
 // Where every note is, each count with its share of all the notes.
 function Counts({ c }: { c: Clusters }) {
-  const share = (n: number) => `(${percent(n, totalNotes(c))})`;
+  const share = (n: number) => <>(<Num>{percent(n, totalNotes(c))}</Num>)</>;
   return (
     <p className="muted" role="status" aria-label="Notes by topic">
-      {count(c.topics.length, "topic")} · {count(c.in_topics, "note")} in a topic {share(c.in_topics)} · {c.in_small_groups} in{" "}
-      {count(c.small_groups, "small group")} {share(c.in_small_groups)} ·{" "}
-      <Link to="/evaluate/orphans?empty=1">{c.no_links} without links</Link> {share(c.no_links)}
+      <Count n={c.topics.length} one="topic" /> · <Count n={c.in_topics} one="note" /> in a topic {share(c.in_topics)} ·{" "}
+      <Num>{c.in_small_groups}</Num> in <Count n={c.small_groups} one="small group" /> {share(c.in_small_groups)} ·{" "}
+      <Link to="/evaluate/orphans?empty=1"><Num>{c.no_links}</Num> without links</Link> {share(c.no_links)}
     </p>
   );
 }
@@ -134,9 +135,9 @@ function OneTopic({ t, c }: { t: Topic; c: Clusters }) {
         <Link to={TOPICS_PATH}>All topics</Link>
       </nav>
       <h2>{t.label}</h2>
-      <p className="topic-counts">
-        <strong>{t.size}</strong> {t.size === 1 ? "note" : "notes"} (<strong>{percent(t.size, total)}</strong> of all notes) · <strong>{t.links_inside}</strong>{" "}
-        {t.links_inside === 1 ? "link" : "links"} inside the topic · <strong>{t.links_outside}</strong> to other topics
+      <p className="muted">
+        <Count n={t.size} one="note" /> (<Num>{percent(t.size, total)}</Num> of all notes) · <Count n={t.links_inside} one="link" /> inside the topic ·{" "}
+        <Num>{t.links_outside}</Num> to other topics
       </p>
       <TopicTerritory topic={t} clusters={c} subtopic={subtopic} onSubtopic={setSubtopic} />
       <DataTable

@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
-import { renderApp } from "./helpers";
+import { counted, renderApp } from "./helpers";
 
 vi.mock("../components/GraphView", () => ({ GraphView: () => <div data-testid="graph" /> }));
 
@@ -158,7 +158,7 @@ describe("reading gap", () => {
       { path: "Literature/Done.md", subtype: "book", status: "consumed", words: 90, empty: false, blocks: 2, linked_blocks: 2 },
     ];
     renderApp("/evaluate/reading-gap", { "/knowledge/reading-gap": all });
-    expect(await screen.findByText("4 rows")).toBeInTheDocument();
+    expect(await screen.findByText(counted("4 rows"))).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     const progress = screen.getByRole("combobox", { name: "Progress" });
     expect(within(progress).getAllByRole("option").map((o) => o.textContent)).toEqual([
@@ -181,7 +181,7 @@ describe("reading gap", () => {
     await screen.findByText("Read 000");
     const rowsShown = () => within(screen.getByRole("table")).getAllByRole("row").slice(1);
     expect(rowsShown()).toHaveLength(50);
-    expect(screen.getByText(/120 rows · 1–50 shown/)).toBeInTheDocument();
+    expect(screen.getByText(counted(/120 rows · 1–50 shown/))).toBeInTheDocument();
     const pager = screen.getByRole("navigation", { name: "Pages" });
     await user.click(within(pager).getByRole("button", { name: "Page 3" }));
     expect(rowsShown()).toHaveLength(20);

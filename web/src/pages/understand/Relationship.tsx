@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router";
+import { Count, Num } from "../../components/Count";
 import type { S } from "../../api/client";
 import { usePath } from "../../api/hooks";
 import { NoteLink } from "../../components/NoteLink";
@@ -116,8 +117,8 @@ function Result({ d, showHops }: { d: S["PathExplanation"]; showHops: (hops: num
   return (
     <>
       <p className="path-summary">
-        <strong>{plural(d.distance!, "step")} apart</strong> · {plural(d.paths.length, "path")}
-        {d.more_paths ? <span className="muted"> and {d.more_paths} more of the same length</span> : null}
+        <Count n={d.distance!} one="step" /> apart · <Count n={d.paths.length} one="path" />
+        {d.more_paths ? <span className="muted"> and <Num>{d.more_paths}</Num> more of the same length</span> : null}
       </p>
       <div className="path-list">
         {d.paths.map((p) => (

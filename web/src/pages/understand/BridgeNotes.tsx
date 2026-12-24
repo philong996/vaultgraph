@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Count } from "../../components/Count";
 import type { S } from "../../api/client";
 import { useBridgeNotes } from "../../api/hooks";
 import { applyFilter, type BridgeNoteRow, bucketOf, DETAIL, FILTERS, KIND_ORDER, KINDS, type Metric, PATHS, readFilter, SPREAD } from "../../bridgeNoteFilters";
@@ -283,7 +284,7 @@ export function BridgeNotes() {
           return (
             <>
               <p className="muted" role="status" aria-label="Bridge notes">
-                {b.rows.length} bridge {b.rows.length === 1 ? "note" : "notes"} · {several} {several === 1 ? "connects" : "connect"} three or more topics
+                <Count n={b.rows.length} one="bridge note" /> · <Count n={several} one="connects" many="connect" /> three or more topics
               </p>
               {b.rows.length ? <FilterBar defs={FILTERS} rows={b.rows} f={f} /> : null}
               <div className="bridge-charts">

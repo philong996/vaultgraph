@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { Count, Num } from "../../../components/Count";
 import type { S } from "../../../api/client";
 import { useTopicMap } from "../../../api/hooks";
 import { topicOf } from "../../../topics";
@@ -8,7 +9,7 @@ import { MapView } from "./MapView";
 import { MatrixLegend, MatrixView } from "./MatrixView";
 import { Splitter, usePanelWidth } from "./Splitter";
 import { StandingAlone } from "./StandingAlone";
-import { count, edgeId, touches } from "./text";
+import { edgeId, touches } from "./text";
 import type { Order, Weight } from "./topicMapLayout";
 
 const MAX_MIN_PAIRS = 10;
@@ -147,8 +148,8 @@ export function TopicMap({ clusters }: { clusters: S["TopicClusters"] }) {
         </p>
       {sum ? (
         <p className="muted">
-          {count(sum.topics, "topic")} · <strong>{count(sum.linked_pairs, "topic pair")} linked</strong> · {sum.possible_pairs - sum.linked_pairs} of{" "}
-          {sum.possible_pairs} possible pairs have no link · {count(sum.standing_alone, "topic stands", "topics stand")} alone
+          <Count n={sum.topics} one="topic" /> · <Count n={sum.linked_pairs} one="topic pair" /> linked · <Num>{sum.possible_pairs - sum.linked_pairs}</Num> of{" "}
+          <Num>{sum.possible_pairs}</Num> possible pairs have no link · <Count n={sum.standing_alone} one="topic stands" many="topics stand" /> alone
         </p>
       ) : null}
       <div className="map-row" style={{ "--panel-width": `${panelWidth}px` } as React.CSSProperties}>

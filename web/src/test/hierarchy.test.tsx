@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
-import { renderApp } from "./helpers";
+import { counted, renderApp } from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,7 +26,7 @@ const rowNames = () => screen.getAllByRole("row").slice(1).map((r) => within(r).
 describe("Hierarchy index", () => {
   it("is what the Hierarchy tab opens: the trees, largest first, never expanded", async () => {
     renderApp("/understand/hierarchy", { "/knowledge/hierarchy": index() });
-    expect(await screen.findByText(/12 trees of belong-to, instance-of and contribute-to relations/)).toBeInTheDocument();
+    expect(await screen.findByText(counted(/12 trees of belong-to, instance-of and contribute-to relations/))).toBeInTheDocument();
     expect(screen.getByRole("status", { name: "Cycles" })).toHaveTextContent("0 cycles · every tree has a clear root");
     expect(rowNames()).toHaveLength(12);
     expect(rowNames().slice(0, 2)).toEqual(["Critical Thinking", "Data Engineering Lifecycle"]);

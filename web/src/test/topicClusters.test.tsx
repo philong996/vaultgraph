@@ -64,9 +64,9 @@ describe("Topic clusters", () => {
     await userEvent.click(await screen.findByRole("link", { name: /^Apache Spark/ }));
     expect(screen.getByTestId("where")).toHaveTextContent("/understand/topic-clusters?topic=Evergreen%2FApache+Spark.md");
     expect(screen.getByRole("heading", { name: /^Apache Spark/ })).toBeInTheDocument();
-    const counts = document.querySelector(".topic-counts")!;
+    const counts = screen.getByText(/inside the topic/);
     expect(counts).toHaveTextContent("3 notes (21% of all notes) · 2 links inside the topic · 2 to other topics");
-    expect([...counts.querySelectorAll("strong")].map((n) => n.textContent)).toEqual(["3", "21%", "2", "2"]);
+    expect([...counts.querySelectorAll(".count-number")].map((n) => n.textContent)).toEqual(["3", "21%", "2", "2"]);
     expect(topics()).toEqual(["Apache Spark", "Databricks", "Spark DataFrame"]);
     await userEvent.click(screen.getByRole("link", { name: "All topics" }));
     expect(topics()).toHaveLength(2);

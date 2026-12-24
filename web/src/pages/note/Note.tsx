@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Count } from "../../components/Count";
 import type { S } from "../../api/client";
 import { useHealth, useLinkedNotes, useMostWanted, useNeighbourhood, useNote, useNoteBlocks } from "../../api/hooks";
 import type { FromState } from "../../components/NoteLink";
@@ -66,7 +67,7 @@ function Neighbourhood({ path }: { path: string }) {
         </div>
         {q.data ? (
           <span className="muted">
-            {q.data.nodes.length} notes, {q.data.edges.length} edges
+            <Count n={q.data.nodes.length} one="note" />, <Count n={q.data.edges.length} one="edge" />
             {q.data.truncated ? "; cut to the best-connected notes" : ""}
           </span>
         ) : null}

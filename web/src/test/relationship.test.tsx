@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
-import { renderApp } from "./helpers";
+import { counted, renderApp } from "./helpers";
 
 vi.mock("../components/GraphView", () => ({ GraphView: () => <div data-testid="graph" /> }));
 
@@ -50,9 +50,7 @@ describe("Relationship explanation", () => {
   it("lists the paths left to right, typed steps marked, with the evidence on opening a row", async () => {
     const user = userEvent.setup();
     const { fetchMock } = renderApp(route(LEAF.path, ROOT.path), { "/path": result() });
-    expect(await screen.findByText("2 steps apart")).toBeInTheDocument();
-    expect(screen.getByText(/2 paths/)).toBeInTheDocument();
-    expect(screen.getByText("and 3 more of the same length")).toBeInTheDocument();
+    expect(await screen.findByText(counted("2 steps apart · 2 paths and 3 more of the same length"))).toBeInTheDocument();
 
     const [first, second] = document.querySelectorAll(".path-row");
     expect(within(first as HTMLElement).getAllByRole("link", { name: /^(Leaf|Mid|Root)$/ }).map((a) => a.textContent)).toEqual(["Leaf", "Mid", "Root"]);
@@ -105,7 +103,7 @@ describe("Relationship explanation", () => {
     await user.click(await screen.findByRole("option", { name: /Leaf/ }));
     await user.type(screen.getByRole("combobox", { name: "To note" }), "ro");
     await user.click(await screen.findByRole("option", { name: /Root/ }));
-    expect(await screen.findByText("2 steps apart")).toBeInTheDocument();
+    expect(await screen.findByText(counted(/^2 steps apart ·/))).toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent(`a=${encodeURIComponent(LEAF.path).replace(/%20/g, "+")}`);
 
     await user.click(screen.getByRole("button", { name: "Swap the notes" }));

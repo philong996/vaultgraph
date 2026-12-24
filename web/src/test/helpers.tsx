@@ -53,3 +53,12 @@ export function renderApp(route: string, responses: Responses = {}) {
   );
   return { ...view, fetchMock };
 }
+
+// Matches a line of counts by its whole text, the numbers in it being elements of their own.
+export const counted = (text: string | RegExp) => (_: string, el: Element | null) => {
+  const says = (e: Element) => {
+    const whole = (e.textContent ?? "").replace(/\s+/g, " ").trim();
+    return typeof text === "string" ? whole === text : text.test(whole);
+  };
+  return !!el && says(el) && ![...el.children].some(says); // the innermost one
+};

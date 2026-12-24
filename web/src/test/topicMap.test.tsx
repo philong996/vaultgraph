@@ -7,7 +7,7 @@ import {
   clutter, colourStep, layoutTopics, lineWidth, middle, orderTopics, packSubtopics, putInside, radius,
 } from "../pages/understand/topicMap/topicMapLayout";
 import { forgetPlaces } from "../pages/understand/topicMap/usePlaces";
-import { renderApp } from "./helpers";
+import { counted, renderApp } from "./helpers";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -74,7 +74,7 @@ describe("Topic map", () => {
   it("draws the linked topics above the table, and lists the others", async () => {
     open();
     await strongest();
-    expect(screen.getByText(/5 topics ·/, { selector: "p.muted:not([role])" })).toHaveTextContent(
+    expect(screen.getByText(counted(/5 topics ·/), { selector: "p.muted:not([role])" })).toHaveTextContent(
       "5 topics · 3 topic pairs linked · 7 of 10 possible pairs have no link · 1 topic stands alone",
     );
     const drawn = within(screen.getByRole("group", { name: /^Map of 4 linked topics and 3 links/ }));

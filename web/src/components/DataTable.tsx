@@ -1,5 +1,6 @@
 import { type CSSProperties, Fragment, type ReactNode, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import { Count, Num } from "./Count";
 import { matchesWords, searchWords } from "../names";
 import { Chevron } from "./Chevron";
 
@@ -194,7 +195,7 @@ export function DataTable<T>({ rows, columns, rowKey, id = "", controls, empty =
           </>
         ) : null}
         <span className="row-count" aria-live="polite">
-          {shown.length === rows.length ? `${rows.length} rows` : `${shown.length} of ${rows.length}`}
+          {shown.length === rows.length ? <Count n={rows.length} one="row" /> : <><Num>{shown.length}</Num> of <Num>{rows.length}</Num></>}
           {pages > 1 ? ` · ${start + 1}–${start + visible.length} shown` : ""}
         </span>
       </div>

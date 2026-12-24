@@ -52,6 +52,7 @@ Both list pages share `listFilters.ts` and `FilterBar`, so a third list page is 
 ## Visual design
 - **Dense and calm.** This is a working tool over ~1200 notes: tables, small type, little decoration, no shadows or card grids. One accent, a deep moss (`#2E6A58` light, `#7FC1AA` dark), on a pale lichen-grey page; label colors (Evergreen green, Literature ink blue, Reference ochre, Artifact plum) are the only other colors, and the same everywhere: dots beside note names, badges, graph nodes.
 - **One bold element:** each section's question, set large on Home, with its tabs and their descriptions under it in quiet text. Everything else stays quiet.
+- **Counts stand out.** In a line of counts ("91 notes · 145 links inside the topic"), the numbers are larger, bold, and in the main text colour, and the words stay quiet.
 - **Light and dark** through CSS variables and `prefers-color-scheme`.
 - **Text in both languages.** Note names are Vietnamese and English. The one typeface is Be Vietnam Pro (bundled through `@fontsource`, no network at run time), drawn for Vietnamese diacritics, with tabular numbers. Every search box (go-to-note, table filters, the Hierarchy search, Words search) matches each word of the query, in any order, with or without accents (`plain()` in `text.py` and `names.ts`: "tham ai" finds "Tham ái", "duong" finds "Đường"); Words mode highlights the matches the same way.
 - **Long lists page** at 50 rows, the page in the URL, back to the first on a new filter or sort.

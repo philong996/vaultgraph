@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
 import { pageNumbers } from "../components/DataTable";
-import { health, renderApp } from "./helpers";
+import { counted, health, renderApp } from "./helpers";
 
 vi.mock("../components/GraphView", () => ({ GraphView: () => <div data-testid="graph" /> }));
 
@@ -232,7 +232,7 @@ describe("Suggested links pages", () => {
     renderApp("/connect/missing-links", { "/suggestions/missing-links": many });
     await screen.findByText("Note 000");
     expect(rowsOf()).toHaveLength(50);
-    expect(screen.getByText(/120 rows · 1–50 shown/)).toBeInTheDocument();
+    expect(screen.getByText(counted(/120 rows · 1–50 shown/))).toBeInTheDocument();
     const pager = screen.getByRole("navigation", { name: "Pages" });
     await user.click(within(pager).getByRole("button", { name: "Page 3" }));
     expect(rowsOf()).toHaveLength(20);
