@@ -1,6 +1,7 @@
 // The note page's map, as plain data for TerritoryMap: a continent per topic, a province per
 // subtopic, a dot per linked note, a solid line per typed relation, a dashed one per bridge.
 import type { S } from "../../api/client";
+import { provinceId as provinceOf, topicId } from "../../components/territory/areas";
 import type { Continent, Dot, Line, Province, TerritoryData } from "../../components/territory/territoryLayout";
 import type { MapFilter } from "./mapFilter";
 
@@ -8,9 +9,7 @@ type NoteTopic = S["NoteTopic"];
 
 // A relation points from the note it is written in, as it reads: this note is the line's start.
 const ARROWS = { out: "to", in: "from", both: "both" } as const;
-const UNDIVIDED = "*"; // the one province of a topic that isn't split
-export const topicId = (topic: string) => `t|${topic}`;
-export const provinceId = (place: S["NotePlace"]) => `s|${place.topic.key}|${place.subtopic ? (place.subtopic.key ?? "") : UNDIVIDED}`;
+const provinceId = (place: S["NotePlace"]) => provinceOf(place.topic.key, place.subtopic ? (place.subtopic.key ?? null) : undefined);
 
 export function noteTerritory(linked: S["LinkedNotes"], topic: NoteTopic): TerritoryData {
   const mapped = linked.notes.filter((n) => n.place);
@@ -34,12 +33,12 @@ export function noteTerritory(linked: S["LinkedNotes"], topic: NoteTopic): Terri
 
   for (const near of topic.nearby) {
     if (near.kind === "subtopic") {
-      const id = `s|${topic.topic.key}|${near.key}`;
+      const id = provinceOf(topic.topic.key, near.key);
       provinces.set(id, { id, continent: topicId(topic.topic.key), name: near.label, muted: true, hint: `Subtopic of ${topic.topic.label}` });
     } else {
       const id = topicId(near.key);
       continents.set(id, { id, name: near.label, muted: true, hint: "Topic" });
-      provinces.set(`s|${near.key}|${UNDIVIDED}`, { id: `s|${near.key}|${UNDIVIDED}`, continent: id, name: null, muted: true });
+      provinces.set(provinceOf(near.key, undefined), { id: provinceOf(near.key, undefined), continent: id, name: null, muted: true });
     }
   }
 
@@ -70,16 +69,6 @@ export function noteTerritory(linked: S["LinkedNotes"], topic: NoteTopic): Terri
   };
 }
 
-// What an area of the map stands for; `subtopic` is undefined for a whole topic.
-export function keysOf(data: TerritoryData, area: { continent: string } | { province: string }) {
-  if ("continent" in area) {
-    const c = data.continents.find((x) => x.id === area.continent)!;
-    return { continent: c.id, topic: c.id.slice(2), subtopic: undefined, name: c.name, linked: c.count ?? 0 };
-  }
-  const p = data.provinces.find((x) => x.id === area.province)!;
-  return { continent: p.continent, topic: p.continent.slice(2), subtopic: p.id.slice(p.continent.length + 1) || null, name: p.name ?? "", linked: p.count ?? 0 };
-}
-
 // The place a click on the map picks, from the id of the continent or province.
 export function filterOf(data: TerritoryData, area: { continent: string } | { province: string }): MapFilter {
   if ("continent" in area) {
@@ -95,6 +84,6 @@ export function filterOf(data: TerritoryData, area: { continent: string } | { pr
 // The other way: the area of the map a filter stands for.
 export function areaOf(data: TerritoryData, f: MapFilter): { continent: string } | { province: string } | null {
   if (f.subtopic === undefined) return { continent: topicId(f.topic) };
-  const p = data.provinces.find((x) => x.id === `s|${f.topic}|${f.subtopic ?? ""}`);
+  const p = data.provinces.find((x) => x.id === provinceOf(f.topic, f.subtopic));
   return p ? { province: p.id } : null;
 }

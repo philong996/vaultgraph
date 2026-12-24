@@ -3,9 +3,9 @@ import { Link, useLocation } from "react-router";
 import type { S } from "../../api/client";
 import { useBridgeNotes, useTopicMap } from "../../api/hooks";
 import { bridgeNoteUrl, KINDS } from "../../bridgeNoteFilters";
-import { LABELS } from "../../components/LabelMark";
 import type { FromState } from "../../components/NoteLink";
 import { Panel } from "../../components/Panel";
+import { TerritoryLegend } from "../../components/territory/TerritoryLegend";
 import { TerritoryMap } from "../../components/territory/TerritoryMap";
 import { Toggle } from "../../components/Toggle";
 import { placeLabel } from "../../sections";
@@ -27,23 +27,6 @@ function Stats({ topic }: { topic: NoteTopic }) {
     <dl className="topic-stats">
       {facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
     </dl>
-  );
-}
-
-// What the map draws, and only that: no Artifact entry on a map without an Artifact dot.
-function Legend({ linked, topic, nearby }: { linked: S["LinkedNotes"]; topic: NoteTopic; nearby: boolean }) {
-  const mapped = linked.notes.filter((n) => n.place);
-  const types = LABELS.filter((l) => mapped.some((n) => n.label === l));
-  const split = !!topic.subtopic || mapped.some((n) => n.place?.subtopic);
-  return (
-    <ul className="territory-legend" aria-label="Legend">
-      <li><span className="key-topic" aria-hidden="true" />Topic</li>
-      {split ? <li><span className="key-subtopic" aria-hidden="true" />Subtopic</li> : null}
-      {types.map((l) => <li key={l}><span className={`key-dot label-${l.toLowerCase()}`} aria-hidden="true" />{l}</li>)}
-      {mapped.some((n) => n.relations.some((r) => r.kind === "relation")) ? <li><span className="key-solid" aria-hidden="true" />Typed relation</li> : null}
-      {topic.bridges.length ? <li><span className="key-dashed" aria-hidden="true" />Bridge to another topic</li> : null}
-      {nearby ? <li><span className="key-nearby" aria-hidden="true" />Nearby topic or subtopic, no link to this note</li> : null}
-    </ul>
   );
 }
 
@@ -141,7 +124,7 @@ export function TopicPanel({ linked, topic, filter, onFilter }: {
         onSelectLine={(id) => setLine(id === line ? null : id)}
         linkState={here ? { from: { label: here, to: location.pathname + location.search } } : undefined}
       />
-      <Legend linked={linked} topic={topic} nearby={nearby && topic.nearby.length > 0} />
+      <TerritoryLegend data={data} dashed="Bridge to another topic" muted={nearby && topic.nearby.length ? "Nearby topic or subtopic, no link to this note" : undefined} />
       {unmapped ? <p className="muted panel-pad">{unmapped} linked note{unmapped === 1 ? " is" : "s are"} in no topic, so not on the map.</p> : null}
       <BridgeSection linked={linked} topic={topic} picked={bridge?.topic.key ?? null} />
     </Panel>

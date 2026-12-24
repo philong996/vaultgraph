@@ -14,24 +14,23 @@ const ARROWS: Record<string, Point> = {
 };
 
 // Kept until the page reloads, so opening a topic and coming back finds the circles where they were put.
-// Each map has its own: the one of every topic, and the one on each topic's page.
-const kept = new Map<string, Places>();
+let kept = NONE;
 
 export function forgetPlaces() {
-  kept.clear();
+  kept = NONE;
 }
 
 // Where the user put topics by hand, over the layout: by dragging a circle, or Shift and the arrow keys.
-export function usePlaces(name: string, layout: Layout, zoom: number, frame: Size) {
-  const latest = () => kept.get(name) ?? NONE;
-  const [moved, setMoved] = useState(latest);
+export function usePlaces(layout: Layout, zoom: number, frame: Size) {
+  const latest = () => kept;
+  const [moved, setMoved] = useState(kept);
   const [dragging, setDragging] = useState<string | null>(null);
   const dragged = useRef(false);
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
 
   const change = (places: Places) => {
-    kept.set(name, places);
+    kept = places;
     setMoved(places);
   };
   const areaOf = (p: Places): Size => ({ width: Math.max(layout.width, p.area.width), height: Math.max(layout.height, p.area.height) });

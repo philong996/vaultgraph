@@ -19,3 +19,6 @@ export function LabelMark({ label, hidden = false }: { label: string; hidden?: b
     />
   );
 }
+
+// The types a topic or subtopic has notes of, with how many, always in the same order.
+export const byType = (by_label: Record<string, number>) => LABELS.filter((l) => by_label[l]).map((l): [string, number] => [l, by_label[l]]);

@@ -157,7 +157,7 @@ export function TerritoryMap({
         {i === t.lines.length - 1 && count !== undefined ? <span className="territory-count"> {count}</span> : null}
       </span>
     ));
-  const notes = (n: number | undefined) => (n === undefined ? "" : `, ${n} note${n === 1 ? "" : "s"}`);
+  const notes = ({ count: n, unit = "note" }: Continent | Province) => (n === undefined ? "" : `, ${n} ${unit}${n === 1 ? "" : "s"}`);
 
   return (
     <div className="territory-frame" ref={frame} onKeyDown={z.onKeyDown}>
@@ -226,7 +226,7 @@ export function TerritoryMap({
               title={aboutArea ? undefined : c.name}
               {...telling({ continent: c.id })}
               aria-pressed={!!selectedArea && "continent" in selectedArea && selectedArea.continent === c.id}
-              aria-label={`Topic ${c.name}${notes(c.count)}`}
+              aria-label={`Topic ${c.name}${notes(c)}`}
               onClick={() => onSelectArea?.({ continent: c.id })}
             >
               {words(at.name, c.count)}
@@ -245,7 +245,7 @@ export function TerritoryMap({
               title={aboutArea ? undefined : (p.name ?? "")}
               {...telling({ province: p.id })}
               aria-pressed={!!selectedArea && "province" in selectedArea && selectedArea.province === p.id}
-              aria-label={`Subtopic ${p.name}${notes(p.count)}`}
+              aria-label={`Subtopic ${p.name}${notes(p)}`}
               onClick={() => onSelectArea?.({ province: p.id })}
             >
               {words(at.name, p.count)}
@@ -291,6 +291,7 @@ export function TerritoryMap({
               key={at.id}
               type="button"
               className="territory-marker"
+              data-line={at.id}
               style={{ left: left(at.marker[0]), top: top(at.marker[1]) }}
               aria-pressed={selectedLine === at.id}
               aria-label={line.name}

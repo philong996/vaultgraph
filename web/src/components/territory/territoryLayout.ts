@@ -10,6 +10,7 @@ export interface Continent {
   id: string;
   name: string;
   count?: number;
+  unit?: string; // what it counts, for screen readers; default: note
   muted?: boolean; // grey, with a dashed border, and not a button
   hint?: string; // its tooltip
 }
@@ -19,6 +20,7 @@ export interface Province {
   continent: string;
   name: string | null; // null when the continent isn't divided
   count?: number;
+  unit?: string;
   muted?: boolean;
   hint?: string;
   weight?: number; // more room than its dots need, in dots
@@ -74,6 +76,8 @@ const PAD = 1; // bins of sea at the map's edges
 const SEA = 2; // bins of sea between continents
 const ATTEMPTS = 14;
 const GROW = 1.22;
+const NEAR = 8; // how far a line between continents keeps off the others
+const SHAPES = 4; // how many sets of shapes are tried on a map with no capital
 const LABEL_ATTEMPTS = 5; // how many times a province is made larger only to show every line's label
 const DOT = 18;
 const NAME_LINE = 18;
@@ -448,30 +452,38 @@ function attempt(data: TerritoryData, scale: Map<string, number>, grown: Map<str
     const fromCapital = line.from === "capital" ? capitalAt : null;
     const start = fromCapital ? continentOf(...fromCapital) : a.continent;
     const goal = b.continent;
-    let best: { points: Point[]; marker: Point | null; cost: number; bad: boolean } | null = null;
-    for (const p of a.points) {
-      for (const q of b.points) {
+    let best: { points: Point[]; marker: Point | null; cost: number; bad: boolean; strays: number } | null = null;
+    // Between two continents a straight line. On a map of notes, whose continents are few, it bends
+    // when a straight one meets something, and keeps a little off the coasts it passes.
+    const coastal = a.points.length > 1;
+    const careful = coastal && !capital && dots.length > 0;
+    const near = careful ? [[0, 0], [NEAR, 0], [-NEAR, 0], [0, NEAR], [0, -NEAR]] : [[0, 0]];
+    for (const bends of careful ? [[0], [0.15, -0.15, 0.3, -0.3, 0.5, -0.5]] : coastal ? [[0]] : [[0, 0.1, -0.1, 0.2, -0.2, 0.32, -0.32]]) {
+      if (best && !best.bad && !best.strays) break;
+      for (const [p, q] of a.points.flatMap((p) => b.points.map((q) => [p, q] as const))) {
         const length = Math.hypot(p[0] - q[0], p[1] - q[1]);
         if (best && length > best.cost) continue;
-        for (const bend of a.points.length > 1 ? [0] : [0, 0.1, -0.1, 0.2, -0.2, 0.32, -0.32]) {
+        for (const bend of bends) {
           const points = curve(p, q, bend);
           const samples = points.length > 2 ? points : Array.from({ length: 19 }, (_, i): Point => [p[0] + ((q[0] - p[0]) * i) / 18, p[1] + ((q[1] - p[1]) * i) / 18]);
-          const marker = line.marker === undefined ? null : a.points.length > 1 ? samples[9] : q;
+          const marker = line.marker === undefined ? null : coastal ? samples[9] : q;
           const hits = boxes.filter((o) => !(fromCapital && o === capitalBox) && lineCrosses(samples, { x: o.x - 2, y: o.y - 2, w: o.w + 4, h: o.h + 4 })).length;
           const box = marker ? around(marker[0], marker[1], MARKER) : null;
           const covered = box && (!free(box) || box.x < 0 || box.y < 0 || box.x + box.w > MAP_WIDTH || box.y + box.h > height) ? 1 : 0;
-          const strays = samples.filter((s) => {
-            const c = continentOf(s[0], s[1]);
+          const strays = samples.filter((s) => near.some(([x, y]) => {
+            const c = continentOf(s[0] + x, s[1] + y);
             return c !== null && c !== start && c !== goal;
-          }).length;
+          })).length;
           const inGoal = samples.slice(0, -2).filter((s) => continentOf(s[0], s[1]) === goal).length;
-          const cost = length + Math.abs(bend) * 60 + (fromCapital ? angles.reduce((n, g) => n + Math.max(0, 0.35 - turned(g, Math.atan2(samples[4][1] - p[1], samples[4][0] - p[0]))), 0) * 300 : 0) + (hits + covered) * 2000 + strays * 60 + inGoal * 40;
-          if (!best || cost < best.cost) best = { points: samples, marker, cost, bad: hits + covered > 0 };
+          const cost = length + Math.abs(bend) * 60 + (fromCapital ? angles.reduce((n, g) => n + Math.max(0, 0.35 - turned(g, Math.atan2(samples[4][1] - p[1], samples[4][0] - p[0]))), 0) * 300 : 0) + (hits + covered) * 2000 + strays * (careful ? 400 : 60) + inGoal * 40;
+          if (!best || cost < best.cost) best = { points: samples, marker, cost, bad: hits + covered > 0, strays };
         }
       }
     }
     if (!best) continue;
     if (best.bad && capital) crowded.add(capital.province);
+    // Without a capital the line has no other way: more room at its far end moves the continents.
+    if (careful && (best.bad || best.strays)) for (const p of provinces) if (p.continent === goal) crowded.add(p.id);
     drawn.push(best.points);
     if (best.marker) boxes.push(around(best.marker[0], best.marker[1], MARKER));
     layoutLines.set(line.id, { id: line.id, points: best.points, label: null, marker: best.marker });
@@ -530,12 +542,23 @@ function attempt(data: TerritoryData, scale: Map<string, number>, grown: Map<str
   };
 }
 
-export function layoutTerritory(data: TerritoryData): TerritoryLayout {
+function settle(data: TerritoryData): { layout: TerritoryLayout; fits: boolean } {
   const scale = new Map<string, number>();
   const grown = new Map<string, Shape>();
   for (let n = 1; ; n++) {
     const { layout, crowded } = attempt(data, scale, grown, n <= LABEL_ATTEMPTS);
-    if (!crowded.size || n === ATTEMPTS) return layout;
+    if (!crowded.size || n === ATTEMPTS) return { layout, fits: !crowded.size };
     for (const id of crowded) scale.set(id, (scale.get(id) ?? 1) * GROW);
   }
+}
+
+export function layoutTerritory(data: TerritoryData): TerritoryLayout {
+  const first = settle(data);
+  if (first.fits || data.capital || !data.dots.length) return first.layout;
+  // Lines between continents can be in each other's way however large those are: other shapes may not be.
+  for (let n = 2; n <= SHAPES; n++) {
+    const next = settle({ ...data, seed: `${data.seed}|${n}` });
+    if (next.fits) return next.layout;
+  }
+  return first.layout;
 }

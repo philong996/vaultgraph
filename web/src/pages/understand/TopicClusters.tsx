@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { S } from "../../api/client";
 import { useTopicClusters, useTopicMap } from "../../api/hooks";
@@ -7,9 +7,10 @@ import { LabelMark, LABELS } from "../../components/LabelMark";
 import { NoteLink } from "../../components/NoteLink";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { noteName } from "../../names";
-import { topicOf, TOPICS_PATH, topicUrl } from "../../topics";
+import { NO_SUBTOPIC, topicOf, TOPICS_PATH, topicUrl } from "../../topics";
 import { touches } from "./topicMap/text";
 import { TopicMap } from "./topicMap/TopicMap";
+import { TopicTerritory } from "./topicMap/TopicTerritory";
 
 const PAGE_SIZE = 50;
 
@@ -82,7 +83,7 @@ function subtopicGroups(t: Topic, above = ""): RowGroup[] | undefined {
   });
   const grouped = new Set(groups.flatMap((g) => [...g.rows]));
   const rest = t.notes.filter((n) => !grouped.has(n.path)).map((n) => n.path);
-  return rest.length ? [...groups, { key: `${above}/`, label: "In no subtopic", rows: new Set(rest) }] : groups;
+  return rest.length ? [...groups, { key: `${above}/`, label: NO_SUBTOPIC, rows: new Set(rest) }] : groups;
 }
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -117,7 +118,16 @@ function TopicList({ c }: { c: Clusters }) {
 
 function OneTopic({ t, c }: { t: Topic; c: Clusters }) {
   const total = totalNotes(c);
-  const groups = useMemo(() => subtopicGroups(t), [t]);
+  // The subtopic picked on the map: a key, null for the notes in none, undefined for them all.
+  const [subtopic, setSubtopic] = useState<string | null>();
+  const only = subtopic ? t.subtopics.find((s) => s.key === subtopic) : undefined;
+  const groups = useMemo(() => (subtopic === undefined ? subtopicGroups(t) : only && subtopicGroups(only)), [t, subtopic, only]);
+  const rows = useMemo(() => {
+    if (subtopic === undefined) return t.notes;
+    if (only) return t.notes.filter((n) => only.notes.some((o) => o.path === n.path));
+    const grouped = new Set(t.subtopics.flatMap((s) => s.notes.map((n) => n.path)));
+    return t.notes.filter((n) => !grouped.has(n.path));
+  }, [t, subtopic, only]);
   return (
     <>
       <nav className="breadcrumb" aria-label="Topic">
@@ -127,16 +137,23 @@ function OneTopic({ t, c }: { t: Topic; c: Clusters }) {
       <p className="muted">
         {count(t.size, "note")} ({percent(t.size, total)} of all notes) · {count(t.links_inside, "link")} inside the topic · {t.links_outside} to other topics
       </p>
-      <TopicMap key={`map ${t.key}`} clusters={c} only={t.key} />
+      <TopicTerritory topic={t} clusters={c} subtopic={subtopic} onSubtopic={setSubtopic} />
       <DataTable
-        key={t.key}
-        rows={t.notes}
+        rows={rows}
         columns={noteColumns}
         rowKey={(n) => n.path}
         caption="Notes in this topic"
         pageSize={PAGE_SIZE}
         groups={groups}
         unit="note"
+        controls={
+          subtopic === undefined ? undefined : (
+            <span className="filter-chip">
+              Subtopic: {only?.label ?? NO_SUBTOPIC}
+              <button type="button" aria-label="Show all the topic's notes" onClick={() => setSubtopic(undefined)}>✕</button>
+            </span>
+          )
+        }
       />
     </>
   );
@@ -153,7 +170,7 @@ export function TopicClusters() {
         {(c) => {
           if (c.error) return <ErrorBox error={new Error(`${c.error}. Topic clusters need the Graph Data Science plugin.`)} />;
           const topic = note ? topicOf(c, note) : undefined;
-          if (topic) return <OneTopic t={topic} c={c} />;
+          if (topic) return <OneTopic key={topic.key} t={topic} c={c} />;
           return (
             <>
               {note ? <p className="notice">{noteName(note)} is not in a topic now. These are all the topics.</p> : null}

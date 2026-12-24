@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { problems } from "../components/territory/check";
+import { contains, problems } from "../components/territory/check";
 import { type Continent, type Dot, layoutTerritory, type Line, type Province, type TerritoryData } from "../components/territory/territoryLayout";
 
 const NAMES = ["Orchard", "Tea ceremony", "Mountain railways", "Clay", "History of small gardens", "Rivers", "Glass", "Weather and the sea"];
@@ -100,5 +100,28 @@ describe("the territory layout", () => {
     const layout = layoutTerritory(data);
     expect(problems(data, layout).filter((p) => !p.startsWith("line"))).toEqual([]);
     expect(layout.lines).toHaveLength(30);
+  });
+
+  // A topic's page: no capital, every note of the first continent, a line from it to each other one.
+  // By the shapes of the real vault's topics whose lines are hardest to draw, and its largest.
+  const topicPage = (own: number[], others: number[][], seed: string): TerritoryData => {
+    const d = noteMap(own, others);
+    return { ...d, capital: null, seed, lines: d.lines.map((l) => ({ ...l, from: { continent: "c0" } })) };
+  };
+  it.each([
+    ["the largest topic", [43, 36, 30, 11], [[2, 12, 14], [1]]],
+    ["many linked topics", [31, 25, 8, 8, 5], [[2, 1, 2], [2], [1, 1], [1], [1], [1]]],
+    ["a small topic with many links", [18], [[1, 1], [2], [1], [1]]],
+    ["eight linked topics", [31, 30, 24], [[1, 1], [1], [2, 1], [1], [1], [2], [1, 1], [1]]],
+  ] as [string, number[], number[][]][])("draws %s with its lines clear of names and other topics", (_, own, others) => {
+    for (const seed of ["a", "b", "c"]) {
+      const data = topicPage(own, others, seed);
+      const layout = layoutTerritory(data);
+      expect(problems(data, layout)).toEqual([]);
+      layout.lines.forEach((l, i) => {
+        const third = layout.continents.filter((c) => c.id !== "c0" && c.id !== (data.lines[i].to as { continent: string }).continent);
+        expect(third.filter((c) => l.points.some((p) => contains(c.coast, p)))).toEqual([]);
+      });
+    }
   });
 });

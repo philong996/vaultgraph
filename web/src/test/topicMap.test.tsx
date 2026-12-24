@@ -293,48 +293,6 @@ describe("the topic edge panel's width", () => {
   });
 });
 
-describe("on a topic's page", () => {
-  const PAGE_OF = (label: string) => `topic=${encodeURIComponent(path(label))}`;
-  const circles = () => screen.getAllByRole("button", { name: / notes · / }).map((c) => c.getAttribute("aria-label")!.split(" · ")[0]);
-
-  it("maps the topic with those it is linked to, without the settings of the whole map", async () => {
-    open(`${PAGE_OF("Tham ái")}&min=9&view=matrix&weight=normalized`);
-    await strongest();
-    expect(circles()).toEqual(["Tham ái", "Spark", "Bát Chánh Đạo"]);
-    expect(edges()).toHaveLength(2);
-    expect([...document.querySelectorAll(".map-pill-text")].map((t) => t.textContent)).toEqual(["12", "1"]);
-    expect(info()).toHaveTextContent("Tham ái · 40 notes");
-    expect(screen.queryByRole("button", { name: "← All topics" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "Topic map settings" })).toBeNull();
-    expect(screen.queryByRole("region", { name: /^Standing alone/ })).toBeNull();
-    expect(screen.getByRole("table", { name: "Notes in this topic" })).toBeInTheDocument();
-  });
-
-  it("opens a line's note pairs, and stays on the page after Esc", async () => {
-    open(PAGE_OF("Tham ái"));
-    await userEvent.click(await strongest());
-    expect(panel()).toHaveTextContent("3× stronger than the next edge (4 pairs)"); // of the whole map
-    await userEvent.keyboard("{Escape}");
-    expect(panel()).toBeNull();
-    await userEvent.keyboard("{Escape}");
-    expect(where()).toBe(`${PAGE}?topic=${encodeURIComponent(path("Tham ái")).replace("%20", "+")}`);
-  });
-
-  it("opens the page of a linked topic on a click", async () => {
-    open(PAGE_OF("Tham ái"));
-    await strongest();
-    await userEvent.click(screen.getByRole("button", { name: /^Spark · 25 notes/ }));
-    expect(screen.getByRole("heading", { name: "Spark" })).toBeInTheDocument();
-    expect(circles()).toEqual(["Tham ái", "Spark", "Delta"]);
-  });
-
-  it("says when the topic has no links to others", async () => {
-    open(PAGE_OF("Alone"));
-    expect(await screen.findByText("This topic has no links to other topics.")).toBeInTheDocument();
-    expect(document.querySelector(".map-frame")).toBeNull();
-  });
-});
-
 describe("focus on one topic", () => {
   const circles = () => screen.getAllByRole("button", { name: / notes · / }).map((c) => c.getAttribute("aria-label")!.split(" · ")[0]);
   const circle = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} · \\d+ notes`) });

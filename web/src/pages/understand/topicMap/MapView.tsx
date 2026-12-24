@@ -3,13 +3,13 @@ import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { S } from "../../../api/client";
 import { useTopicMapEdge } from "../../../api/hooks";
-import { LABELS } from "../../../components/LabelMark";
+import { byType, LABELS } from "../../../components/LabelMark";
 import { useWidth } from "../../../components/useWidth";
 import { useZoom } from "../../../components/useZoom";
 import { ZoomButtons } from "../../../components/ZoomButtons";
 import { topicUrl } from "../../../topics";
-import { byType, count, edgeId, edgeText, touches } from "./text";
-import { clampZoom, type Layout, layoutTopics, lineWidth, middle, packSubtopics, radius, RING, MAX_ZOOM, MIN_ZOOM, scaled, strongest, trimmed, type Weight } from "./topicMapLayout";
+import { count, edgeId, edgeText, touches } from "./text";
+import { clampZoom, type Layout, layoutTopics, lineWidth, middle, packSubtopics, radius, RING, MAX_ZOOM, MIN_ZOOM, scaled, strongest, type Weight } from "./topicMapLayout";
 import { usePlaces } from "./usePlaces";
 
 type MapTopic = S["MapTopic"];
@@ -82,9 +82,8 @@ function Subtopics({ t, r, top, onInfo }: { t: MapTopic; r: number; top?: string
 // Kept while the app is open, so going from Matrix back to Map doesn't lay the map out again.
 const layouts = new WeakMap<S["TopicMap"], Layout>();
 
-function layoutOf(map: S["TopicMap"], trim: boolean): Layout {
-  const laid = () => layoutTopics(map.topics, map.edges);
-  const known = layouts.get(map) ?? (trim ? trimmed(laid(), map.topics) : laid());
+function layoutOf(map: S["TopicMap"]): Layout {
+  const known = layouts.get(map) ?? layoutTopics(map.topics, map.edges);
   layouts.set(map, known);
   return known;
 }
@@ -100,7 +99,6 @@ export function MapView({
   onSelect,
   focus,
   onFocus,
-  fixed = false,
   zoom,
   setZoom,
 }: {
@@ -112,14 +110,13 @@ export function MapView({
   onSelect: (e: TopicEdge | null) => void;
   focus?: string; // the key of the one topic whose edges show
   onFocus: (key: string | null) => void;
-  fixed?: boolean; // the map is only about the topic in focus, with no way back to all
   zoom: number;
   setZoom: (zoom: number) => void;
 }) {
-  const layout = layoutOf(map, fixed);
+  const layout = layoutOf(map);
   const box = useRef<HTMLDivElement>(null);
   const frame = { width: useWidth(box), height: layout.height };
-  const places = usePlaces(fixed && focus ? focus : "", layout, zoom, frame);
+  const places = usePlaces(layout, zoom, frame);
   const canvasAt = (k: number) => scaled(layout, k, places.area, frame);
   const canvas = canvasAt(zoom);
   const z = useZoom(box, canvasAt, zoom, setZoom, clampZoom);
@@ -154,7 +151,7 @@ export function MapView({
 
   return (
     <div className="map-frame" onKeyDown={z.onKeyDown}>
-      {focus && !fixed ? (
+      {focus ? (
         <button type="button" className="map-back" onClick={() => onFocus(null)}>
           ← All topics
         </button>
@@ -173,7 +170,7 @@ export function MapView({
             width={canvas.width}
             height={canvas.height}
             role="group"
-            aria-label={`Map of ${count(near.size, "linked topic")} and ${count(shown.length, "link")} between them.${fixed ? "" : " The Matrix view has the same data as a table."}`}
+            aria-label={`Map of ${count(near.size, "linked topic")} and ${count(shown.length, "link")} between them. The Matrix view has the same data as a table.`}
             onPointerDown={z.onPointerDown}
             onClick={(ev) => ev.target === ev.currentTarget && !z.wasDrag() && onSelect(null)}
           >

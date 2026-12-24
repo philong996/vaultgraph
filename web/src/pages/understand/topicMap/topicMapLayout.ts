@@ -128,24 +128,6 @@ export function layoutTopics(topics: MapTopic[], edges: TopicEdge[]): Layout {
   return { width, height, at: new Map(best.map((n) => [n.key, { x: n.x + width / 2, y: n.y + height / 2 }])) };
 }
 
-const TRIM = 24;
-
-// One topic with the topics it is linked to, and only its own edges.
-export function around(map: S["TopicMap"], key: string): S["TopicMap"] {
-  const edges = map.edges.filter((e) => e.a === key || e.b === key);
-  const keys = linkedKeys(edges).add(key);
-  return { ...map, edges, topics: map.topics.filter((t) => keys.has(t.key)) };
-}
-
-// The same places on a canvas only as high as they need.
-export function trimmed(layout: Layout, topics: MapTopic[]): Layout {
-  const placed = topics.filter((t) => layout.at.has(t.key)).map((t) => ({ y: layout.at.get(t.key)!.y, r: radius(t.size) }));
-  if (!placed.length) return layout;
-  const top = Math.min(...placed.map((t) => t.y - t.r)) - TRIM;
-  const bottom = Math.max(...placed.map((t) => t.y + t.r)) + NAME + TRIM;
-  return { ...layout, height: Math.round(bottom - top), at: new Map([...layout.at].map(([k, p]) => [k, { x: p.x, y: p.y - top }])) };
-}
-
 export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 4;
 

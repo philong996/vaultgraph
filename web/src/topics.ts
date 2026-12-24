@@ -2,6 +2,7 @@
 // any note in it: /understand/topic-clusters?topic=<path> opens the topic holding that note.
 import type { S } from "./api/client";
 
+export const NO_SUBTOPIC = "In no subtopic"; // the notes of a split topic that are in none, as the API names them
 export const TOPICS_PATH = "/understand/topic-clusters";
 
 export function topicUrl(note: string): string {
