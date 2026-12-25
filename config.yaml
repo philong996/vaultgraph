@@ -195,6 +195,10 @@ topics:
       split_above: 30  # only topics with more notes than this are split
   typed_weight: 3.0  # a pair with a typed relation, against 1 for any other linked pair
   min_size: 5        # in every layer, smaller groups are counted but not listed as topics
+  # A topic or subtopic is named after the note with the most of its notes below it (relations.hierarchy,
+  # any depth), if that is at least this share of them all; otherwise after its most linked note.
+  # Lower lets more broad notes name a topic, but also narrow ones that cover little of it.
+  name_share: 0.3
   seed: 1            # fixed, so every run on the same graph gives the same topics
 
 bridge_notes:

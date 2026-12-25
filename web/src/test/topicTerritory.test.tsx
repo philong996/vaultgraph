@@ -5,7 +5,7 @@ import type { S } from "../api/client";
 import { layoutTerritory } from "../components/territory/territoryLayout";
 import { problems } from "../components/territory/check";
 import { topicTerritory } from "../pages/understand/topicMap/territoryData";
-import { renderApp } from "./helpers";
+import { byLinks, renderApp } from "./helpers";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -16,7 +16,7 @@ const path = (title: string) => `Evergreen/${title}.md`;
 const note = (title: string): S["TopicNote"] => ({ path: path(title), title, label: "Evergreen", subtype: "concept", links: 1 });
 const topic = (label: string, titles: string[], subtopics: S["Topic"][] = []): S["Topic"] => ({
   key: path(titles[0]), label, label_type: "Evergreen", size: titles.length, by_label: { Evergreen: titles.length },
-  links_inside: titles.length, links_outside: 3, notes: titles.map(note), subtopics,
+  links_inside: titles.length, links_outside: 3, naming: byLinks(), notes: titles.map(note), subtopics,
   no_subtopic: subtopics.length ? titles.length - subtopics.reduce((n, s) => n + s.size, 0) : 0,
 });
 const tea = topic("Tea", ["Leaf", "Pot", "Water", "Cup", "Steam"], [topic("Brewing", ["Leaf", "Pot"]), topic("Serving", ["Water", "Cup"])]);
@@ -93,8 +93,10 @@ describe("the map on a topic's page", () => {
     await userEvent.click(serving);
     expect(rows()).toEqual(["Water", "Cup"]);
     expect(serving).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("note", { name: "Why this subtopic has its name" })).toHaveTextContent("Subtopic “Serving” is named after Water");
     await userEvent.click(serving);
     expect(rows()).toHaveLength(3); // the groups
+    expect(screen.getByRole("note", { name: "Why this topic has its name" })).toHaveTextContent("Named after Leaf");
     await userEvent.click(m.getByRole("button", { name: "Subtopic In no subtopic, 1 note" }));
     expect(rows()).toEqual(["Steam"]);
     await userEvent.click(screen.getByRole("button", { name: "Show all the topic's notes" }));

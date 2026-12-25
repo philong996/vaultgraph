@@ -717,6 +717,15 @@ export interface components {
              */
             rows: components["schemas"]["BridgeNote"][];
         };
+        /** BroadestNote */
+        BroadestNote: {
+            /** Below */
+            below: number;
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+        };
         /** Check */
         Check: {
             /** Name */
@@ -1742,6 +1751,7 @@ export interface components {
             links_inside: number;
             /** Links Outside */
             links_outside: number;
+            naming: components["schemas"]["TopicNaming"];
             /**
              * No Subtopic
              * @default 0
@@ -1870,6 +1880,22 @@ export interface components {
              * @default 0
              */
             topics: number;
+        };
+        /**
+         * TopicNaming
+         * @description Why a topic has its name.
+         */
+        TopicNaming: {
+            broadest: components["schemas"]["BroadestNote"] | null;
+            /** Links */
+            links: number;
+            /** Min Share */
+            min_share: number;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "hierarchy" | "links";
         };
         /** TopicNote */
         TopicNote: {

@@ -9,6 +9,7 @@ import { NoteLink } from "../../components/NoteLink";
 import { ErrorBox, QueryState } from "../../components/QueryState";
 import { noteName } from "../../names";
 import { NO_SUBTOPIC, topicOf, TOPICS_PATH, topicUrl } from "../../topics";
+import { TopicName, namingHint } from "./TopicName";
 import { touches } from "./topicMap/text";
 import { TopicMap } from "./topicMap/TopicMap";
 import { TopicTerritory } from "./topicMap/TopicTerritory";
@@ -39,7 +40,7 @@ const topicColumns = (total: number, edges?: S["TopicEdge"][]): Column<Topic>[] 
     render: (t) => (
       <span className="note-link">
         {t.label_type ? <LabelMark label={t.label_type} /> : null}
-        <Link to={topicUrl(t.key)}>{t.label}</Link>
+        <Link to={topicUrl(t.key)} title={namingHint(t)}>{t.label}</Link>
       </span>
     ),
   },
@@ -64,13 +65,13 @@ function subtopicGroups(t: Topic, above = ""): RowGroup[] | undefined {
   if (!t.subtopics.length) return undefined;
   const groups = t.subtopics.map((s): RowGroup => {
     const key = `${above}/${s.key}`;
-    const named = s.notes.find((n) => n.title === s.label && n.label === s.label_type); // the note it is named after
+    const named = s.notes.find((n) => n.path === s.key); // the note it is named after
     return {
       key,
       label: (
         <>
           {s.label_type ? <LabelMark label={s.label_type} hidden /> : null}
-          {s.label}
+          <span title={namingHint(s)}>{s.label}</span>
         </>
       ),
       rows: new Set(s.notes.map((n) => n.path)),
@@ -108,7 +109,8 @@ function TopicList({ c }: { c: Clusters }) {
     <>
       <p className="lede">
         The topics your vault contains, found from how notes link to each other, whatever their folders and tags. Each is
-        named after its most linked Evergreen or Reference note.
+        named after its broadest note, the one with the most of the topic's notes below it in the hierarchy, or after its
+        most linked note when that covers too little of the topic.
       </p>
       <Counts c={c} />
       {c.topics.length ? <TopicMap clusters={c} /> : null}
@@ -139,6 +141,7 @@ function OneTopic({ t, c }: { t: Topic; c: Clusters }) {
         <Count n={t.size} one="note" /> (<Num>{percent(t.size, total)}</Num> of all notes) · <Count n={t.links_inside} one="link" /> inside the topic ·{" "}
         <Num>{t.links_outside}</Num> to other topics
       </p>
+      <TopicName t={only ?? t} what={only ? "subtopic" : "topic"} />
       <TopicTerritory topic={t} clusters={c} subtopic={subtopic} onSubtopic={setSubtopic} />
       <DataTable
         rows={rows}

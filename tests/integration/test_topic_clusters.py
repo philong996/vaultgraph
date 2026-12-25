@@ -164,6 +164,19 @@ def test_the_cache_is_renewed_after_a_sync(synced):
     assert after.in_topics == before.in_topics + 1
 
 
+def test_a_broad_note_names_its_topic(synced):
+    # Leaf has the most links in its topic. Two notes below Tea, one of them two steps down, are half of it.
+    write(synced.vault.path, {"Evergreen/Leaf.md": ("concept", "(belong-to:: [[Pot]]) [[Water]]")})
+    runner.run(synced)
+    with TestClient(create_app(synced), base_url=f"http://127.0.0.1:{synced.api.port}") as c:
+        [_, t] = c.get("/api/knowledge/topic-clusters").json()["topics"]
+    assert (t["label"], t["size"], t["key"]) == ("Tea", 4, "Evergreen/Tea.md")
+    assert t["naming"] == {
+        "rule": "hierarchy", "links": 3, "min_share": 0.3,
+        "broadest": {"path": "Evergreen/Tea.md", "title": "Tea", "below": 2},
+    }
+
+
 # --- Topic map --------------------------------------------------------------------
 
 

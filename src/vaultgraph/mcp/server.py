@@ -77,7 +77,7 @@ Use this server to understand how the notes connect: how a note relates to the n
 - Notes are in Vietnamese and English. Search in the language of the notes you want, or try both.
 - Each note has a type: Evergreen (the author's own ideas, with a subtype: concept, argument, question, procedure, method, theory, model), Literature (notes on books, articles, courses), Reference (people, organisations, places, events), or Artifact.
 - Notes connect by typed relations written as `(relation:: [[Note]])`, such as belong-to, instance-of, lead-to; by frontmatter fields that name a note; and by plain [[links]] with no type.
-- The links group the notes into topics, found from the links rather than folders or tags, and computed again after each sync. A topic is named by the title of its most linked Evergreen or Reference note, which is not a summary: don't describe a topic from its name.
+- The links group the notes into topics, found from the links rather than folders or tags, and computed again after each sync. A topic is named by the title of its broadest or most linked note, which is not a summary: don't describe a topic from its name.
 
 ## Pick a tool by the question
 - To start: `overview` gives the counts, the failing health checks, the last sync, and whether search by meaning is available.
@@ -480,8 +480,8 @@ def build_server(rt: Runtime) -> MCPServer:
         rest of the vault. A table to start exploring from, largest first; each row gives the
         topic's size, how many subtopics it has, its notes per type, its linked note pairs
         inside and to the outside, and how many other topics it links to. `label` is the title
-        of its most linked Evergreen or Reference note, not a summary: don't describe a topic
-        from it. `notes` counts the vault's notes: in a topic, in a group too small to be one,
+        of its broadest or most linked note, not a summary: don't describe a topic from it.
+        `notes` counts the vault's notes: in a topic, in a group too small to be one,
         or with no links. For notes about a subject, use `semantic_search`; for the notes that
         connect topics, `bridge_notes`."""
         return topic_map_feature.topic_table(rt)

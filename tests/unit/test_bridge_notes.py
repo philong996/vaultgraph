@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from vaultgraph.features.bridge_notes import Cutoffs, bridge_notes, cutoff, filter_bridge_notes, kind, paths_share, spread
-from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote
+from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote, TopicNaming
 
 
 def path(title: str) -> str:
@@ -14,6 +14,7 @@ def topic(names: str, label: str = "Evergreen", subtype: str = "concept") -> Top
     """A topic of one-letter notes, named after the first."""
     return Topic(
         key=path(names[0]), label=names[0], label_type=label, size=len(names), by_label={label: len(names)},
+        naming=TopicNaming(rule="links", links=0, broadest=None, min_share=0.3),
         links_inside=0, links_outside=0, notes=[TopicNote(path=path(n), title=n, label=label, subtype=subtype, links=0) for n in names],
     )
 

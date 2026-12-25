@@ -253,6 +253,7 @@ class PathsConfig(BaseModel):
 
 
 DEFAULT_SPLIT_ABOVE = 30  # notes; topics.layers
+DEFAULT_NAME_SHARE = 0.3  # topics.name_share
 
 
 class TopicLayer(BaseModel):
@@ -270,6 +271,8 @@ class TopicsConfig(BaseModel):
     )
     typed_weight: float = Field(3.0, ge=1)  # a pair with a typed relation, against 1 for any other linked pair
     min_size: int = Field(5, ge=2)  # smaller groups are counted but not listed as topics
+    # Of a topic's notes, how many must be below its broadest note for that note to name it
+    name_share: float = Field(DEFAULT_NAME_SHARE, gt=0, le=1)
     seed: int = Field(1, ge=0)
 
     @model_validator(mode="after")

@@ -54,6 +54,9 @@ export function renderApp(route: string, responses: Responses = {}) {
   return { ...view, fetchMock };
 }
 
+// A topic named after its most linked note, in a vault without a hierarchy.
+export const byLinks = (links = 1): S["TopicNaming"] => ({ rule: "links", links, broadest: null, min_share: 0.3 });
+
 // Matches a line of counts by its whole text, the numbers in it being elements of their own.
 export const counted = (text: string | RegExp) => (_: string, el: Element | null) => {
   const says = (e: Element) => {

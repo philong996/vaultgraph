@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote, build_topics
+from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote, TopicNaming, build_topics
 from vaultgraph.features.topic_map import NotFound, NotInTopic, build_topic_table, topic_edge_detail, topic_map, topic_of
 
 FRONTMATTER = {"AUTHORED_BY", "INVOLVES"}
@@ -19,6 +19,7 @@ def topic(names: str, subtopics: list[str] = []) -> Topic:
     subs = [topic(s) for s in subtopics]
     return Topic(
         key=path(names[0]), label=names[0], label_type="Evergreen", size=len(names), by_label={"Evergreen": len(names)},
+        naming=TopicNaming(rule="links", links=0, broadest=None, min_share=0.3),
         links_inside=0, links_outside=0, notes=[TopicNote(path=path(n), title=n, label="Evergreen", links=0) for n in names],
         subtopics=subs, no_subtopic=len(names) - sum(s.size for s in subs) if subs else 0,
     )

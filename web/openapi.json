@@ -407,6 +407,29 @@
         "title": "BridgeNotes",
         "type": "object"
       },
+      "BroadestNote": {
+        "properties": {
+          "below": {
+            "title": "Below",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "below"
+        ],
+        "title": "BroadestNote",
+        "type": "object"
+      },
       "Check": {
         "properties": {
           "name": {
@@ -3281,6 +3304,9 @@
             "title": "Links Outside",
             "type": "integer"
           },
+          "naming": {
+            "$ref": "#/components/schemas/TopicNaming"
+          },
           "no_subtopic": {
             "default": 0,
             "title": "No Subtopic",
@@ -3310,6 +3336,7 @@
           "key",
           "label",
           "label_type",
+          "naming",
           "size",
           "by_label",
           "links_inside",
@@ -3548,6 +3575,45 @@
           }
         },
         "title": "TopicMapSummary",
+        "type": "object"
+      },
+      "TopicNaming": {
+        "description": "Why a topic has its name.",
+        "properties": {
+          "broadest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BroadestNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "links": {
+            "title": "Links",
+            "type": "integer"
+          },
+          "min_share": {
+            "title": "Min Share",
+            "type": "number"
+          },
+          "rule": {
+            "enum": [
+              "hierarchy",
+              "links"
+            ],
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule",
+          "links",
+          "broadest",
+          "min_share"
+        ],
+        "title": "TopicNaming",
         "type": "object"
       },
       "TopicNote": {

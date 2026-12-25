@@ -241,7 +241,8 @@ Topics are not stored. Like hub notes, Leiden streams its communities from a tem
 - **The pairs are projected sorted,** and Leiden runs with a fixed seed on one thread: the order of the pairs changes what it finds, so without this each run would give other topics.
 - **A group below `topics.min_size` notes** is counted, not listed. Most are notes linked to each other and to nothing else.
 - **Topics have layers,** one per entry of `topics.layers`. The first groups the whole graph; each next one runs Leiden again inside each topic with more than `split_above` notes, on its notes and the links between them only, so a subtopic is always inside its topic. (The whole graph at a higher gamma gives topics that cross those of a lower one.) A topic that gives fewer than two subtopics stays whole, and notes in smaller groups are in no subtopic.
-- **A topic has no id that outlives a sync.** It is addressed by any note in it, and named after its most linked Evergreen or Reference note, else its most linked note. LLM-written names come later.
+- **A topic has no id that outlives a sync.** It is addressed by any note in it; its `key` is the note it is named after. LLM-written names come later.
+- **A topic or subtopic is named after its broadest note:** the Evergreen or Reference note with the most of its notes below it, following `relations.hierarchy` from child to parent over any number of steps (through notes outside the topic too, which are not counted). That needs at least `topics.name_share` (30%) of all its notes, because a note above only a few says nothing about the rest. Otherwise it is named after its most linked Evergreen or Reference note, else its most linked note. The most linked of equally broad notes wins.
 
 ### `:Suggestion`
 A candidate domain edge waiting for review. This is the data behind the suggestion review queue.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from vaultgraph.features.linked_notes import MAX_NEARBY, build_linked_notes
-from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote
+from vaultgraph.features.topic_clusters import Topic, TopicClusters, TopicNote, TopicNaming
 from vaultgraph.features.topic_map import topic_map
 
 FRONTMATTER = {"AUTHORED_BY", "INVOLVES"}
@@ -18,6 +18,7 @@ def topic(names: str, subtopics: list[str] = [], inside: int = 0, outside: int =
     subs = [topic(s) for s in subtopics]
     return Topic(
         key=path(names[0]), label=names[0], label_type="Evergreen", size=len(names), by_label={"Evergreen": len(names)},
+        naming=TopicNaming(rule="links", links=0, broadest=None, min_share=0.3),
         links_inside=inside, links_outside=outside,
         notes=[TopicNote(path=path(n), title=n, label="Evergreen", links=0) for n in names],
         subtopics=subs, no_subtopic=len(names) - sum(s.size for s in subs) if subs else 0,

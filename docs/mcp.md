@@ -65,7 +65,7 @@ The texts below are copied from the code: the code is what the model reads, so c
 > - Notes are in Vietnamese and English. Search in the language of the notes you want, or try both.
 > - Each note has a type: Evergreen (the author's own ideas, with a subtype: concept, argument, question, procedure, method, theory, model), Literature (notes on books, articles, courses), Reference (people, organisations, places, events), or Artifact.
 > - Notes connect by typed relations written as `(relation:: [[Note]])`, such as belong-to, instance-of, lead-to; by frontmatter fields that name a note; and by plain [[links]] with no type.
-> - The links group the notes into topics, found from the links rather than folders or tags, and computed again after each sync. A topic is named by the title of its most linked Evergreen or Reference note, which is not a summary: don't describe a topic from its name.
+> - The links group the notes into topics, found from the links rather than folders or tags, and computed again after each sync. A topic is named by the title of its broadest or most linked note, which is not a summary: don't describe a topic from its name.
 >
 > ## Pick a tool by the question
 > - To start: `overview` gives the counts, the failing health checks, the last sync, and whether search by meaning is available.
@@ -189,13 +189,13 @@ Returns `Page[OrphanRow]`; the filters apply before paging, so `total` counts th
 
 These need GDS in Neo4j; without it each is a tool error that says so, not a result with `error` set, which a model can pass over. The topics, their map, and the bridge notes are cached by graph stamp: the first call after a `sync` computes them (about 1.5 s), later ones read the cache.
 
-A topic is addressed by any note in it, as in the web app. Its `key` is the path of its most linked note, and its `label` the title of its most linked Evergreen or Reference note, so the two can come from different notes. Topics are computed again after a sync, so a key is good for one conversation.
+A topic is addressed by any note in it, as in the web app. Its `key` is the path of the note it is named after (its broadest or most linked one, see `docs/graph-design.md`), and its `label` that note's title. Topics are computed again after a sync, so a key is good for one conversation.
 
 There is no single tool with everything the note page shows: it would repeat `note_compass` and `note_tree`, and fail whole without GDS. The instructions tell the agent to call `note_compass` and `note_topic` together instead.
 
 #### `topics`
 
-> The topics the links form: groups of notes that link to each other more than to the rest of the vault. A table to start exploring from, largest first; each row gives the topic's size, how many subtopics it has, its notes per type, its linked note pairs inside and to the outside, and how many other topics it links to. `label` is the title of its most linked Evergreen or Reference note, not a summary: don't describe a topic from it. `notes` counts the vault's notes: in a topic, in a group too small to be one, or with no links. For notes about a subject, use `semantic_search`; for the notes that connect topics, `bridge_notes`.
+> The topics the links form: groups of notes that link to each other more than to the rest of the vault. A table to start exploring from, largest first; each row gives the topic's size, how many subtopics it has, its notes per type, its linked note pairs inside and to the outside, and how many other topics it links to. `label` is the title of its broadest or most linked note, not a summary: don't describe a topic from it. `notes` counts the vault's notes: in a topic, in a group too small to be one, or with no links. For notes about a subject, use `semantic_search`; for the notes that connect topics, `bridge_notes`.
 
 No parameters. Returns `TopicTable`: `notes` (`in_topics`, `in_small_groups`, `no_links`: together, every note), and `topics`, every topic with `key`, `label`, `size`, `subtopics` (a count), `by_label`, `links_inside`, `links_outside`, `linked_topics` (a count). Only the table's counts: a name stands for dozens of notes, and given names with a few sample notes a model would describe the vault from them. Calls `topic_map.topic_table`.
 

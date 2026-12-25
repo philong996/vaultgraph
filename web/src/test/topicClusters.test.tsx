@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
-import { renderApp } from "./helpers";
+import { byLinks, counted, renderApp } from "./helpers";
 
 vi.mock("../components/GraphView", () => ({ GraphView: () => <div data-testid="graph" /> }));
 
@@ -15,12 +15,12 @@ const clusters: S["TopicClusters"] = {
   topics: [
     {
       key: "Evergreen/Tham ái.md", label: "Tham ái", label_type: "Evergreen", size: 4, by_label: { Evergreen: 3, Literature: 1 },
-      links_inside: 5, links_outside: 2, subtopics: [], no_subtopic: 0,
+      links_inside: 5, links_outside: 2, subtopics: [], no_subtopic: 0, naming: byLinks(3),
       notes: [n("Tham ái", 3), n("Bát Chánh Đạo", 2), n("Vô Minh", 2), n("The Buddha", 1, "Literature", "book")],
     },
     {
       key: "Evergreen/Apache Spark.md", label: "Apache Spark", label_type: "Evergreen", size: 3, by_label: { Evergreen: 3 },
-      links_inside: 2, links_outside: 2, subtopics: [], no_subtopic: 0,
+      links_inside: 2, links_outside: 2, subtopics: [], no_subtopic: 0, naming: byLinks(2),
       notes: [n("Apache Spark", 2), n("Databricks", 1), n("Spark DataFrame", 1)],
     },
   ],
@@ -91,10 +91,54 @@ describe("Topic clusters", () => {
   });
 });
 
+describe("why a topic has its name", () => {
+  const [spark] = clusters.topics.slice(1);
+  const open = (more: Partial<S["Topic"]>) =>
+    renderApp("/understand/topic-clusters?topic=Evergreen%2FDatabricks.md", { [ROUTE]: { ...clusters, topics: [{ ...spark, ...more }] } });
+  const why = (text: string) => screen.findByText(counted(text), { selector: "[role=note]" });
+  const broadest = (title: string, below: number) => ({ path: `Evergreen/${title}.md`, title, below });
+
+  it("says how many notes are below the broadest note, when that names it", async () => {
+    open({ key: "Evergreen/Databricks.md", label: "Databricks", naming: { rule: "hierarchy", links: 1, broadest: broadest("Databricks", 2), min_share: 0.3 } });
+    const line = await why("Named after Databricks, its broadest note, with 2 of the topic's 3 notes (66%) below it in the hierarchy (at least 30% needed).");
+    expect(within(line).getByRole("link", { name: "Databricks" })).toHaveAttribute("href", "/note?path=Evergreen%2FDatabricks.md");
+  });
+
+  it("says how close the broadest note is, when the most linked one names it", async () => {
+    // 29.7% reads as 29%, never as the minimum it misses.
+    open({ size: 37, naming: { ...byLinks(2), broadest: broadest("Databricks", 11) } });
+    await why(
+      "Named after Apache Spark, its most linked Evergreen or Reference note (2 links here). " +
+        "The broadest is Databricks, with 11 of the topic's 37 notes (29%) below it in the hierarchy: under the 30% needed to name it.",
+    );
+  });
+
+  it("says when the most linked note is also the broadest", async () => {
+    open({ size: 10, naming: { ...byLinks(2), broadest: broadest("Apache Spark", 1) } });
+    await why(
+      "Named after Apache Spark, its most linked Evergreen or Reference note (2 links here). " +
+        "It is also the broadest, with 1 of the topic's 10 notes (10%) below it in the hierarchy: under the 30% needed to name it.",
+    );
+  });
+
+  it("says when no note has others below it, and when a topic has only other types", async () => {
+    open({ label_type: "Literature" });
+    await why("Named after Apache Spark, its most linked note (2 links here). No note has others below it in the hierarchy.");
+  });
+
+  it("gives a short version on the names in the list", async () => {
+    const naming = { rule: "hierarchy" as const, links: 1, broadest: broadest("Databricks", 2), min_share: 0.3 };
+    renderApp("/understand/topic-clusters", { [ROUTE]: { ...clusters, topics: [clusters.topics[0], { ...spark, naming }] } });
+    const table = within(await screen.findByRole("table"));
+    expect(table.getByRole("link", { name: "Tham ái" })).toHaveAttribute("title", "Named by links: linked with 3 of 4 notes");
+    expect(table.getByRole("link", { name: "Apache Spark" })).toHaveAttribute("title", "Named by hierarchy: 2 of 3 notes (66%) are below it");
+  });
+});
+
 describe("a topic split into subtopics", () => {
   const topic = (label: string, notes: S["TopicNote"][], more: Partial<S["Topic"]> = {}): S["Topic"] => ({
     key: notes[0].path, label, label_type: "Evergreen", size: notes.length, by_label: {}, links_inside: 1, links_outside: 1,
-    notes, subtopics: [], no_subtopic: 0, ...more,
+    naming: byLinks(), notes, subtopics: [], no_subtopic: 0, ...more,
   });
   const [a, b, c, d, e] = [n("Alpha", 4), n("Beta", 3), n("Gamma", 2), n("Delta", 1), n("Epsilon", 1)];
   const whole = (subtopics: S["Topic"][]): S["TopicClusters"] => ({

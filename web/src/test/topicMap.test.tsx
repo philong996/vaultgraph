@@ -7,7 +7,7 @@ import {
   clutter, colourStep, layoutTopics, lineWidth, middle, orderTopics, packSubtopics, putInside, radius,
 } from "../pages/understand/topicMap/topicMapLayout";
 import { forgetPlaces } from "../pages/understand/topicMap/usePlaces";
-import { counted, renderApp } from "./helpers";
+import { byLinks, counted, renderApp } from "./helpers";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -40,7 +40,7 @@ const map: S["TopicMap"] = {
 
 const clusters: S["TopicClusters"] = {
   topics: map.topics.map((t) => ({
-    ...t, no_subtopic: 0, subtopics: [],
+    ...t, no_subtopic: 0, subtopics: [], naming: byLinks(),
     notes: [t.label, `${t.label} note`].map((title) => ({ path: path(title), title, label: "Evergreen", subtype: "concept", links: 1 })),
   })),
   in_topics: 96, in_small_groups: 3, small_groups: 1, no_links: 7, error: null,
