@@ -1,14 +1,16 @@
 // A topic's page's map, as plain data for TerritoryMap: the topic with every note of it, and the
 // topics it is linked to with the notes it is linked with there, a dashed line to each.
+// The topic's own dots are sized by their links in it. With `edges`, linked notes are put nearer.
 import type { S } from "../../../api/client";
 import { provinceId, topicId } from "../../../components/territory/areas";
+import { dotRadius, linksAmong } from "../../../components/territory/noteLinks";
 import type { Continent, Dot, Line, Province, TerritoryData } from "../../../components/territory/territoryLayout";
 import { NO_SUBTOPIC } from "../../../topics";
 import { edgeId, edgeText, touches } from "./text";
 
 type Topic = S["Topic"];
 
-export function topicTerritory(topic: Topic, clusters: S["TopicClusters"], map: S["TopicMap"], bridges: S["BridgeNote"][]): TerritoryData {
+export function topicTerritory(topic: Topic, clusters: S["TopicClusters"], map: S["TopicMap"], bridges: S["BridgeNote"][], edges?: S["EdgeRow"][]): TerritoryData {
   const continents: Continent[] = [];
   const provinces: Province[] = [];
   const dots: Dot[] = [];
@@ -18,7 +20,7 @@ export function topicTerritory(topic: Topic, clusters: S["TopicClusters"], map: 
       if (!mine.length) return;
       const id = provinceId(t.key, key);
       provinces.push({ id, continent: topicId(t.key), name, count: mine.length, unit });
-      for (const n of mine) dots.push({ id: n.path, province: id, title: n.title, label: n.label ?? null, href: `/note?path=${encodeURIComponent(n.path)}` });
+      for (const n of mine) dots.push({ id: n.path, province: id, title: n.title, label: n.label ?? null, href: `/note?path=${encodeURIComponent(n.path)}`, radius: t === topic ? dotRadius(n.links) : undefined });
     };
     if (!t.subtopics.length) return put(undefined, null, notes);
     const inSubtopic = new Map(t.subtopics.flatMap((s) => s.notes.map((n) => [n.path, s.key] as const)));
@@ -41,5 +43,5 @@ export function topicTerritory(topic: Topic, clusters: S["TopicClusters"], map: 
     add(other, linked, "linked note");
     return [{ id: edgeId(e), from: { continent: topicId(topic.key) }, to: { continent: topicId(other.key) }, kind: "dashed", marker: e.pairs, name: edgeText(e, label) }];
   });
-  return { continents, provinces, dots, lines, capital: null, seed: topic.key };
+  return { continents, provinces, dots, lines, capital: null, links: edges && linksAmong(dots.map((d) => d.id), edges), seed: topic.key };
 }

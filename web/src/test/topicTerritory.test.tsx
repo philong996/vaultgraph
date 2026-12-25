@@ -56,6 +56,16 @@ describe("a topic as map data", () => {
     expect(problems(d, layoutTerritory(d))).toEqual([]);
   });
 
+  it("puts linked notes nearer, on the same places", () => {
+    const edge = { source: path("Leaf"), target: path("Star"), type: "LINKS_TO", kind: "link", origin: "body", sections: [] } as S["EdgeRow"];
+    const [plain, near] = [undefined, [edge]].map((e) => layoutTerritory(topicTerritory(tea, clusters, map, bridges.rows, e)));
+    const places = (l: typeof plain) => l.dots.map((d) => `${d.x},${d.y}`).sort();
+    expect(places(near)).toEqual(places(plain));
+    expect({ ...near, dots: [] }).toEqual({ ...plain, dots: [] });
+    const far = (l: typeof plain) => Math.hypot(l.dots[0].x - l.dots[5].x, l.dots[0].y - l.dots[5].y);
+    expect(far(near)).toBeLessThanOrEqual(far(plain));
+  });
+
   it("is one undivided continent for a topic with no subtopics and no links", () => {
     const d = data(alone);
     expect(d.provinces.map((p) => p.name)).toEqual([null]);

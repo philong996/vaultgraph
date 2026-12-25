@@ -4,6 +4,8 @@
 // where something doesn't fit is made larger and the layout runs again. A dot has no title on
 // the map: it shows on hover or focus.
 import { type Grown, growContinent, type Point, randomFrom } from "./grow";
+import { nearer } from "./nearer";
+import type { Links } from "./noteLinks";
 import { textWidth, twoLines } from "./text";
 
 export interface Continent {
@@ -32,6 +34,7 @@ export interface Dot {
   title: string; // shown on hover or focus, and the accessible name
   label: string | null; // the note type, for its colour
   href: string;
+  radius?: number; // its size in pixels, its ring included; default: the usual one
 }
 
 export type End = { dot: string } | { province: string } | { continent: string } | "capital";
@@ -53,6 +56,7 @@ export interface TerritoryData {
   dots: Dot[];
   lines: Line[];
   capital: { province: string; title: string } | null;
+  links?: Links; // between the notes: with them, linked ones are put nearer; not with lines to dots
   seed: string;
 }
 
@@ -552,7 +556,9 @@ function settle(data: TerritoryData): { layout: TerritoryLayout; fits: boolean }
   }
 }
 
-export function layoutTerritory(data: TerritoryData): TerritoryLayout {
+export const layoutTerritory = (data: TerritoryData): TerritoryLayout => nearer(data, placed(data));
+
+function placed(data: TerritoryData): TerritoryLayout {
   const first = settle(data);
   if (first.fits || data.capital || !data.dots.length) return first.layout;
   // Lines between continents can be in each other's way however large those are: other shapes may not be.

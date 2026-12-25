@@ -4,7 +4,7 @@ import type { S } from "../../../api/client";
 import { useBridgeNotes, useEdgeList, useNoteList, useTopicMap } from "../../../api/hooks";
 import { AreaFacts } from "../../../components/territory/AreaFacts";
 import { keysOf, provinceId } from "../../../components/territory/areas";
-import { dotRadius, layersFrom, linksAmong } from "../../../components/territory/noteLinks";
+import { dotRadius, layersFrom } from "../../../components/territory/noteLinks";
 import { TerritoryLegend } from "../../../components/territory/TerritoryLegend";
 import { type Area, type NotePicking, TerritoryMap } from "../../../components/territory/TerritoryMap";
 import type { TerritoryData } from "../../../components/territory/territoryLayout";
@@ -46,7 +46,7 @@ export function TopicTerritory({ topic, clusters, subtopic, onSubtopic }: {
   subtopic: string | null | undefined;
   onSubtopic: (key: string | null | undefined) => void;
 }) {
-  const [mapQuery, bridgeQuery] = [useTopicMap(), useBridgeNotes()];
+  const [mapQuery, bridgeQuery, edgeQuery, noteQuery] = [useTopicMap(), useBridgeNotes(), useEdgeList(), useNoteList()];
   const [params, setParams] = useSearchParams();
   const [panelWidth, setPanelWidth] = usePanelWidth();
   const root = useRef<HTMLElement>(null);
@@ -54,19 +54,19 @@ export function TopicTerritory({ topic, clusters, subtopic, onSubtopic }: {
   const location = useLocation();
   const map = mapQuery.data?.error ? undefined : mapQuery.data;
   const bridges = bridgeQuery.data?.error ? undefined : bridgeQuery.data?.rows;
-  const data = useMemo(() => (map && bridges ? topicTerritory(topic, clusters, map, bridges) : undefined), [topic, clusters, map, bridges]);
+  // The links between the notes decide where the dots are, so the map waits for them; it does without if they fail.
+  const { data: edges, isPending } = edgeQuery;
+  const data = useMemo(() => (map && bridges && !isPending ? topicTerritory(topic, clusters, map, bridges, edges) : undefined), [topic, clusters, map, bridges, edges, isPending]);
+  const links = data?.links;
 
   // The note whose links are drawn: at first the one the topic is named after; null for none.
   const [picked, setPicked] = useState<string | null>(topic.key);
   const [hops, setHops] = useState(1);
   const start = picked && data?.dots.some((d) => d.id === picked) ? picked : null; // a sync can take it off the map
-  const [edgeQuery, noteQuery] = [useEdgeList(), useNoteList()];
-  const links = useMemo(() => (data && edgeQuery.data ? linksAmong(data.dots.map((d) => d.id), edgeQuery.data) : undefined), [data, edgeQuery.data]);
   const layers = useMemo(() => (links && start ? layersFrom(start, links, hops) : undefined), [links, start, hops]);
   const linksOf = useMemo(() => new Map(topic.notes.map((n) => [n.path, n.links])), [topic]);
   const wordsOf = useMemo(() => new Map(noteQuery.data?.map((n) => [n.path, n.words])), [noteQuery.data]);
   const notes = useMemo((): NotePicking => ({
-    radius: (id) => (linksOf.has(id) ? dotRadius(linksOf.get(id)!) : undefined),
     facts: (id) => [
       linksOf.has(id) ? `${count(linksOf.get(id)!, "link")} in this topic` : null,
       wordsOf.has(id) ? count(wordsOf.get(id)!, "word") : null,

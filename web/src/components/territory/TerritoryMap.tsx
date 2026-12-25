@@ -4,6 +4,7 @@ import { useWidth } from "../useWidth";
 import { useZoom } from "../useZoom";
 import { ZoomButtons } from "../ZoomButtons";
 import type { Point } from "./grow";
+import { DOT_RADIUS } from "./nearer";
 import { bend, type NoteLine } from "./noteLinks";
 import { ARROW, type Box, CAPITAL_END, type Continent, type Dot, DOT_END, layoutTerritory, type Line, type LineLabel, MAP_WIDTH, type Province, type TerritoryData, type Text } from "./territoryLayout";
 import { CAPITAL_NAME, freeCorner, zoomedNames } from "./zoomedNames";
@@ -11,9 +12,8 @@ import { CAPITAL_NAME, freeCorner, zoomedNames } from "./zoomedNames";
 export type Area = { continent: string } | { province: string };
 
 // Dots that are selected with a click, and the links drawn around the selected one. Without it, a
-// dot is a plain link to its note and all have one size.
+// dot is a plain link to its note.
 export interface NotePicking {
-  radius: (dot: string) => number | undefined; // in pixels, its ring included; undefined: the usual one
   facts: (dot: string) => string; // after its title in its tooltip
   selected: string | null;
   reached: ReadonlyMap<string, number> | null; // the other dots fade; null when none is selected or the links aren't known
@@ -23,7 +23,6 @@ export interface NotePicking {
   help: string; // the id of the text that says how to use the map
 }
 
-const DOT_RADIUS = 7; // as in styles.css
 const DOT_BOX = 22; // its least click area
 const MAX_WIDTH = 1400; // the widest it is drawn before zooming
 const MAX_ZOOM = 4;
@@ -78,7 +77,10 @@ export function TerritoryMap({
 }) {
   const layout = useMemo(() => layoutTerritory(data), [data]);
   const navigate = useNavigate();
-  const radius = picking?.radius;
+  const radius = useMemo(() => {
+    const own = new Map(data.dots.map((d) => [d.id, d.radius]));
+    return (dot: string) => own.get(dot);
+  }, [data]);
   const [hovered, setHovered] = useState<string | null>(null);
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
   const { width, height } = layout;
@@ -109,7 +111,7 @@ export function TerritoryMap({
   // from one to another. They bend for the map at its narrowest, where the dots are closest, so a
   // line keeps its curve at every width and zoom.
   const noteLines = useMemo(() => {
-    const spots = new Map(layout.dots.map((d) => [d.id, { x: d.x, y: d.y, r: radius?.(d.id) ?? DOT_RADIUS }]));
+    const spots = new Map(layout.dots.map((d) => [d.id, { x: d.x, y: d.y, r: radius(d.id) ?? DOT_RADIUS }]));
     const dots = [...spots.values()];
     const provinceAt = new Map(data.dots.map((d) => [d.id, d.province]));
     return (picking?.lines ?? []).flatMap(({ a, b, layer }) => {
@@ -142,7 +144,7 @@ export function TerritoryMap({
     return !picking.reached.has(d.id) && !(selectedArea && selects(p)) && "is-faint";
   };
   const sizeOf = (id: string) => {
-    const r = radius?.(id);
+    const r = radius(id);
     if (r === undefined) return undefined;
     const box = Math.max(DOT_BOX, 2 * r);
     return { width: box, height: box, margin: `${-box / 2}px 0 0 ${-box / 2}px`, "--dot-inset": `${box / 2 - r}px` };
@@ -188,7 +190,7 @@ export function TerritoryMap({
         key={id}
         className={cls("territory-tip", above && "is-above")}
         aria-hidden="true"
-        style={{ left: `calc(${left(at.x)} + ${shift}px)`, top: top(at.y), "--dot-radius": `${radius?.(id) ?? DOT_RADIUS}px` } as CSSProperties}
+        style={{ left: `calc(${left(at.x)} + ${shift}px)`, top: top(at.y), "--dot-radius": `${radius(id) ?? DOT_RADIUS}px` } as CSSProperties}
       >
         {[dot.title, facts].filter(Boolean).join(" · ")}
       </span>
