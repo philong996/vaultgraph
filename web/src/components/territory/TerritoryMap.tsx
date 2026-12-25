@@ -1,14 +1,30 @@
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useWidth } from "../useWidth";
 import { useZoom } from "../useZoom";
 import { ZoomButtons } from "../ZoomButtons";
 import type { Point } from "./grow";
+import { bend, type NoteLine } from "./noteLinks";
 import { ARROW, type Box, CAPITAL_END, type Continent, type Dot, DOT_END, layoutTerritory, type Line, type LineLabel, MAP_WIDTH, type Province, type TerritoryData, type Text } from "./territoryLayout";
 import { CAPITAL_NAME, freeCorner, zoomedNames } from "./zoomedNames";
 
 export type Area = { continent: string } | { province: string };
 
+// Dots that are selected with a click, and the links drawn around the selected one. Without it, a
+// dot is a plain link to its note and all have one size.
+export interface NotePicking {
+  radius: (dot: string) => number | undefined; // in pixels, its ring included; undefined: the usual one
+  facts: (dot: string) => string; // after its title in its tooltip
+  selected: string | null;
+  reached: ReadonlyMap<string, number> | null; // the other dots fade; null when none is selected or the links aren't known
+  lines: NoteLine[];
+  onPick: (dot: string) => void;
+  onEmpty: () => void; // a click on none of the map's names, lines, and dots
+  help: string; // the id of the text that says how to use the map
+}
+
+const DOT_RADIUS = 7; // as in styles.css
+const DOT_BOX = 22; // its least click area
 const MAX_WIDTH = 1400; // the widest it is drawn before zooming
 const MAX_ZOOM = 4;
 const CARD = 360; // the card's width, as in styles.css, and about its height
@@ -47,7 +63,7 @@ function Labelled({ points: [a, b], label, arrow, open, scale }: { points: Point
 // reports clicks; what is selected is the caller's. A dot's title shows on hover or focus,
 // and once zooming in (the wheel, a pinch, the buttons, + and -) has made room for it.
 export function TerritoryMap({
-  data, label, showMuted = true, selectedArea = null, onSelectArea, aboutArea, selectedLine = null, onSelectLine, linkState,
+  data, label, showMuted = true, selectedArea = null, onSelectArea, aboutArea, selectedLine = null, onSelectLine, linkState, notes: picking,
 }: {
   data: TerritoryData; // keep the same object while it is unchanged: a new one is laid out again
   label: string; // what the map shows, for screen readers
@@ -58,8 +74,11 @@ export function TerritoryMap({
   selectedLine?: string | null;
   onSelectLine?: (id: string) => void;
   linkState?: unknown; // the router state a dot's link carries
+  notes?: NotePicking;
 }) {
   const layout = useMemo(() => layoutTerritory(data), [data]);
+  const navigate = useNavigate();
+  const radius = picking?.radius;
   const [hovered, setHovered] = useState<string | null>(null);
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
   const { width, height } = layout;
@@ -82,9 +101,24 @@ export function TerritoryMap({
     drags: (e) => !(e.target as Element).closest("a, button, .territory-hit:not(.is-hover)"),
   });
   const scale = (base * zoom) / width;
-  const names = useMemo(() => (zoom > 1 ? zoomedNames(data, layout, scale) : null), [data, layout, scale, zoom]);
-  const corner = useMemo(() => freeCorner(data, layout, base / width), [data, layout, base, width]);
+  const names = useMemo(() => (zoom > 1 ? zoomedNames(data, layout, scale, radius) : null), [data, layout, scale, zoom, radius]);
+  const corner = useMemo(() => freeCorner(data, layout, base / width, radius), [data, layout, base, width, radius]);
   const showsLabel = (l: { id: string; label: LineLabel | null }) => !!l.label && (!l.label.hidden || !!names?.labels.has(l.id) || pointed(l.id));
+
+  // The links around the selected note: straight inside a province, curved around the other dots
+  // from one to another. They bend for the map at its narrowest, where the dots are closest, so a
+  // line keeps its curve at every width and zoom.
+  const noteLines = useMemo(() => {
+    const spots = new Map(layout.dots.map((d) => [d.id, { x: d.x, y: d.y, r: radius?.(d.id) ?? DOT_RADIUS }]));
+    const dots = [...spots.values()];
+    const provinceAt = new Map(data.dots.map((d) => [d.id, d.province]));
+    return (picking?.lines ?? []).flatMap(({ a, b, layer }) => {
+      const [from, to] = [spots.get(a), spots.get(b)];
+      if (!from || !to) return [];
+      const curve = () => `Q${bend(from, to, dots, layout.width, layout.height).map((n) => n.toFixed(1)).join(" ")} `;
+      return [{ id: `${a}|${b}`, ends: [a, b], layer, path: `M${from.x} ${from.y}${provinceAt.get(a) === provinceAt.get(b) ? "L" : curve()}${to.x} ${to.y}` }];
+    }).sort((p, q) => q.layer - p.layer); // the nearest on top
+  }, [data, layout, picking?.lines, radius]);
 
   // Shapes scale with the map's width; text keeps its size, so places are given in percent.
   const left = (x: number) => `${(x / width) * 100}%`;
@@ -101,6 +135,18 @@ export function TerritoryMap({
   const selects = (p: Province) => !selectedArea || ("continent" in selectedArea ? selectedArea.continent === p.continent : selectedArea.province === p.id);
   const dimmed = (p: Province) => !p.muted && !selects(p);
   const faded = (c: Continent) => !c.muted && !data.provinces.some((p) => p.continent === c.id && selects(p));
+  // With links drawn, a dot fades by them, not by the selected area, whose own dots all stay.
+  const dotState = (d: Dot) => {
+    const p = provinceOf.get(d.province)!;
+    if (!picking?.reached) return dimmed(p) && "is-dim";
+    return !picking.reached.has(d.id) && !(selectedArea && selects(p)) && "is-faint";
+  };
+  const sizeOf = (id: string) => {
+    const r = radius?.(id);
+    if (r === undefined) return undefined;
+    const box = Math.max(DOT_BOX, 2 * r);
+    return { width: box, height: box, margin: `${-box / 2}px 0 0 ${-box / 2}px`, "--dot-inset": `${box / 2 - r}px` };
+  };
   const lines = new Map(data.lines.map((l) => [l.id, l]));
   const provinceOf = new Map(data.provinces.map((p) => [p.id, p]));
   // A line is pointed at by itself or by its dot; its label shows then even when it is hidden.
@@ -117,7 +163,37 @@ export function TerritoryMap({
     setTipAt({ above: d.bottom + 60 > b.bottom, shift: Math.max(b.left + room, Math.min(b.right - room, x)) - x });
     setHovered(id);
   };
-  const tip = hovered === null || names?.dots.get(hovered)?.cut === false ? null : { dot: data.dots.find((d) => d.id === hovered), at: layout.dots.find((d) => d.id === hovered) };
+  // The names of a hovered link's two notes: over the upper dot and under the lower one, so they
+  // don't meet, except where the box has no room.
+  const [link, setLink] = useState<{ id: string; tips: { id: string; above: boolean; shift: number }[] } | null>(null);
+  const hoveredLink = link && noteLines.find((l) => l.id === link.id);
+  const pointLink = (l: (typeof noteLines)[number], svg: Element) => {
+    const [s, b] = [svg.getBoundingClientRect(), box.current!.getBoundingClientRect()];
+    const room = Math.min(128, b.width / 2);
+    const ends = layout.dots.filter((d) => l.ends.includes(d.id)).sort((p, q) => p.y - q.y);
+    setLink({
+      id: l.id,
+      tips: ends.map((d, i) => {
+        const [x, y] = [s.left + (d.x / width) * s.width, s.top + (d.y / height) * s.height];
+        return { id: d.id, above: i === 0 ? y - 60 > b.top : y + 60 > b.bottom, shift: Math.max(b.left + room, Math.min(b.right - room, x)) - x };
+      }),
+    });
+  };
+  const tip = hovered === null || (!picking && names?.dots.get(hovered)?.cut === false) ? null : { id: hovered, ...tipAt };
+  const showTip = ({ id, above, shift }: { id: string; above: boolean; shift: number }, facts?: string) => {
+    const [dot, at] = [data.dots.find((d) => d.id === id), layout.dots.find((d) => d.id === id)];
+    if (!dot || !at) return null;
+    return (
+      <span
+        key={id}
+        className={cls("territory-tip", above && "is-above")}
+        aria-hidden="true"
+        style={{ left: `calc(${left(at.x)} + ${shift}px)`, top: top(at.y), "--dot-radius": `${radius?.(id) ?? DOT_RADIUS}px` } as CSSProperties}
+      >
+        {[dot.title, facts].filter(Boolean).join(" · ")}
+      </span>
+    );
+  };
 
   // The card about an area hangs from its name, outside the scrolled box, which would cut it.
   const frame = useRef<HTMLDivElement>(null);
@@ -170,11 +246,15 @@ export function TerritoryMap({
         style={zoom > 1 ? { height: (base * height) / width } : undefined}
         onPointerDown={z.onPointerDown}
         onScroll={untell}
+        onClick={picking ? (e) => {
+          if (!z.wasDrag() && !(e.target as Element).closest("a, button, .territory-name, .territory-hit:not(.is-hover), .territory-note-hit")) picking.onEmpty();
+        } : undefined}
       >
       <div
         className="territory"
         role="group"
         aria-label={label}
+        aria-describedby={picking?.help}
         style={{ aspectRatio: `${width} / ${height}`, width: base * zoom }}
         onKeyDown={(e: KeyboardEvent) => {
           if (e.key !== "Escape") return;
@@ -199,6 +279,13 @@ export function TerritoryMap({
             <path key={c.id} d={outline(showMuted ? at.coast : at.litCoast)} className={cls("territory-coast", c.muted ? "is-muted" : hue(c), faded(c) && "is-dim")}>
               {c.hint && !aboutArea ? <title>{c.hint}</title> : null}
             </path>
+          ))}
+          <g className={cls(hoveredLink && "is-hovering")}>
+            {noteLines.map((l) => <path key={l.id} className={`territory-note-link is-layer-${l.layer}`} d={l.path} />)}
+          </g>
+          {hoveredLink ? <path className="territory-note-link is-hovered" d={hoveredLink.path} /> : null}
+          {noteLines.map((l) => (
+            <path key={l.id} className="territory-note-hit" d={l.path} onMouseEnter={(e) => pointLink(l, e.currentTarget.ownerSVGElement!)} onMouseLeave={() => setLink(null)} />
           ))}
           {layout.lines.map((at) => {
             const line = lines.get(at.id)!;
@@ -267,8 +354,17 @@ export function TerritoryMap({
             to={d.href}
             state={linkState}
             aria-label={d.title}
-            className={cls("territory-dot", d.label && `label-${d.label.toLowerCase()}`, dimmed(provinceOf.get(d.province)!) && "is-dim")}
-            style={{ left: left(layout.dots[i].x), top: top(layout.dots[i].y) }}
+            aria-description={picking?.facts(d.id)}
+            aria-current={picking?.selected === d.id || undefined}
+            className={cls("territory-dot", d.label && `label-${d.label.toLowerCase()}`, dotState(d), hoveredLink?.ends.includes(d.id) && "is-linked")}
+            style={{ left: left(layout.dots[i].x), top: top(layout.dots[i].y), ...sizeOf(d.id) }}
+            // Enter on a link is a click too, with the keys held. The rest is the browser's: a new tab.
+            onClick={picking ? (e) => {
+              if (e.metaKey || e.ctrlKey || e.altKey) return;
+              e.preventDefault();
+              if (e.shiftKey) navigate(d.href, { state: linkState });
+              else picking.onPick(d.id);
+            } : undefined}
             onMouseEnter={(e) => point(d.id, e.currentTarget)}
             onMouseLeave={() => setHovered(null)}
             onFocus={(e) => point(d.id, e.currentTarget)}
@@ -302,15 +398,7 @@ export function TerritoryMap({
             </button>
           ) : null;
         })}
-        {tip?.dot && tip.at ? (
-          <span
-            className={cls("territory-tip", tipAt.above && "is-above")}
-            aria-hidden="true"
-            style={{ left: `calc(${left(tip.at.x)} + ${tipAt.shift}px)`, top: top(tip.at.y) }}
-          >
-            {tip.dot.title}
-          </span>
-        ) : null}
+        {tip ? showTip(tip, picking?.facts(tip.id)) : hoveredLink ? link!.tips.map((t) => showTip(t)) : null}
       </div>
       </div>
       {card && aboutArea ? (

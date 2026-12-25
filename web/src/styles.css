@@ -1655,6 +1655,37 @@ a.compass-chip:hover {
   opacity: 0.4;
 }
 
+/* The links around the selected note, fainter with each step. */
+.territory-note-link {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-opacity: 0.5;
+  pointer-events: none;
+}
+
+.territory-note-link.is-layer-2 { stroke-opacity: 0.32; }
+.territory-note-link.is-layer-3 { stroke-opacity: 0.2; }
+
+/* A hovered link stands out, and the others step back. */
+.is-hovering .territory-note-link {
+  opacity: 0.45;
+}
+
+.territory-note-link.is-hovered {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-opacity: 1;
+}
+
+.territory-note-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  pointer-events: stroke;
+}
+
 .territory-link polyline {
   fill: none;
   stroke: var(--accent);
@@ -1787,14 +1818,30 @@ button.territory-name[aria-pressed="true"] {
 .territory-dot::before {
   content: "";
   position: absolute;
-  inset: 4px;
+  inset: var(--dot-inset, 4px);
   border: 2px solid var(--dot-ring);
   border-radius: 50%;
   background: var(--label, var(--muted));
 }
 
 .territory-dot:is(:hover, :focus-visible)::before {
-  inset: 2px;
+  inset: calc(var(--dot-inset, 4px) - 2px);
+}
+
+.territory-dot.is-faint {
+  opacity: 0.25;
+}
+
+.territory-dot.is-faint:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+.territory-dot.is-linked::before {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.territory-dot[aria-current]:not(.is-linked)::before {
+  box-shadow: 0 0 0 2.5px var(--ink);
 }
 
 /* A dot's title, where the zoomed map has room (zoomedNames.ts). */
@@ -1809,10 +1856,10 @@ button.territory-name[aria-pressed="true"] {
   white-space: nowrap;
 }
 
-.territory-dot-name.is-right { top: 3px; left: 22px; }
-.territory-dot-name.is-left { top: 3px; right: 22px; text-align: right; }
-.territory-dot-name.is-below { top: 22px; left: 50%; transform: translateX(-50%); text-align: center; }
-.territory-dot-name.is-above { bottom: 22px; left: 50%; transform: translateX(-50%); text-align: center; }
+.territory-dot-name.is-right { top: calc(50% - 8px); left: 100%; }
+.territory-dot-name.is-left { top: calc(50% - 8px); right: 100%; text-align: right; }
+.territory-dot-name.is-below { top: 100%; left: 50%; transform: translateX(-50%); text-align: center; }
+.territory-dot-name.is-above { bottom: 100%; left: 50%; transform: translateX(-50%); text-align: center; }
 
 .territory-dot:hover .territory-dot-name {
   text-decoration: underline;
@@ -1853,7 +1900,7 @@ button.territory-name[aria-pressed="true"] {
   position: absolute;
   z-index: 1;
   max-width: 16rem;
-  margin-top: 14px;
+  margin-top: calc(var(--dot-radius) + 7px);
   padding: 0.35rem 0.65rem;
   transform: translateX(-50%);
   border-radius: var(--radius);
@@ -1866,7 +1913,7 @@ button.territory-name[aria-pressed="true"] {
 }
 
 .territory-tip.is-above {
-  margin-top: -14px;
+  margin-top: calc(-7px - var(--dot-radius));
   transform: translate(-50%, -100%);
 }
 
@@ -1963,6 +2010,14 @@ button.territory-name[aria-pressed="true"] {
 }
 .key-nearby { border: 1px dashed var(--rule-strong); background: var(--row-alt); }
 .key-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--label); }
+
+.key-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.key-size > span { border-radius: 50%; background: var(--muted); }
 .key-solid { width: 24px; border-top: 2px solid var(--accent); }
 .key-dashed { width: 24px; border-top: 2px dotted var(--ink); }
 
@@ -3164,6 +3219,68 @@ body.dialog-open {
 .topic-map {
   margin: 1.25rem 0 2rem;
   container-type: inline-size;
+}
+
+/* One row of a fixed height, so the map under it stays put whichever note is selected. */
+.topic-map-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  height: 2.25rem;
+}
+
+.topic-map-head h3 {
+  margin: 0;
+}
+
+.map-picked {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.map-picked a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-picked button {
+  padding: 0 0.35rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.map-picked button:hover {
+  color: var(--ink);
+}
+
+.map-hops {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@container (max-width: 40rem) {
+  .topic-map-head {
+    flex-wrap: wrap;
+    align-content: center;
+    height: 4.25rem;
+  }
+
+  .map-picked {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .map-hops {
+    margin-left: auto;
+  }
 }
 
 .topic-map p {

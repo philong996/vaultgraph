@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { createEvent, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { S } from "../api/client";
@@ -82,7 +82,7 @@ describe("the map on a topic's page", () => {
     expect(m.getByRole("button", { name: "Topic Tea, 5 notes" })).toBeInTheDocument();
     expect(m.getByRole("button", { name: "Topic Sky, 2 linked notes" })).toBeInTheDocument();
     expect(m.getByRole("link", { name: "Cloud" })).toHaveAttribute("href", `/note?path=${encodeURIComponent(path("Cloud"))}`);
-    expect(screen.getByRole("list", { name: "Legend" })).toHaveTextContent("TopicSubtopicEvergreenLinked note pairs");
+    expect(screen.getByRole("list", { name: "Legend" })).toHaveTextContent("TopicSubtopicEvergreen11030+Links in this topicLinked note pairs");
     expect(screen.queryByRole("heading", { name: "Linked topics" })).toBeNull();
   });
 
@@ -124,7 +124,7 @@ describe("the map on a topic's page", () => {
     await userEvent.click(line);
     expect(panel()).toBeInTheDocument();
     expect(where()).toContain("edge_a=Evergreen%2FStar.md&edge_b=Evergreen%2FLeaf.md");
-    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{Escape}{Escape}"); // the first hides the selected note's links
     expect(panel()).toBeNull();
     expect(where()).toBe(`${PAGE}?topic=Evergreen%2FLeaf.md`);
     await userEvent.click(line);
@@ -154,12 +154,145 @@ describe("the map on a topic's page", () => {
     open(alone);
     await drawn();
     expect(screen.getByText("This topic has no links to other topics.")).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Legend" })).toHaveTextContent(/^TopicEvergreen$/);
+    expect(screen.getByRole("list", { name: "Legend" })).toHaveTextContent(/^TopicEvergreen11030\+Links in this topic$/);
   });
 
   it("keeps the notes when the map can't be loaded", async () => {
     open(tea, { "/knowledge/bridge-notes": () => new Response("{}", { status: 500 }) });
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load the map");
     expect(rows()).toHaveLength(3);
+  });
+});
+
+describe("the links around a note on the map", () => {
+  // Leaf, the topic's own note, is linked with Pot and Star; Pot with Water and, twice, Cup; Cup with Water.
+  const link = (a: string, b: string, type = "LINKS_TO"): S["EdgeRow"] => ({ source: path(a), target: path(b), type, kind: "link", origin: "body", sections: [] });
+  const edges = [link("Leaf", "Pot"), link("Star", "Leaf"), link("Pot", "Water"), link("Pot", "Cup"), link("Cup", "Pot", "SUPPORT"), link("Cup", "Water"), link("Cup", "Not on the map")];
+  const start = async (more: Record<string, unknown> = {}, query = "") => {
+    const view = open(tea, { "/edges/all": edges, "/notes/all": [{ ...note("Pot"), words: 99 }], ...more }, query);
+    const m = within(await drawn());
+    await vi.waitFor(() => expect(view.container.querySelector(".territory-note-link")).not.toBeNull());
+    const lines = () => [1, 2, 3].map((n) => view.container.querySelectorAll(`.territory-note-link.is-layer-${n}`).length);
+    const faint = () => [...view.container.querySelectorAll(".territory-dot.is-faint")].map((d) => d.getAttribute("aria-label"));
+    const shown = () => within(screen.getByRole("status", { name: "Note whose links are shown" })).queryByRole("link")?.textContent;
+    const places = () => [...view.container.querySelectorAll<HTMLElement>(".territory-dot")].map((d) => [d.style.left, d.style.top]);
+    return { m, lines, faint, shown, places, container: view.container, dot: (name: string) => m.getByRole("link", { name }) };
+  };
+  const hops = (n: number) => userEvent.click(within(screen.getByRole("group", { name: "Hops" })).getByRole("button", { name: String(n) }));
+
+  it("starts with the note the topic is named after, one hop away", async () => {
+    const { lines, faint, shown, dot } = await start();
+    expect([shown(), lines()]).toEqual(["Leaf", [2, 0, 0]]);
+    expect(dot("Leaf")).toHaveAttribute("aria-current", "true");
+    expect(faint()).toEqual(["Water", "Cup", "Steam", "Cloud", "Kiln"]);
+  });
+
+  it("selects a note with a click or Enter, without leaving, and clears it to the plain map", async () => {
+    const { lines, faint, shown, dot, container } = await start();
+    const before = where();
+    const back = async (go: () => Promise<unknown>) => {
+      await userEvent.click(dot("Pot"));
+      expect([shown(), lines()]).toEqual(["Pot", [3, 0, 0]]); // the pair joined twice has one line
+      await go();
+      expect([shown(), lines(), faint()]).toEqual([undefined, [0, 0, 0], []]);
+    };
+    await back(() => userEvent.click(dot("Pot")));
+    await back(() => userEvent.keyboard("{Escape}"));
+    await back(() => userEvent.click(container.querySelector(".territory-coast")!));
+    await back(() => userEvent.click(screen.getByRole("button", { name: "Hide the links" })));
+    dot("Cup").focus();
+    await userEvent.keyboard("{Enter}");
+    expect(shown()).toBe("Cup");
+    await userEvent.click(dot("Leaf"));
+    await userEvent.click(dot("Leaf"));
+    expect(shown()).toBeUndefined(); // the topic's own note too
+    await hops(2);
+    expect([shown(), lines()]).toEqual(["Leaf", [2, 2, 0]]);
+    expect(where()).toBe(before);
+  });
+
+  it("opens the note with Shift+click or Shift+Enter, and leaves a new tab to the browser", async () => {
+    const { shown, dot } = await start();
+    const plain = createEvent.click(dot("Pot"), { metaKey: true });
+    dot("Pot").addEventListener("click", (e) => { expect(e.defaultPrevented).toBe(false); });
+    fireEvent(dot("Pot"), plain);
+    expect(plain.defaultPrevented).toBe(false);
+    expect(shown()).toBe("Leaf");
+    const user = userEvent.setup();
+    await user.keyboard("{Shift>}");
+    await user.click(dot("Pot"));
+    expect(where()).toBe(`/note?path=${encodeURIComponent(path("Pot"))}`);
+  });
+
+  it("keeps the hops while the selection moves, and moves no dot", async () => {
+    const { lines, faint, dot, places } = await start();
+    const before = places();
+    await hops(2);
+    expect(lines()).toEqual([2, 2, 0]); // not Cup - Water, both two hops away
+    expect(faint()).toEqual(["Steam", "Cloud", "Kiln"]);
+    await userEvent.click(dot("Star"));
+    expect(lines()).toEqual([1, 1, 0]);
+    await hops(3);
+    expect(lines()).toEqual([1, 1, 2]);
+    await userEvent.keyboard("{Escape}");
+    expect(lines()).toEqual([0, 0, 0]);
+    expect(within(screen.getByRole("group", { name: "Hops" })).getByRole("button", { name: "3" })).toHaveAttribute("aria-pressed", "true");
+    expect(places()).toEqual(before);
+  });
+
+  it("draws a link straight inside a subtopic, and curved to another", async () => {
+    const { container } = await start();
+    const shapes = [...container.querySelectorAll(".territory-note-link")].map((l) => l.getAttribute("d")!.replace(/[^A-Z]/g, ""));
+    expect(shapes.sort()).toEqual(["ML", "MQ"]); // Leaf - Pot, Leaf - Star
+  });
+
+  it("shows both notes of a hovered link, and does nothing on a click on it", async () => {
+    const { container, shown } = await start();
+    const tips = () => [...container.querySelectorAll(".territory-tip")].map((t) => t.textContent).sort();
+    const link = [...container.querySelectorAll(".territory-note-hit")].find((l) => l.getAttribute("d")!.includes("Q"))!; // Leaf - Star
+    await userEvent.hover(link);
+    expect(tips()).toEqual(["Leaf", "Star"]);
+    expect([...container.querySelectorAll(".territory-dot.is-linked")].map((d) => d.getAttribute("aria-label")).sort()).toEqual(["Leaf", "Star"]);
+    expect(container.querySelector(".territory-note-link.is-hovered")).toHaveAttribute("d", link.getAttribute("d"));
+    await userEvent.click(link);
+    expect(shown()).toBe("Leaf");
+    await userEvent.unhover(link);
+    expect(tips()).toEqual([]);
+    expect(container.querySelectorAll(".is-linked, .is-hovered, .is-hovering")).toHaveLength(0);
+  });
+
+  it("keeps a picked subtopic's notes bright", async () => {
+    const { m, faint } = await start();
+    await userEvent.click(m.getByRole("button", { name: "Subtopic Serving, 2 notes" }));
+    expect(faint()).toEqual(["Steam", "Cloud", "Kiln"]);
+  });
+
+  it("closes the panel with a second Esc", async () => {
+    const { shown, dot } = await start({}, `&edge_a=${encodeURIComponent(path("Moon"))}&edge_b=${encodeURIComponent(path("Cup"))}`);
+    await userEvent.click(dot("Pot"));
+    await userEvent.keyboard("{Escape}");
+    expect([shown(), !!panel()]).toEqual([undefined, true]);
+    await userEvent.keyboard("{Escape}");
+    expect(panel()).toBeNull();
+  });
+
+  it("sizes the topic's dots by their links, and says what a note is", async () => {
+    const { container, dot } = await start({
+      "/knowledge/topic-clusters": { ...clusters, topics: [{ ...tea, notes: tea.notes.map((n) => (n.title === "Pot" ? { ...n, links: 30 } : n)) }, sky, clay, alone] },
+    });
+    expect(dot("Pot").style.width).toBe("28px");
+    expect(dot("Leaf").style.width).toBe("22px"); // the least click area
+    expect(dot("Star").style.width).toBe(""); // a linked topic's
+    fireEvent.mouseEnter(dot("Pot"));
+    expect(container.querySelector(".territory-tip")).toHaveTextContent("Pot · 30 links in this topic · 99 words");
+    fireEvent.mouseEnter(dot("Star"));
+    expect(container.querySelector(".territory-tip")).toHaveTextContent(/^Star$/);
+  });
+
+  it("keeps the map, with nothing faded, when the links can't be loaded", async () => {
+    const { container } = open(tea, { "/edges/all": () => new Response("{}", { status: 500 }) });
+    await drawn();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load the links between the notes.");
+    expect(container.querySelectorAll(".is-faint, .territory-note-link")).toHaveLength(0);
   });
 });
